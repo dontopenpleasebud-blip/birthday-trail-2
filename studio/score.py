@@ -1,4 +1,4 @@
-"""An original six-movement miniature for Bhargavi, plus eight Foley cues.
+"""An original six-movement miniature for Bhargavi, plus nine sound cues.
 
 Run python studio/score.py to regenerate dist/audio, or pass individual stems
 such as cake and pop. Requires numpy, scipy and ffmpeg with libmp3lame.
@@ -487,8 +487,40 @@ def sparkle():
     m.save()
 
 
+def dive():
+    # Air, a droplet with a rising resonant pitch, a submerged rush,
+    # then a soft C suspended chord resolving to the finale's F major.
+    m=Mix(6.04,verb=.48,tail=2.05)
+    for i,k in enumerate([77,81,84]):
+        m.emit(pluck('celesta',k),.086+i*.167,.15,-.43+.38*i)
+    noise(m,.08,1.32,540,6900,.047,.71,.47)
+    pitch(m,1.36,540,1281,.33,.284,.072,.062)
+    pitch(m,1.352,285,92,.45,.5,.124,.035)
+    noise(m,1.36,.8,410,7600,.154,.022,.068)
+    for i in range(77):
+        a=rng.uniform(0,1)
+        t=1.37+a*.37 if i<22 else 2.79+1.26*a
+        f=rng.uniform(420,2090)*(1 if i<22 else .54)
+        pitch(m,t,f,f*rng.uniform(1.19,1.69),.061*(1-a*.69),.21,rng.uniform(.017,.052),.036,rng.uniform(-.82,.82))
+    for i, note in enumerate([48,55,62,67]):
+        m.note('strings',1.22+i*.13,note,1.3,.089,.15*i-.3)
+    t=clock(4.33)
+    for side in [-.58,.58]:
+        for gain,lo,hi,width in [(.08,48,200,.81),(.093,137,820,.51),(.052,470,6100,.32)]:
+            crest=np.exp(-((t-2.78)/width)**2)
+            m.emit(hiss(t,lo,hi)*crest,.0,gain,side)
+    pitch(m,2.82,180,55,.34,1.26,.46,.13)
+    noise(m,2.85,1.3,50,330,.12,.087,.49)
+    for i,key in enumerate([60,67,72,74,77,81,84]):
+        m.emit(pluck('box',key),3.58+i*.172,.091+.012*i,.53-i*.17)
+    for i,k in enumerate([53,60,69,72]):
+        m.note('pad',3.86+i*.103,k,1.01,.127,.17*i-.25)
+    m.emit(pluck('celesta',89),4.99,.154,.03)
+    m.save()
+
+
 if __name__ == '__main__':
-    cues = [lock,portrait,balloons,cake,wish,finale,unlock,pop,thump,chime,fire,puff,cut,sparkle]
+    cues = [lock,portrait,balloons,cake,wish,finale,unlock,pop,thump,chime,fire,puff,cut,sparkle,dive]
     DEST.mkdir(exist_ok=True,parents=True)
     for seed,render in enumerate(cues):
         name = render.__name__

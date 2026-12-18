@@ -1,3 +1,4 @@
+import {pool,letterPath,impact,arrival,duration} from './pool.js'
 import {asset} from './resource.js'
 import {delays} from './flight.js'
 import {birthday} from './content.js'
@@ -396,22 +397,84 @@ function progressCake(dt){
     }
   }
 }
-$('#wish [data-next]').onclick=()=>{
-  $('#wish textarea').value=''
-  document.activeElement?.blur()
-  go('finale')
+// A single clock keeps the 3D seal, water contact, spray and final
+// constellation aligned. A skip may finish the shot at any frame.
+const envelope=$('.env'),passage=pool($('#dive'),envelope)
+const skipDive=$('#skipDive')
+const below=[$('main'),$('header'),$('nav'),$('#companions')]
+let scrollingIn=false,landed=false,revealed=false,endCue
+function reveal(){
+  if(revealed)return
+  revealed=true;firstArrival=false
+  if(reduced)return
+  const heart=$('.crystal')
+  anim(heart,[{scale:'.01'},{scale:'.01',offset:.28},{scale:'1.08',offset:.88},{scale:'1'}],1550,'ease-in-out')
+  constellation()
+  photos.forEach((photo,i)=>{
+    anim(photo,[{opacity:0,scale:'.16'},{opacity:0,scale:'.2',offset:.2+i*.024},{opacity:1,scale:'1'}],1440,'ease-in-out')
+  })
 }
-$('#sendWish').onclick=()=>{
+function land(){
+  if(landed)return
+  landed=true
+  $('#finale').scrollIntoView({behavior:'instant',block:'start'})
+  selectChapter('finale')
+  showOrbit()
+}
+function finishDive(){
+  if(!leaving)return
+  land()
+  reveal()
+  passage.end()
+  endCue?.();endCue=null
+  s.letterPose=null;s.wishTime=0;s.overPool=false
+  body.classList.remove('over-pool')
+  document.documentElement.classList.remove('in-dive')
+  below.forEach(node=>node.inert=false)
+  leaving=false
+  skipDive.hidden=true
+  $('#finale h2').focus({preventScroll:true})
+  paint()
+}
+function startDive(scrolling=false){
   if(leaving)return
+  document.activeElement?.blur()
+  if(!scrolling)$('#wish textarea').value=''
   leaving=true
-  $('#wish textarea').blur()
-  $('#wish textarea').value=''
-  sound.fx('sparkle')
-  particles($('.env'),32)
-  flyStar($('.env'),$('#wish h2'),1320)
-  if(!$('.env').classList.contains('live'))anim($('.env'),[{scale:'1'},{scale:'.07',translate:'0 -220px',rotate:'250deg'}],1340)
-  later(()=>{go('finale');leaving=false;s.wishTime=0},1440)
+  scrollingIn=scrolling
+  landed=false;revealed=false
+  s.wishTime=0
+  if(reduced){finishDive();return}
+  document.documentElement.classList.add('in-dive')
+  below.forEach(node=>node.inert=true)
+  skipDive.hidden=false
+  skipDive.focus({preventScroll:true})
+  body.classList.add('over-pool')
+  s.overPool=true
+  try{
+    passage.start()
+    stepDive(0)
+    endCue=sound.dive()
+  }catch{finishDive()}
 }
+function stepDive(dt){
+  s.wishTime+=dt
+  const t=s.wishTime
+  if(t<impact){
+    s.letterPose=letterPath(t,envelope.getBoundingClientRect(),innerWidth,innerHeight,scrollingIn)
+  }else if(s.overPool){
+    s.overPool=false;s.letterPose=null;body.classList.remove('over-pool')
+  }
+  if(t>=3.92)land()
+  if(t>=arrival)reveal()
+  if(t>=duration){finishDive();return}
+  passage.paint(t,s.letterPose)
+}
+$('#wish [data-next]').onclick=$('#sendWish').onclick=()=>startDive()
+skipDive.onclick=finishDive
+document.addEventListener('keydown',event=>{
+  if(leaving&&event.key==='Escape'){event.preventDefault();finishDive()}
+})
 const gallery=$('#gallery'),letter=$('#letter'),cosmos=$('#cosmos')
 let index=0,orbit=0,firstArrival=true
 const photos=birthday.photos.map((entry,i)=>{
@@ -509,15 +572,18 @@ $$('dialog').forEach(d=>{
 $('.closeLetter').onclick=()=>letter.close()
 $('.restart').onclick=()=>{releaseMic();window.scrollTo({top:0,behavior:'instant'});location.reload()}
 
-function selectChapter(){
-  if(!unlocked)return
+function selectChapter(forced){
+  if(!unlocked||(leaving&&!forced))return
   const i=scenes.findIndex(id=>$('#'+id).getBoundingClientRect().bottom>innerHeight*.5)
-  const name=scenes[i<0?scenes.length-1:i]
+  const name=forced||scenes[i<0?scenes.length-1:i]
   if(name===s.chapter)return
+  if(!forced&&name==='finale'&&firstArrival&&s.chapter==='wish'&&!reduced){
+    startDive(true);return
+  }
   if(listening){releaseMic();phase('lit')}
   if(s.phase==='dragging')cutCake()
   s.chapter=name
-  dots.forEach((b,j)=>b.setAttribute('aria-current',i===j))
+  dots.forEach((b,j)=>b.setAttribute('aria-current',scenes[j]===name))
   sound.chapter(name)
   body.classList.toggle('night-mode',name==='finale')
   body.classList.toggle('dusk',name==='wish')
@@ -526,11 +592,8 @@ function selectChapter(){
   if(name==='balloons'&&s.flightStart===null)launch()
   if(name==='portrait'&&!reduced)particles($('#butterfly'),15,'petal')
   if(name==='cake'&&s.phase==='idle')startCake()
-  if(name==='finale'&&firstArrival){
-    firstArrival=false
-    anim($('.crystal'),[{scale:'.01'},{scale:'.01',offset:.47},{scale:'1'}],2150)
-    if(!reduced)constellation()
-  }
+  if(name==='wish'&&!reduced)passage.warm()
+  if(name==='finale'&&firstArrival&&!leaving)reveal()
 }
 window.addEventListener('pagehide',releaseMic)
 document.addEventListener('visibilitychange',()=>{
@@ -554,7 +617,9 @@ function tick(now){
   const charms=s.chapter==='lock'?1:0
   s.charmScale=reduced?charms:s.charmScale+(charms-s.charmScale)*Math.min(1,dt*5.5)
   if(opening)s.opening+=dt
-  if(leaving)s.wishTime+=dt
+  if(leaving){
+    try{stepDive(dt)}catch{finishDive()}
+  }
   s.steps+=diff*.035
   s.walk+=(Math.sign(diff)*clamp(Math.abs(diff)*.18)-s.walk)*Math.min(1,dt*13)
   if(s.chapter==='cake')progressCake(dt)
@@ -572,6 +637,8 @@ function tick(now){
     showOrbit()
   }
   const interval=reduced?110:15.8
+  // While the water is fully opaque, let the page's 3D scene rest.
+  if(leaving&&!s.overPool&&s.wishTime<arrival-.19)return
   if(diff||now-last>=interval){
     last=now
     if(render){

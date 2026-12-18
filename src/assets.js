@@ -3,6 +3,7 @@ export const assets=[
   "audio/cake.mp3",
   "audio/chime.mp3",
   "audio/cut.mp3",
+  "audio/dive.mp3",
   "audio/finale.mp3",
   "audio/fire.mp3",
   "audio/lock.mp3",
@@ -78,6 +79,7 @@ export const assets=[
   "stills/star.webp",
   "story.js",
   "three-LICENSE.txt",
+  "tide.mp4",
   "twilight.webp",
   "wishes.webp"
 ]

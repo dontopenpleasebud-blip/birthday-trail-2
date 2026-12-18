@@ -115,7 +115,7 @@
   </section>
   <section id="finale">
     <div class="eyebrow">Every star, a little memory</div>
-    <h2>My universe</h2>
+    <h2 tabindex="-1">My universe</h2>
     <div id="cosmos">
       <button class="crystal art" data-art="heart" aria-label="Open the love letter"></button>
     </div>
@@ -144,6 +144,13 @@
   <div class="card-feedback" role="status"></div>
   <button class="secondary closeLetter">Back to the stars</button></div>
 </dialog>
+<div id="dive" aria-hidden="true" hidden>
+  <video muted playsinline preload="none" disablepictureinpicture></video>
+  <canvas class="water"></canvas>
+  <canvas class="drift"></canvas>
+</div>
+<span id="fallingLetter" aria-hidden="true" hidden></span>
+<button id="skipDive" aria-label="Skip the dive and enter the photo universe" hidden>Skip <svg><use href="#down"/></svg></button>
 <div id="flare" aria-hidden="true"></div>
 <script type="module" src="run.js"></script>
 </body>

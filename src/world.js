@@ -153,12 +153,13 @@ export function drawObject(o,s,t){
   }else if(name==='balloon'){
     balloonPose(o,s)
   }else if(name==='envelope'){
-    root.rotation.set(.12,-.15*sin(t*1.8),-.09)
-    node.Flap.rotation.x=-PI*.86*out(s.wishTime/.43)
-    const fly=out((s.wishTime-.38)/1.2)
-    root.rotation.z+=2*PI*fly
-    root.position.y+=fly*window.innerHeight*.48
-    root.scale.multiplyScalar(1-fly*.99)
+    const pose=s.letterPose
+    node.Flap.rotation.x=0
+    if(pose){
+      root.position.set(pose.x-window.innerWidth*.5,window.innerHeight*.5-pose.y,0)
+      root.scale.setScalar(pose.size/o.size)
+      root.rotation.set(pose.xAngle,pose.yAngle,-pose.zAngle)
+    }else root.rotation.set(.12,-.15*sin(t*1.8),-.09)
   }else{
     root.rotation.set(.12,.4*sin(t*.87+o.index),o.tilt+.046*cos(t+o.index))
   }
@@ -260,6 +261,7 @@ export function world(s){
       let {el,root}=a
       const r=el.getBoundingClientRect()
       root.visible=!(s.charmScale<.012&&el.classList.contains('trinket'))&&r.width>0&&r.top<h+45&&r.bottom>-45&&!el.parentElement.classList.contains('burst')
+      if(s.overPool)root.visible=a.name==='envelope'&&!!s.letterPose
       if(!root.visible)continue
       if(a.activate){el.classList.add('live');a.activate=false}
       a.width=r.width

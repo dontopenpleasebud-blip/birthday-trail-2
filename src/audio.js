@@ -14,10 +14,10 @@ function get(name){
   if(!cache.has(name))cache.set(name,fetch(asset('audio/'+name+'.mp3')).then(r=>r.arrayBuffer()).then(data=>ctx.decodeAudioData(data)).catch(()=>{cache.delete(name);return null}))
   return cache.get(name)
 }
-function track(buffer,gain,loop=false){
+function track(buffer,gain,loop=false,offset=0){
   const node=ctx.createBufferSource(),volume=ctx.createGain()
   node.buffer=buffer;node.loop=loop;volume.gain.value=gain
-  node.connect(volume);volume.connect(master);node.start()
+  node.connect(volume);volume.connect(master);node.start(0,offset)
   return {node,level:volume.gain}
 }
 export async function fx(name,rate=1){
@@ -31,6 +31,7 @@ export async function chapter(name){
   let id=++seq
   if(!enabled)return
   if(name==='balloons')get('pop')
+  if(name==='wish'){get('dive');get('finale')}
   const buf=await get(name)
   if(!buf||id!==seq||!enabled)return
   if(music){
@@ -39,6 +40,28 @@ export async function chapter(name){
   }
   music=track(buf,0,true)
   music.level.setTargetAtTime(.31,ctx.currentTime,.31)
+}
+// Fade the wish music under a synchronized one-shot. Skip also cancels
+// a late decode, so it can never play over the letter.
+export function dive(){
+  if(!enabled||ducked)return
+  let cue,done=false
+  const bed=music,started=ctx.currentTime
+  bed?.level.setTargetAtTime(.052,started,.31)
+  get('dive').then(buffer=>{
+    if(done||!buffer||!enabled)return
+    const late=ctx.currentTime-started
+    if(late>=buffer.duration)return
+    cue=track(buffer,.49,false,late)
+  })
+  return ()=>{
+    done=true
+    if(cue){
+      cue.level.setTargetAtTime(0,ctx.currentTime,.045)
+      cue.node.stop(ctx.currentTime+.21)
+    }
+    if(music===bed)bed?.level.setTargetAtTime(.31,ctx.currentTime,.18)
+  }
 }
 export function setSound(value){
   enabled=value

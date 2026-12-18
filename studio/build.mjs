@@ -1,11 +1,11 @@
 import {build} from 'esbuild'
 import {readdirSync,writeFileSync} from 'node:fs'
-const common={bundle:true,format:'esm',minify:true}
+const common={loader:{'.glsl':'text'},bundle:true,format:'esm',minify:true}
 await build({...common,entryPoints:['src/main.js'],external:['./content.js'],outfile:'dist/story.js'})
 const assets=readdirSync('dist',{recursive:true,withFileTypes:true})
  .filter(f=>f.isFile())
  .map(f=>(f.parentPath+'/'+f.name).replaceAll('\\','/').replace(/^dist\//,''))
- .filter(f=>/^(audio|photos|models|stills|fonts)\/|^(index\.html|story\.js|birthday\.css|three-LICENSE\.txt|.*\.webp)$/.test(f))
+ .filter(f=>/^(audio|photos|models|stills|fonts)\/|^(index\.html|story\.js|birthday\.css|three-LICENSE\.txt|tide\.mp4|.*\.webp)$/.test(f))
  .sort()
 if(!assets.includes('story.js')||!assets.includes('models/lock.glb'))throw Error('Asset manifest incomplete')
 writeFileSync('src/assets.js','export const assets='+JSON.stringify(assets,null,2)+'\n')

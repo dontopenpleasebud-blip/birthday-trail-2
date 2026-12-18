@@ -1,12 +1,14 @@
 # A Little Universe for Bhargavi
 
-The complete static site is in dist. It includes a birthday story, 13 original GLB models, 10 fictional placeholder portraits, 6 skies and garden scenes, fallback renders, 6 original instrumental loops, and 8 original sound effects. The optional studio page is for reviewing assets.
+The complete static site is in dist. It includes a birthday story, 13 original GLB models, 10 fictional placeholder portraits, 6 skies and garden scenes, fallback renders, 6 original instrumental loops, and 9 original sound effects. The optional studio page is for reviewing assets.
 
 ## Play offline
 
 Extract the ZIP. Open **START HERE.html** in a recent desktop browser. This standalone copy has everything embedded, including the GLB animations, music, fonts and photographs. There is no installation. Use any four-digit year from 1900 through the current year to try the sample. The demo photos are fictional.
 
-Tap the sound switch to mute or unmute. Scroll between chapters or use the navigation dots. Pop the four balloons, then tap a letter to reread its wish. After the fourth, tap **Fly them again** for another round. Try the microphone for the candles, or tap or swipe if your browser blocks mic access from a local file. Drag a finger or pointer down the cake to cut it. In the last scene, drag the orbit, open a photo or tap the heart to read the letter.
+Tap the sound switch to mute or unmute. Scroll between chapters or use the navigation dots. Pop the four balloons, then tap a letter to reread its wish. After the fourth, tap **Fly them again** for another round. Try the microphone for the candles, or tap or swipe if your browser blocks mic access from a local file. Drag a finger or pointer down the cake to cut it. After either wish choice, follow the envelope into the moonlit pool. The dive takes about six seconds. **Skip** or Escape jumps straight to the photo universe. Scrolling from the envelope into the finale also plays the dive on the first visit. To replay, return to the envelope and tap either wish button. With reduced motion enabled, the story goes directly to the finale.
+
+In the last scene, drag the orbit, open a photo or tap the heart to read the letter.
 
 ## Run the editable website
 
@@ -44,6 +46,7 @@ Run `npm ci` with Node 22 or newer, then `npm run build` to rebuild dist/story.j
 - `blender -b -P studio/cake.py` creates the procedural cake. Knife, candles, layer groups, removable slice and cream morphs are part of that file.
 - `blender -b -P studio/stills.py -- lock lock-open star heart mochi cocoa butterfly posy balloon lilac honey mint envelope cake cake-slice cake-plate cake-base cake-middle cake-top cake-filling1 cake-filling2 cake-wicks cake-knife cake-bare` generates fallback art.
 - After a rebuild, `node studio/portable.mjs > birthday.html` creates an updated offline file in a shell with binary-safe redirection. `python studio/package.py` rebuilds the complete project ZIP, including a fresh offline copy. Only bundle a copy you are happy to keep private. The full ZIP includes the source, editor, studio and every asset under dist.
+- The starlit pool uses src/tide.glsl and the camera, spray and stars in src/pool.js. Run `python studio/tide.py` to re-render dist/tide.mp4 for devices without WebGL 2. The renderer requires ModernGL, EGL, Pillow, NumPy and FFmpeg with libx264. The video is silent. The site plays the shared dive.mp3 cue when sound is on.
 - `python studio/score.py` requires NumPy, SciPy and FFmpeg with libmp3lame to regenerate the original score and effects.
 
 The supplied images are AI-generated artwork. The woman pictured is fictional and does not represent an authenticated likeness of Bhargavi. Font, fflate and Three.js license files are included under dist.

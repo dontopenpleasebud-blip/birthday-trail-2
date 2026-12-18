@@ -1,6 +1,6 @@
 // Shared by the project packager and the local editor. All binary data is
 // embedded, so a file:// launch does not need module requests or a server.
-const mimes={glb:'model/gltf-binary',webp:'image/webp',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',avif:'image/avif',woff2:'font/woff2',mp3:'audio/mpeg',m4a:'audio/mp4',ogg:'audio/ogg',webm:'audio/webm',wav:'audio/wav'}
+const mimes={mp4:'video/mp4',glb:'model/gltf-binary',webp:'image/webp',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',avif:'image/avif',woff2:'font/woff2',mp3:'audio/mpeg',m4a:'audio/mp4',ogg:'audio/ogg',webm:'audio/webm',wav:'audio/wav'}
 function base64(bytes){
   if(bytes.toBase64)return bytes.toBase64()
   let parts=[]
