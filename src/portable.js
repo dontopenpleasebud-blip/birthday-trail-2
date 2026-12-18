@@ -1,0 +1,49 @@
+// Shared by the project packager and the local editor. All binary data is
+// embedded, so a file:// launch does not need module requests or a server.
+const mimes={glb:'model/gltf-binary',webp:'image/webp',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',avif:'image/avif',woff2:'font/woff2',mp3:'audio/mpeg',m4a:'audio/mp4',ogg:'audio/ogg',webm:'audio/webm',wav:'audio/wav'}
+function base64(bytes){
+  if(bytes.toBase64)return bytes.toBase64()
+  let parts=[]
+  for(let j=0;j<bytes.length;j+=24576)
+    parts.push(btoa(String.fromCharCode(...bytes.subarray(j,j+24576))))
+  return parts.join('')
+}
+// This function is serialized into the offline HTML. Keep its scope local.
+function installMedia(data,css){
+  const links=globalThis.__birthdayFiles=Object.create(null)
+  for(const [name,[type,encoded]] of Object.entries(data)){
+    const bin=atob(encoded)
+    const bytes=new Uint8Array(bin.length)
+    for(let j=0;j<bin.length;j++)bytes[j]=bin.charCodeAt(j)
+    links[name]=URL.createObjectURL(new Blob([bytes],{type}))
+  }
+  const style=document.createElement('style')
+  style.textContent=css.replace(/url\(([^)]+)\)/g,(_,path)=>'url("'+links[path]+'")')
+  document.head.append(style)
+  document.querySelectorAll('img[data-local]').forEach(el=>{el.src=links[el.dataset.local]})
+}
+export function portable(files,gift){
+  const text=path=>new TextDecoder().decode(files[path])
+  const html=text('index.html').replace(/<link [^>]+>/g,'')
+     .replace(/<img src="([^"]+)"/g,'<img data-local="$1"')
+     .replace(/<script type="module" src="(run|story).js"><\/script>/,'')
+  const data={},credits=[]
+  for(const [name,bytes] of Object.entries(files)){
+    let type=mimes[name.split('.').pop().toLowerCase()]
+    if(type)data[name]=[type,base64(bytes)]
+    else if(name.endsWith('LICENSE.txt'))credits.push(text(name))
+  }
+  for(const [,name] of text('birthday.css').matchAll(/url\(([^)]+)\)/g)){
+    if(!data[name])throw Error('Missing art '+name)
+  }
+  const source=text('story.js')
+  // esbuild bundles every module except the editable birthday configuration.
+  const script=source.replace(/import\{birthday as ([\w$]+)\}from"\.\/content\.js";/,(_,id)=>
+    'const '+id+'='+JSON.stringify(gift).replaceAll('<','\\u003c')+';')
+  if(source===script)throw Error('Missing story content import')
+  const esc=s=>s.replace(/<\/script/gi,'<\\/script')
+  return new Blob([html.split('</body>')[0],'<script id="media">(',
+    installMedia.toString(),')(',JSON.stringify(data),',',esc(JSON.stringify(text('birthday.css'))),');</script>\n',
+    '<script id="story-code">(()=>{"use strict";\n',esc(script),'\n})();</script>\n',
+    '<script type="text/plain" id="licenses">',esc(credits.join('\n')),'</script>\n</body></html>'],{type:'text/html;charset=utf-8'})
+}

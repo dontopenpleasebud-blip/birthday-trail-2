@@ -1,31 +1,50 @@
 # A Little Universe for Bhargavi
 
-The complete static site is in dist. It includes a birthday story, 8 original GLB models, 10 fictional placeholder portraits, 3 skies, fallback renders, 6 original instrumental loops, and 8 original sound effects. The optional studio page is for reviewing assets.
+The complete static site is in dist. It includes a birthday story, 13 original GLB models, 10 fictional placeholder portraits, 6 skies and garden scenes, fallback renders, 6 original instrumental loops, and 8 original sound effects. The optional studio page is for reviewing assets.
 
-## Set it up
+## Play offline
 
-Run `python -m http.server 3000 --directory dist` from this folder. Open http://localhost:3000 in your browser. A local HTTP server or HTTPS host is necessary for JavaScript modules and GLBs. Microphone access is available on localhost and on HTTPS with permission.
+Extract the ZIP. Open **START HERE.html** in a recent desktop browser. This standalone copy has everything embedded, including the GLB animations, music, fonts and photographs. There is no installation. Use any four-digit year from 1900 through the current year to try the sample. The demo photos are fictional.
 
-## Make it personal
+Tap the sound switch to mute or unmute. Scroll between chapters or use the navigation dots. Pop the four balloons, then tap a letter to reread its wish. After the fourth, tap **Fly them again** for another round. Try the microphone for the candles, or tap or swipe if your browser blocks mic access from a local file. Drag a finger or pointer down the cake to cut it. In the last scene, drag the orbit, open a photo or tap the heart to read the letter.
+
+## Run the editable website
+
+From the extracted folder with Python 3 installed, run `python -m http.server 3000 --bind 127.0.0.1 --directory dist`. On macOS or Linux the command may be `python3`. Open http://127.0.0.1:3000/ for the story, http://127.0.0.1:3000/personalise.html for the editor, or http://127.0.0.1:3000/studio.html to explore the models and score. Stop the server with Ctrl+C.
+
+The editable site loads JavaScript modules through localhost or HTTPS. Opening dist/index.html directly from your file manager can block these requests. START HERE.html is a snapshot. Changes to dist do not update it automatically.
+
+## Make it personal on a phone
+
+Open /personalise.html on the hosted site. Choose photos and set her birth year, captions, message, wishes, letter and optional recording. The first photo is used for the birthday portrait. Choosing one real photo removes all sample photos from the personalized result.
+
+**Save & preview** writes a draft to this browser’s local storage (IndexedDB). Only the draft preview URL on this same device and browser uses the saved data. Clearing site data also removes the draft. Nothing is uploaded or changed on the hosted website.
+
+**Create offline story** packages the current photos, voice and words in one playable HTML file. Click the download link and open your saved copy in a desktop browser. This file contains personal material, so keep it private.
+
+**Create website ZIP** makes a static site with the current choices on your device. Tap **Download your ZIP** to save it. Use the contents of this ZIP on a private HTTPS host when you're ready to share. Avoid sending the original preview link or a draft link as the finished gift. The downloaded file contains the photos and recording, so keep it private. The browser editor and studio are omitted from this ZIP.
+
+## Make it personal in code
 
 1. Edit dist/content.js. Change birthYear from null to her four digits in quotes. Null enables the preview mode and accepts years from 1900 through the current year. The year is a surprise interaction and provides no access control.
 2. Put her photos in dist/photos. Replace the file names and captions in the photos list. JPG, PNG and WebP are supported. The first entry is the main portrait. A smaller gallery works too. For best results choose a vertical 4 by 5 portrait with room above the face. Delete all unused sample images from the copy you plan to share.
 3. Change portraitMessage, wishes, letter and signature in the same file. Keep four wishes starting with L, O, V and E for the hidden message.
 4. Optionally add your own recording to dist/audio and set voiceNote to "audio/from-me.mp3". Leave it empty to show only the letter.
-5. Use private hosting when adding personal photos. The hosted review page and download archive are omitted from this portable copy. Files in a web directory remain accessible to the audience of that site.
+5. Use private hosting when adding personal photos. For a manual deployment, keep your full project archive and the studio separate from the guest site. Files in a web directory remain accessible to the audience of that site.
 
 No rebuild is needed for these edits. The wish field only clears locally. Microphone input is processed in memory, never recorded or uploaded, and released after the interaction, a timeout, or navigation away. Touch works without a mic. Sound starts on unlock unless turned off. The site has a reduced-motion mode and uses lightweight renders of the same models if WebGL 2 isn't available.
 
 ## Source and art
 
-Run `npm ci` with Node 22 or newer, then `npm run build` to rebuild dist/story.js from src. Content, HTML and CSS are kept directly in dist. The custom Three.js renderer uses one transparent canvas, a camera aligned with the layout, and GLB objects with named pivots. Shaders and lights are handled by Three.js. The microinteractions use native browser animation.
+Run `npm ci` with Node 22 or newer, then `npm run build` to rebuild dist/story.js and dist/gift-zip.js from src. Content, HTML and CSS are kept directly in dist. The custom Three.js renderer uses one transparent canvas, a camera aligned with the layout, and GLB objects with named pivots. Shaders and lights are handled by Three.js. The microinteractions use native browser animation.
 
 - `node studio/check.mjs` checks all GLBs and animation poses, synthetic microphone signals and track cleanup, and content paths.
-- `node studio/gifts.mjs` creates the lock, heart, balloon, star and envelope.
+- `node studio/gifts.mjs` creates the winged lock, heart, star, envelope, posy and butterfly. It also runs studio/balloons.mjs to generate the four balloon models. Each GLB contains Rise, Float and Pop animation clips. Run Rise once with Float looping, then trigger Pop on contact. The wing motion, bear gestures and cake assembly are controlled by src/world.js.
 - `blender -b -P studio/bears.py` creates both bears in Blender 4.3.
 - `blender -b -P studio/cake.py` creates the procedural cake. Knife, candles, layer groups, removable slice and cream morphs are part of that file.
-- `blender -b -P studio/stills.py -- lock lock-open star heart mochi cocoa balloon envelope cake cake-slice` generates fallback art.
+- `blender -b -P studio/stills.py -- lock lock-open star heart mochi cocoa butterfly posy balloon lilac honey mint envelope cake cake-slice cake-plate cake-base cake-middle cake-top cake-filling1 cake-filling2 cake-wicks cake-knife cake-bare` generates fallback art.
+- After a rebuild, `node studio/portable.mjs > birthday.html` creates an updated offline file in a shell with binary-safe redirection. `python studio/package.py` rebuilds the complete project ZIP, including a fresh offline copy. Only bundle a copy you are happy to keep private. The full ZIP includes the source, editor, studio and every asset under dist.
 - `python studio/score.py` requires NumPy, SciPy and FFmpeg with libmp3lame to regenerate the original score and effects.
 
-The supplied images are AI-generated artwork. The woman pictured is fictional and does not represent an authenticated likeness of Bhargavi. Font and Three.js license files are included under dist.
+The supplied images are AI-generated artwork. The woman pictured is fictional and does not represent an authenticated likeness of Bhargavi. Font, fflate and Three.js license files are included under dist.
 

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Make it yours • A Little Universe</title>
+<link rel="icon" href="stills/heart.webp"><link rel="stylesheet" href="personalise.css">
+</head>
+<body>
+<header><a href="studio.html">Birthday studio</a><a href="./">Original story</a></header>
+<main>
+<div class="hero">
+<img src="stills/lock.webp" alt="">
+<h1>Make it yours</h1>
+<p>Pick a favourite photo. Add the things that only you could say to Bhargavi.</p>
+</div>
+<form id="edit">
+<fieldset id="fields" disabled>
+<section>
+<h2>The key</h2>
+<label for="year">Birth year</label>
+<input type="text" id="year" maxlength="4" inputmode="numeric" pattern="[0-9]{4}" placeholder="YYYY" autocomplete="off">
+<small>Leave blank to try the story with any valid year. The lock is part of the surprise. Keep the site private to protect your photos.</small>
+</section>
+<section>
+<h2>Her pictures</h2>
+<p>Choose up to ten. The first one becomes the main portrait. Adding your first photo replaces all ten sample portraits.</p>
+<div id="pictures"></div>
+<label class="choose">Choose photos<input type="file" accept="image/jpeg,image/webp,image/png,image/avif,image/heic" multiple id="files"></label>
+<small id="count" role="status"></small>
+</section>
+<section>
+<h2>A few words</h2>
+<label for="greeting">Message below her portrait</label>
+<textarea required id="greeting" maxlength="210" rows="3"></textarea>
+<details><summary>The four balloon wishes</summary><p>Keep the initials in order so her four wishes spell LOVE.</p><div id="wishes"></div></details>
+<details open><summary>Your letter</summary>
+<label for="letter">My dearest Bhargavi,</label>
+<textarea id="letter" required maxlength="6500" rows="10"></textarea>
+<label for="signature">Your sign-off</label>
+<input id="signature" maxlength="70" required>
+</details>
+<details><summary>Optional voice note</summary><p>Add an MP3, M4A, OGG, WAV or WebM recording up to 10 MB. She can play it from the letter.</p>
+<label class="choose">Choose recording<input type="file" accept="audio/*" id="voice"></label>
+<audio id="player" controls hidden></audio><button type="button" id="remove" hidden>Remove recording</button>
+</details>
+</section>
+<section>
+<h2>Ready to see it?</h2>
+<p>Saving stores this draft in this browser only. Your photos, voice and words stay on this device. The private site stays unchanged.</p>
+<button class="main" type="submit">Save &amp; preview</button>
+<button id="save" type="submit">Save on this device</button>
+<p>For a laptop, save the whole story in one HTML file. Double-click it to play offline. Keep it private, since it includes your photos and voice note.</p>
+<button id="offline" type="submit">Create offline story</button>
+<p>For a separate copy you can host privately, download the website. The ZIP includes your photos and message. It leaves out the studio and editor.</p>
+<button id="export" type="submit">Create website ZIP</button>
+<a id="download" download="for-bhargavi.zip" hidden>Download your ZIP</a>
+<button id="clear" type="button">Clear local draft</button>
+</section>
+</fieldset>
+</form>
+<div id="message" role="status" aria-live="polite"></div>
+</main>
+<script type="module" src="editor.js"></script></body></html>

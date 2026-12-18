@@ -1,13 +1,22 @@
-"""Export a portable project, leaving out any local Site credentials and the hosted review page."""
+"""Export the project without repository credentials or recursive downloads."""
 from pathlib import Path
+import subprocess
 from zipfile import ZipFile,ZIP_DEFLATED
 root=Path(__file__).resolve().parent.parent
+portable=subprocess.check_output(['node','studio/portable.mjs'],cwd=root)
 with ZipFile(root/'dist'/'birthday-kit.zip','w',compression=ZIP_DEFLATED,compresslevel=7) as archive:
+    archive.writestr('START HERE.html',portable)
     for filename in ['README.md','package.json','package-lock.json','.gitignore']:
         archive.write(root/filename,filename)
     for folder in ['dist','src','studio']:
         for item in sorted((root/folder).rglob('*')):
-            if item.is_file() and item.name not in ['studio.html','birthday-kit.zip'] and '__pycache__' not in item.parts:
+            if not item.is_file() or item.name=='birthday-kit.zip' or '__pycache__' in item.parts:
+                continue
+            if item.name=='studio.html':
+                import re
+                page=re.sub(r'<a href="birthday-kit.zip"[^>]*>.*?</a>','',item.read_text())
+                archive.writestr(str(item.relative_to(root)),page)
+            else:
                 archive.write(item,item.relative_to(root))
 with ZipFile(root/'dist'/'birthday-kit.zip') as archive:
     assert archive.testzip() is None

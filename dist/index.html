@@ -12,9 +12,10 @@
 <link rel="preload" href="day.webp" as="image" media="(min-width:650px)">
 <link rel="preload" href="mobile.webp" as="image" media="(max-width:649px)">
 <link rel="stylesheet" href="birthday.css">
+<link rel="modulepreload" href="story.js">
 </head>
 <body class="locked">
-<div class="skies" aria-hidden="true"><div class="night"></div><div class="haze"></div></div>
+<div class="skies" aria-hidden="true"><div class="night"></div><div class="garden"></div><div class="party"></div><div class="sunset"></div><div class="haze"></div></div>
 <div class="glints" aria-hidden="true"></div>
 <div class="toys" aria-hidden="true">
   <div class="trinket drop t1" data-art="star"></div>
@@ -37,7 +38,7 @@
   <symbol id="again" viewBox="0 0 24 24"><path d="M3.5 10a9 9 0 1 1 1 7M3.5 4v6h6"/></symbol>
 </defs></svg>
 <header>
-  <div class="brand"><img src="stills/heart.webp" alt=""><span>A Little Universe</span></div>
+  <div class="brand"><span class="planet"><img src="stills/heart.webp" alt=""></span><span>A Little Universe</span></div>
   <button type="button" class="audio" aria-label="Turn sound on" aria-pressed="false"><svg><use href="#sound"/></svg><span>Sound off</span></button>
 </header>
 <div id="companions">
@@ -63,7 +64,12 @@
   <section id="portrait">
     <div class="eyebrow">Happy Birthday</div>
     <h2 tabindex="-1">Bhargavi</h2>
-    <button class="portrait" aria-label="See your photo"></button>
+    <div class="garden-frame">
+      <span class="bouquet" data-art="posy" aria-hidden="true"></span>
+      <span class="bouquet second" data-art="posy" aria-hidden="true"></span>
+      <button class="portrait" aria-label="See your photo"></button>
+      <button id="butterfly" data-art="butterfly" aria-label="Let the butterfly fly"></button>
+    </div>
     <p class="copy"></p>
     <button class="next" data-next="balloons">Four wishes await<svg><use href="#down"/></svg></button>
   </section>
@@ -75,15 +81,20 @@
       <button class="ball" aria-label="Pop the lavender balloon"><span data-art="balloon"></span></button>
       <button class="ball" aria-label="Pop the gold balloon"><span data-art="balloon"></span></button>
       <button class="ball" aria-label="Pop the mint balloon"><span data-art="balloon"></span></button>
+      <div class="afterglow" hidden>
+        <span data-art="heart" class="wish-heart" aria-hidden="true"></span>
+        <button class="secondary" id="againBalloons"><svg><use href="#again"/></svg>Fly them again</button>
+      </div>
     </div>
     <div class="initials"></div>
+    <div class="fireflies" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     <p class="current-wish" aria-live="polite"></p>
     <button class="next" data-next="cake">On to the cake<svg><use href="#down"/></svg></button>
   </section>
   <section id="cake">
     <h2>Make a wish</h2>
     <p id="cakeText" aria-live="polite">A little something sweet for you…</p>
-    <div class="cake art" data-art="cake"><div id="flames"></div></div>
+    <div class="cake art" data-art="cake"><div id="flames"></div><div class="cut-guide" aria-hidden="true"></div></div>
     <div class="actions">
       <button class="primary" id="mic" hidden><svg><use href="#mic-icon"/></svg><span>Blow with mic</span></button>
       <button class="secondary" id="tap" hidden>Tap to blow out</button>
@@ -97,7 +108,7 @@
     <h2>Between us &amp; the stars</h2>
     <p>What’s one little wish you have for this year?</p>
     <div class="env art" data-art="envelope"></div>
-    <textarea maxlength="480" rows="3" placeholder="I wish for…" aria-label="Your private wish"></textarea>
+    <textarea autocomplete="off" spellcheck="false" maxlength="480" rows="3" placeholder="I wish for…" aria-label="Your private wish"></textarea>
     <small>Just for you. Your words are never saved or sent.</small>
     <button class="primary" id="sendWish">Send to the stars<svg><use href="#sparkle"/></svg></button>
     <button class="secondary" data-next="finale">I’ll keep it in my heart</button>
@@ -108,7 +119,7 @@
     <div id="cosmos">
       <button class="crystal art" data-art="heart" aria-label="Open the love letter"></button>
     </div>
-    <p>Tap a photo to see it up close.</p>
+    <p>Swipe to spin the stars. Tap a photo to see it.</p>
     <button class="primary" id="letterBtn">One last thing…</button>
     <button class="secondary restart"><svg><use href="#again"/></svg>Start again</button>
   </section>
@@ -118,7 +129,10 @@
 <dialog id="gallery" aria-label="Birthday memories">
   <button class="close" aria-label="Close photo"><svg><use href="#x"/></svg></button>
   <img alt="">
+  <div class="count"></div>
   <div class="galleryFoot"><button class="prev" aria-label="Previous photo"><svg><use href="#down"/></svg></button><p></p><button class="forward" aria-label="Next photo"><svg><use href="#down"/></svg></button></div>
+  <button class="save-photo secondary">Save as a birthday card</button>
+  <div class="card-feedback" role="status"></div>
 </dialog>
 <dialog id="letter" aria-label="A birthday letter">
   <button class="close" aria-label="Close letter"><svg><use href="#x"/></svg></button>
@@ -126,9 +140,11 @@
   <div class="writing"></div>
   <div class="signature"></div>
   <button id="voice" class="secondary" hidden>Listen to my message</button>
-  <button class="primary closeLetter">Back to the stars</button>
+  <div class="keepsakes"><button id="card" class="primary">Save your birthday card</button>
+  <div class="card-feedback" role="status"></div>
+  <button class="secondary closeLetter">Back to the stars</button></div>
 </dialog>
 <div id="flare" aria-hidden="true"></div>
-<script type="module" src="story.js"></script>
+<script type="module" src="run.js"></script>
 </body>
 </html>

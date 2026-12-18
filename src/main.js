@@ -1,5 +1,8 @@
+import {asset} from './resource.js'
+import {delays} from './flight.js'
 import {birthday} from './content.js'
 import {world,flamePosition,clamp} from './world.js'
+import {card} from './postcard.js'
 import * as sound from './audio.js'
 
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)]
@@ -8,8 +11,12 @@ const el=(tag,cls,text)=>{const x=document.createElement(tag);if(cls)x.className
 const anim=(x,frames,ms,easing='ease-out')=>x.animate(frames,{duration:reduced?1:ms,easing})
 const later=(fn,ms)=>setTimeout(fn,reduced?1:ms)
 const go=id=>$('#'+id).scrollIntoView({behavior:reduced?'instant':'smooth',block:'start'})
-const s={chapter:'lock',elapsed:0,opening:0,px:0,py:0,cheer:0,waves:{},walk:0,steps:0,age:0,phase:'idle',cutTime:0,blowTime:0,wishTime:0}
+const s={reduced,flightStart:null,popAt:[],chapter:'lock',elapsed:0,opening:0,px:0,py:0,cheer:0,waves:{},walk:0,steps:0,age:0,phase:'idle',cutTime:0,blowTime:0,wishTime:0,charmScale:1}
 const body=document.body
+if(new URLSearchParams(window.location.search).has('draft')){
+  const back=el('a','draft','Edit draft')
+  back.href='personalise.html';$('header').append(back)
+}
 const scenes=['portrait','balloons','cake','wish','finale']
 let unlocked=false,opening=false,leaving=false,forcedMute=false,needsScene=true,hoverPause=false
 const year=$('#year'),nav=$('nav')
@@ -23,7 +30,7 @@ $('.audio').onclick=()=>{
 }
 function point(node){
   const r=node.getBoundingClientRect()
-  return {x:r.left+r.width*.5,y:r.top+r.height*.5}
+  return {x:r.left+r.width*.5+(node.bubble?.dx||0),y:r.top+r.height*.5+(node.bubble?.dy||0)}
 }
 function starfield(){
   let random=17
@@ -71,6 +78,13 @@ function say(message,right=false){
   speechTimeout=setTimeout(()=>note.textContent='',2850)
 }
 let taps=[0,0]
+$('#butterfly').onclick=()=>{
+  const x=$('#butterfly'),w=$('.portrait').offsetWidth
+  const curve=[[0,0],[-.3,-.23],[-.76,-.14],[-1.06,.27],[-.81,.85],[-.3,.98],[.18,.58],[0,0]]
+  anim(x,curve.map(([a,b])=>({translate:(a*w)+'px '+(b*w)+'px'})),2850,'ease-in-out')
+  particles(x,10,'petal');sound.fx('sparkle')
+  say('Look who came to wish you!')
+}
 $$('.bear').forEach((bear,i)=>{
   const lines=i?['I’m Cocoa!','Did someone say cake?','I saved you a slice.','Okay, one tiny bite…','He really loves you, you know? ♡']:['Hi, I’m Mochi!','You’re my favourite human.','A bear hug for you!','Make a wish, birthday girl.']
   bear.onclick=()=>{
@@ -84,14 +98,29 @@ $$('.bear').forEach((bear,i)=>{
 function updateDigits(){
   year.value=year.value.replace(/[^0-9]/g,'').slice(0,4)
   $$('.boxes span').forEach((box,i)=>{
-    box.textContent=year.value[i]||''
+    const next=year.value[i]||''
+    if(next&&next!==box.textContent){
+      anim(box,[{transform:'perspective(200px) rotateX(-40deg) translateY(-5px)'},{transform:'perspective(200px) rotateX(6deg) translateY(1px)'},{transform:'none'}],275)
+    }
+    box.textContent=next
     box.classList.toggle('cursor',i===Math.min(year.value.length,3))
   })
   $('#error').textContent=''
   year.removeAttribute('aria-invalid')
 }
 year.oninput=updateDigits;updateDigits()
-year.onclick=()=>year.setSelectionRange(year.value.length,year.value.length)
+year.onclick=e=>{
+  if(year.value.length<4){year.setSelectionRange(year.value.length,year.value.length);return}
+  const rect=year.getBoundingClientRect()
+  const index=Math.floor(clamp((e.clientX-rect.left)/rect.width)*3.99)
+  year.setSelectionRange(index,index+1)
+  $$('.boxes span').forEach((v,i)=>v.classList.toggle('cursor',i===index))
+}
+year.onfocus=()=>{
+  if(!reduced&&window.visualViewport&&innerWidth<650){
+    setTimeout(()=>{if(document.activeElement===year&&visualViewport.height<innerHeight*.75)year.scrollIntoView({block:'center',behavior:'smooth'})},340)
+  }
+}
 $('form').onsubmit=e=>{
   e.preventDefault()
   if(opening)return
@@ -105,7 +134,7 @@ $('form').onsubmit=e=>{
     s.waves.mochi=s.elapsed+1
     return
   }
-  if(!forcedMute)sound.setSound(true)
+  if(!forcedMute&&$('.audio').getAttribute('aria-pressed')!=='true')sound.setSound(true)
   year.blur();opening=true;$('.unlock').disabled=true
   s.cheer=s.elapsed+2.2
   body.classList.add('opening')
@@ -130,11 +159,12 @@ $('.copy').textContent=birthday.portraitMessage
 function photo(i){
   const img=el('img')
   img.alt='Birthday memory '+(i+1)
-  img.src='photos/'+birthday.photos[i][0]
+  const path=birthday.photos[i][0]
+  img.src=path.startsWith('blob:')?path:asset('photos/'+path)
   img.decoding='async'
   return img
 }
-const charm=el('img');charm.src='stills/heart.webp';charm.alt=''
+const charm=el('img');charm.src=asset('stills/heart.webp');charm.alt=''
 $('.portrait').append(photo(0),charm)
 $('.portrait').onclick=()=>{particles($('.portrait'),17,'petal');openPhoto(0)}
 const dots=scenes.map((id,i)=>{
@@ -145,7 +175,21 @@ const dots=scenes.map((id,i)=>{
 })
 $$('[data-next]').forEach(btn=>btn.onclick=()=>{document.activeElement?.blur();go(btn.dataset.next)})
 const popped=new Set()
+function latex(button,color){
+  const {x,y}=point(button)
+  const dist=button.offsetWidth*.44
+  for(let i=0;i<12;i++){
+    const a=Math.PI*i/6
+    const dx=dist*Math.cos(a),dy=dist*Math.sin(a)
+    const piece=el('div','particle latex')
+    Object.assign(piece.style,{left:x+dx+'px',top:y+dy+'px',background:'linear-gradient(100deg,#fff4,'+color+' 62%)',rotate:(a+Math.PI/2)+'rad'})
+    body.append(piece)
+    anim(piece,[{transform:'translate(0,0) scale(1)'},{translate:dx*.85+'px '+dy*.85+'px',scale:'.55',offset:.3},{translate:dx*1.24+'px '+(dy*1.24+120)+'px',scale:'.12',rotate:'2turn',opacity:0}],640+Math.random()*310).onfinish=()=>piece.remove()
+  }
+}
 function showWish(i){
+  initials.forEach((btn,j)=>btn.setAttribute('aria-pressed',String(i===j)))
+
   $('.current-wish').textContent=birthday.wishes[i]
   anim($('.current-wish'),[{opacity:0,transform:'perspective(300px) rotateX(-70deg)'},{opacity:1,transform:'none'}],640)
 }
@@ -156,26 +200,79 @@ const initials=birthday.wishes.map((wish,i)=>{
   $('.initials').append(b)
   return b
 })
-$$('.ball').forEach((button,i)=>{
+const bunch=$('.bunch'),balls=$$('.ball'),hint=$('#hint'),ending=$('.afterglow')
+const defaultHint=hint.textContent
+let round=0
+function launch(){
+  round++
+  s.flightStart=s.elapsed
+  s.popAt=[]
+  popped.clear()
+  hint.textContent=defaultHint
+  ending.hidden=true
+  $('.current-wish').textContent=''
+  $$('.fireflies i').forEach(x=>x.classList.remove('saved'))
+  initials.forEach(b=>{b.disabled=true;b.textContent='';b.removeAttribute('aria-pressed')})
+  bunch.classList.remove('risen','empty')
+  balls.forEach((button,i)=>{
+    button.disabled=false
+    button.style.setProperty('--delay',delays[i]+'s')
+    button.style.removeProperty('--hit')
+    button.bubble=null
+    button.classList.remove('burst','pinched')
+  })
+  void bunch.offsetWidth
+  bunch.classList.add('risen')
+}
+$('#againBalloons').onclick=()=>{
+  launch()
+  balls[0].focus({preventScroll:true})
+}
+balls.forEach((button,i)=>{
   button.onclick=()=>{
-    if(popped.has(i))return
-    popped.add(i);sound.fx('pop',.91+.06*i)
+    if(popped.has(i)||s.flightStart===null)return
+    popped.add(i)
+    const n=round
     const color=['#ff6594','#b789fe','#ffc236','#64ddd4'][i]
-    particles(button,30,'burst',color)
-    flyStar(button,initials[i],660)
-    s.cheer=s.elapsed+.84
-    button.classList.add('burst');button.disabled=true
-    initials[i].disabled=false;initials[i].textContent=birthday.wishes[i][0]
-    anim(initials[i],[{scale:'.25',opacity:0},{scale:'1',opacity:1}],850)
+    s.popAt[i]=s.elapsed
+    s.cheer=s.elapsed+.9
+    button.disabled=true
+    button.classList.add('pinched')
+    const last=popped.size===4
+    $$('.fireflies i')[i].classList.add('saved')
+    initials[i].disabled=false
+    initials[i].textContent=birthday.wishes[i][0]
+    anim(initials[i],[{scale:'.2',opacity:0},{scale:'.22',opacity:0,offset:.42},{scale:'1.17',opacity:1,offset:.8},{scale:'1',opacity:1}],900)
     showWish(i)
-    if(popped.size===4){
-      $('#hint').textContent='Four wishes, one word. Tap a letter to read it again.'
-      sound.fx('sparkle');particles($('.initials'),36,'petal')
-      s.cheer=s.elapsed+1.95
-    }
+    later(()=>{
+      if(n!==round||s.chapter!=='balloons')return
+      sound.fx('pop',.91+.06*i)
+      particles(button,21,'burst',color)
+      flyStar(button,initials[i],540)
+      if(!reduced&&!button.querySelector('span').classList.contains('live'))latex(button,color)
+    },124)
+    later(()=>{
+      if(n!==round)return
+      button.classList.add('burst')
+      if(!last)return
+      bunch.classList.add('empty')
+      ending.hidden=false
+      hint.textContent='Four wishes, one word. Tap a letter to read it again.'
+      if(s.chapter==='balloons'){
+        sound.fx('sparkle');particles($('.initials'),30,'petal')
+        s.cheer=s.elapsed+1.85
+      }
+    },925)
   }
 })
 const cake=$('.cake'),mic=$('#mic'),tap=$('#tap'),cut=$('#cut'),status=$('#cakeText')
+// A second version of the same choreography for browsers with WebGL disabled.
+const layers=el('div','baked')
+layers.setAttribute('aria-hidden','true')
+for(const part of ['plate','base','filling1','middle','filling2','top','wicks','knife']){
+  layers.append(el('i','part '+part))
+}
+cake.prepend(layers)
 const flames=Array.from({length:4},(_,i)=>{
   const f=el('i','fire'),[x,y]=flamePosition(i)
   f.style.setProperty('--x',x+'%');f.style.setProperty('--y',y+'%')
@@ -192,29 +289,31 @@ function phase(p){
   s.phase=p
   cake.className='cake art '+p+(cake.classList.contains('live')?' live':'')
   cake.style.removeProperty('--still')
+  body.dataset.cake=p
   tap.hidden=p!=='lit'
   mic.hidden=tap.hidden||disableMic
-  cut.hidden=p!=='ready'
+  cut.hidden=!['ready','dragging'].includes(p)
   $('#slice').hidden=p!=='served'
   $('#skip').hidden=p==='served'
   $('#replayCake').hidden=p!=='served'
-  $('#cake h2').textContent=p==='served'?'The first slice is yours':p==='ready'||p==='cutting'?'Time to cut the cake':'Make a wish'
+  $('#cake h2').textContent=p==='served'?'The first slice is yours':['ready','cutting','dragging'].includes(p)?'Time to cut the cake':'Make a wish'
   status.textContent=({
     assembling:'A little something sweet for you…',
     lit:disableMic?'Tap or swipe across the cake to blow out the candles.':'Use your mic to blow, or swipe across the flames.',
     blowing:'May it come true, Bhargavi.',
     ready:'Drag down through the cake, or tap to cut a slice.',
+    dragging:'A little further…',
     cutting:'Just a little more…',
     served:'Happy birthday, beautiful. I’m stealing one little bite!'
   })[p]
-  if(p==='served')cake.style.setProperty('--still','url(stills/cake-slice.webp)')
+  if(p==='served')cake.style.setProperty('--still','url('+asset('stills/cake-slice.webp')+')')
 }
 function startCake(){
   releaseMic()
   s.age=0;s.cutTime=s.blowTime=0;announced=false
   flames.forEach(f=>f.classList.remove('ignited'))
   phase('assembling')
-  if(!cake.classList.contains('live'))anim(cake,[{translate:'0 -70px',opacity:0},{translate:'0 8px'},{translate:'0 0',opacity:1}],820)
+
 }
 function blow(){
   if(s.phase!=='lit')return
@@ -249,8 +348,9 @@ mic.onclick=()=>{
   })
 }
 function cutCake(){
-  if(s.phase!=='ready')return
-  phase('cutting');s.cutTime=0;sound.fx('cut')
+  if(!['ready','dragging'].includes(s.phase))return
+  if(s.phase==='ready'){s.cutTime=0;sound.fx('cut')}
+  phase('cutting')
 }
 tap.onclick=blow
 cut.onclick=cutCake
@@ -259,14 +359,18 @@ let pressed
 cake.onpointerdown=e=>{pressed={x:e.clientX,y:e.clientY};if(s.phase==='ready')cake.setPointerCapture(e.pointerId)}
 cake.onpointermove=e=>{
   if(!pressed)return
-  if(Math.hypot(e.clientX-pressed.x,e.clientY-pressed.y)>42){
-    if(s.phase==='lit')blow()
-    else if(s.phase==='ready')cutCake()
-    pressed=null
+  const dist=Math.hypot(e.clientX-pressed.x,e.clientY-pressed.y)
+  if(s.phase==='lit'&&dist>38){blow();pressed=null;return}
+  if(s.phase==='ready'&&dist>7){
+    phase('dragging');sound.fx('cut')
+  }
+  if(s.phase==='dragging'){
+    s.cutTime=Math.max(.035,Math.min(.5,dist/(Math.max(1,cake.offsetWidth||cake.getBoundingClientRect().width)*.67)))
+    if(s.cutTime>=.49){cutCake();pressed=null}
   }
 }
-cake.onpointercancel=()=>pressed=null
-cake.onpointerup=()=>{if(pressed){if(s.phase==='lit')blow();else if(s.phase==='ready')cutCake()}pressed=null}
+cake.onpointercancel=()=>{pressed=null;if(s.phase==='dragging')cutCake()}
+cake.onpointerup=()=>{if(pressed){if(s.phase==='lit')blow();else if(['ready','dragging'].includes(s.phase))cutCake()}pressed=null}
 function progressCake(dt){
   const prev=s.age
   s.age+=dt
@@ -276,7 +380,7 @@ function progressCake(dt){
     if(s.age>3.9&&!announced){
       announced=true;status.textContent='Four little lights, just for you.'
       sound.fx('fire')
-      flames.forEach((f,i)=>flyStar($('.cake'),f,590,i*155))
+      flames.forEach((f,i)=>flyStar($$('.fireflies i')[i],f,590,i*155))
     }
     flames.forEach((f,i)=>{if(s.age>=4.49+i*.155)f.classList.add('ignited')})
     if(s.age>=5.24)phase('lit')
@@ -291,6 +395,11 @@ function progressCake(dt){
       say('Just one bite?',true)
     }
   }
+}
+$('#wish [data-next]').onclick=()=>{
+  $('#wish textarea').value=''
+  document.activeElement?.blur()
+  go('finale')
 }
 $('#sendWish').onclick=()=>{
   if(leaving)return
@@ -313,6 +422,34 @@ const photos=birthday.photos.map((entry,i)=>{
   b.append(image);cosmos.append(b)
   return b
 })
+let drag=null,inertia=0,suppressPhoto=false
+cosmos.onpointerdown=e=>{
+  if(e.button!==0)return
+  drag={x:e.clientX,y:e.clientY,start:e.clientX,active:false}
+  suppressPhoto=false
+}
+cosmos.onpointermove=e=>{
+  if(!drag)return
+  const dx=e.clientX-drag.x
+  if(!drag.active&&Math.abs(e.clientY-drag.y)>Math.abs(e.clientX-drag.start)+6){drag=null;return}
+  if(!drag.active&&Math.abs(e.clientX-drag.start)>9){
+    drag.active=true
+    cosmos.setPointerCapture(e.pointerId)
+  }
+  if(drag.active){
+    suppressPhoto=true
+    inertia=clamp(Math.abs(dx)*.022)*Math.sign(dx)*-2
+    orbit-=dx/cosmos.offsetWidth*4.6
+    drag.x=e.clientX
+  }
+}
+cosmos.onpointerup=cosmos.onpointercancel=()=>{
+  drag=null
+  setTimeout(()=>suppressPhoto=false,225)
+}
+cosmos.addEventListener('click',e=>{
+  if(suppressPhoto&&e.detail){e.preventDefault();e.stopPropagation()}
+},true)
 function showOrbit(){
   const w=cosmos.offsetWidth,h=cosmos.offsetHeight
   photos.forEach((photo,i)=>{
@@ -329,9 +466,17 @@ function openPhoto(i){
   index=(i+photos.length)%photos.length
   $('#gallery img').replaceWith(photo(index))
   $('#gallery p').textContent=birthday.photos[index][1]
+  $('#gallery .count').textContent=(index+1)+' / '+photos.length
+  $('#gallery .card-feedback').textContent=''
   if(!gallery.open)gallery.showModal()
   sound.fx('chime',1.13)
 }
+if(photos.length===1){
+  $('.prev').hidden=$('.forward').hidden=true
+  $('#gallery .count').hidden=true
+}
+$('.save-photo').onclick=()=>card($('#gallery img').src,birthday.photos[index][1],birthday.signature,$('#gallery .card-feedback'))
+$('#card').onclick=()=>card($('.portrait img').src,birthday.photos[0][1],birthday.signature,$('#letter .card-feedback'))
 $('.prev').onclick=()=>openPhoto(index-1)
 $('.forward').onclick=()=>openPhoto(index+1)
 let swipe
@@ -346,7 +491,7 @@ $('.crystal').onclick=$('#letterBtn').onclick=()=>{
 }
 let voice
 if(birthday.voiceNote){
-  voice=new Audio(birthday.voiceNote)
+  voice=new Audio(asset(birthday.voiceNote))
   $('#voice').hidden=false
   voice.onplay=()=>{sound.duck(true);$('#voice').textContent='Pause voice note'}
   voice.onpause=()=>{sound.duck(false);$('#voice').textContent='Listen to my message'}
@@ -355,7 +500,11 @@ if(birthday.voiceNote){
 }
 $$('dialog').forEach(d=>{
   d.querySelector('.close').onclick=()=>d.close()
-  d.onclick=e=>{if(e.target===d&&e.clientX<d.getBoundingClientRect().left)d.close()}
+  d.onclick=e=>{
+    if(e.target!==d)return
+    const r=d.getBoundingClientRect()
+    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()
+  }
 })
 $('.closeLetter').onclick=()=>letter.close()
 $('.restart').onclick=()=>{releaseMic();window.scrollTo({top:0,behavior:'instant'});location.reload()}
@@ -363,21 +512,24 @@ $('.restart').onclick=()=>{releaseMic();window.scrollTo({top:0,behavior:'instant
 function selectChapter(){
   if(!unlocked)return
   const i=scenes.findIndex(id=>$('#'+id).getBoundingClientRect().bottom>innerHeight*.5)
-  const name=scenes[Math.max(0,i)]
+  const name=scenes[i<0?scenes.length-1:i]
   if(name===s.chapter)return
   if(listening){releaseMic();phase('lit')}
+  if(s.phase==='dragging')cutCake()
   s.chapter=name
   dots.forEach((b,j)=>b.setAttribute('aria-current',i===j))
   sound.chapter(name)
   body.classList.toggle('night-mode',name==='finale')
   body.classList.toggle('dusk',name==='wish')
   body.classList.toggle('twilight',name==='cake')
-  if(name==='balloons')$('.bunch').classList.add('risen')
+  body.dataset.chapter=name
+  if(name==='balloons'&&s.flightStart===null)launch()
+  if(name==='portrait'&&!reduced)particles($('#butterfly'),15,'petal')
   if(name==='cake'&&s.phase==='idle')startCake()
   if(name==='finale'&&firstArrival){
     firstArrival=false
-    anim($('.crystal'),[{scale:'.01'},{scale:'1'}],1350)
-    particles($('.crystal'),60,'petal')
+    anim($('.crystal'),[{scale:'.01'},{scale:'.01',offset:.47},{scale:'1'}],2150)
+    if(!reduced)constellation()
   }
 }
 window.addEventListener('pagehide',releaseMic)
@@ -399,19 +551,36 @@ function tick(now){
   prev=now;oldY=scrollY
   if(needsScene){selectChapter();needsScene=false}
   s.elapsed+=dt
+  const charms=s.chapter==='lock'?1:0
+  s.charmScale=reduced?charms:s.charmScale+(charms-s.charmScale)*Math.min(1,dt*5.5)
   if(opening)s.opening+=dt
   if(leaving)s.wishTime+=dt
   s.steps+=diff*.035
   s.walk+=(Math.sign(diff)*clamp(Math.abs(diff)*.18)-s.walk)*Math.min(1,dt*13)
   if(s.chapter==='cake')progressCake(dt)
+  if(s.chapter==='cake'&&!cake.classList.contains('live')&&['dragging','cutting'].includes(s.phase)){
+    const depth=s.cutTime/.81
+    layers.style.setProperty('--press',Math.abs(Math.sin(depth*Math.PI))*29+'%')
+    layers.style.setProperty('--angle',depth>1?'20deg':'0deg')
+    layers.style.setProperty('--knife-opacity',depth>2?'0':'1')
+  }
   if(s.chapter==='finale'){
-    if(!hoverPause&&!reduced)orbit+=dt*.091
+    if(!drag&&!reduced){
+      orbit+=dt*(inertia+(hoverPause?0:.091))
+      inertia*=Math.exp(-dt*3.8)
+    }
     showOrbit()
   }
-  const interval=reduced?110:innerWidth<700?20:16
+  const interval=reduced?110:15.8
   if(diff||now-last>=interval){
     last=now
-    render?.(reduced?0:s.elapsed,now)
+    if(render){
+      try{render(reduced?0:s.elapsed,now)}
+      catch{
+        $('#scene').hidden=true;render=null
+        $$('.live').forEach(x=>x.classList.remove('live'))
+      }
+    }
   }
 }
 requestAnimationFrame(tick)
@@ -425,4 +594,29 @@ for(let i=0;i<38;i++){
   spark.style.setProperty('--size',(3+i%8)+'px')
   spark.style.setProperty('--delay',(-i*.44)+'s')
   cosmos.append(spark)
+}
+
+// Form the finale's heart in the same plane as the dimensional jewel.
+function constellation(){
+  const box=$('#cosmos')
+  const ratio=box.offsetWidth/Math.max(box.offsetHeight,1)
+  for(let j=0;j<96;j++){
+    const a=2*Math.PI*j/96
+    const x=16*Math.sin(a)**3
+    const y=-13*Math.cos(a)+5*Math.cos(2*a)+2*Math.cos(3*a)+Math.cos(4*a)
+    const sparkle=el('i','heart-dust')
+    sparkle.style.left=(50+x*.95)+'%'
+    sparkle.style.top=(50+(y-2)*.95*ratio)+'%'
+    box.append(sparkle)
+    const start=(90+Math.random()*210)
+    const drift=Math.round(start*Math.cos(a))
+    const rise=Math.round(start*Math.sin(a))
+    anim(sparkle,[
+      {translate:drift+'px '+rise+'px',opacity:0,scale:'.4'},
+      {opacity:1,offset:.32},
+      {translate:'0px 0px',offset:.61,scale:'1.3'},
+      {opacity:1,offset:.78},
+      {translate:'0px 0px',opacity:0,scale:'0'}
+    ],1820+Math.random()*380,'cubic-bezier(.25,.52,.45,1)').onfinish=()=>sparkle.remove()
+  }
 }

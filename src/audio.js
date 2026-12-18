@@ -1,3 +1,4 @@
+import {asset} from './resource.js'
 // Local decoded music and effects. Only a tap starts sound.
 let ctx, master, music, theme, seq=0, enabled=false, ducked=false
 const cache=new Map()
@@ -10,7 +11,7 @@ export function context(){
   return ctx
 }
 function get(name){
-  if(!cache.has(name))cache.set(name,fetch('audio/'+name+'.mp3').then(r=>r.arrayBuffer()).then(data=>ctx.decodeAudioData(data)).catch(()=>{cache.delete(name);return null}))
+  if(!cache.has(name))cache.set(name,fetch(asset('audio/'+name+'.mp3')).then(r=>r.arrayBuffer()).then(data=>ctx.decodeAudioData(data)).catch(()=>{cache.delete(name);return null}))
   return cache.get(name)
 }
 function track(buffer,gain,loop=false){
@@ -29,6 +30,7 @@ export async function chapter(name){
   theme=name
   let id=++seq
   if(!enabled)return
+  if(name==='balloons')get('pop')
   const buf=await get(name)
   if(!buf||id!==seq||!enabled)return
   if(music){

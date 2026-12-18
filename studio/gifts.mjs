@@ -6,8 +6,14 @@ import {writeFile} from 'node:fs/promises'
 globalThis.FileReader = class {
  async readAsArrayBuffer(blob){this.result=await blob.arrayBuffer();this.onloadend?.()}
 }
-const save=async(object,name)=>{
- const data=await new GLTFExporter().parseAsync(object,{binary:true})
+const save=async(object,name,animations=[])=>{
+ object.traverse(x=>{
+   if(!x.geometry)return
+   const g=x.geometry
+   g.deleteAttribute('uv')
+   if(!g.index)x.geometry=mergeVertices(g)
+ })
+ const data=await new GLTFExporter().parseAsync(object,{binary:true,animations})
  await writeFile('dist/models/'+name+'.glb',Buffer.from(data))
 }
 const {PI,sin,cos}=Math, tau=PI*2
@@ -16,8 +22,8 @@ const mat=(color,metalness=0,roughness=.34,name='')=>new T.MeshStandardMaterial(
 const gold=mat(0xffc56b,.88,.18,'Champagne'),pearl=mat(0xfff1da,.14,.23,'Pearl'),pink=mat(0xfc6c96,.2,.19,'Enamel'),edge=mat(0xd53e6c,.28,.21),berry=mat(0xe93462,.12,.27,'Silk'),rose=mat(0xff86a5,.19,.21,'Lacquer')
 const group=(p,name)=>{let o=new T.Group;o.name=name;p?.add(o);return o}
 const mesh=(p,geo,m,x=0,y=0,z=0,name='')=>{let o=new T.Mesh(geo,m);o.name=name;o.position.set(x,y,z);p?.add(o);return o}
-const oval=(p,m,x,y,z,a,b=a,c=a)=>{let o=mesh(p,new T.SphereGeometry(1,28,18),m,x,y,z);o.scale.set(a,b,c);return o}
-const line=(p,pts,r,m,closed=false,n=60,k=12)=>mesh(p,new T.TubeGeometry(new T.CatmullRomCurve3(pts,closed),n,r,k,closed),m)
+const oval=(p,m,x,y,z,a,b=a,c=a)=>{let o=mesh(p,new T.SphereGeometry(1,22,13),m,x,y,z);o.scale.set(a,b,c);return o}
+const line=(p,pts,r,m,closed=false,n=22,k=8)=>mesh(p,new T.TubeGeometry(new T.CatmullRomCurve3(pts,closed),n,r,k,closed),m)
 const shape=new T.Shape()
 shape.moveTo(0,.545)
 shape.bezierCurveTo(-.42,1.12,-1.03,.83,-1.03,.268)
@@ -42,7 +48,7 @@ function puff(pts,depth=.5,rows=38,bevel=.45) {
  let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();return g
 }
 function plaque(p,m,path,depth,z,bevel,name){
- let g=new T.ExtrudeGeometry(path,{depth,bevelSize:bevel,bevelThickness:bevel,bevelSegments:7,curveSegments:12})
+ let g=new T.ExtrudeGeometry(path,{depth,bevelSize:bevel,bevelThickness:bevel,bevelSegments:4,curveSegments:9})
  return mesh(p,mergeVertices(g),m,0,0,z,name)
 }
 function ribbon(p){
@@ -83,7 +89,7 @@ plaque(base,mat(0x5a2431,.15,.42),escutcheon,.007,.5,.008,'Keyhole').scale.set(.
 const beads=[]
 for(let j=0;j<56;j++){
  const v=shape.getPointAt(j/56)
- beads.push(new T.SphereGeometry(.015,8,6).translate(v.x*.938,v.y*.938,.255))
+ beads.push(new T.SphereGeometry(.016,7,5).translate(v.x*.938,v.y*.938,.255))
 }
 mesh(base,mergeGeometries(beads),pearl)
 let hoop=group(lock,'Shackle'),rail=[]
@@ -95,6 +101,37 @@ line(hoop,rail,.117,gold,false,108,26)
 oval(hoop,gold,.972,.075,0,.117,.054,.117)
 for (const s of [-1,1])mesh(base,new T.TorusGeometry(.128,.022,12,36),gold,.486*s,.824,-.02).rotation.x=PI/2
 let bow=ribbon(base);bow.position.set(.64,.738,.293);bow.rotation.z=-.31;bow.scale.setScalar(.84)
+// The pearl wings have overlapping plumes, each lifting away from its neighbour.
+const silk=mat(0xfff6e8,.08,.29,'Vanilla pearl')
+const peach=mat(0xffdaba,.08,.36,'Peach')
+const plumes=[
+  [1.03,.595,.18,.02],[.877,.2,.153,.045],[.666,-.135,.131,.064],[.4,-.31,.093,.055]
+]
+function feather(length,rise,r,z){
+  const a=[],ix=[]
+  const n=22,k=12
+  for(let j=0;j<=n;j++){
+    const angle=j/n*PI/2
+    const t=sin(angle)**2
+    const radius=r*(.004+Math.pow(sin(PI*t),.55))
+    const y=rise*t+.2*t*(t-1)*length
+    for(let i=0;i<k;i++){
+      const u=tau*i/k
+      a.push(length*t,y+radius*cos(u),z+.8*radius*sin(u)+.135*t*t)
+      const p=j*k+i,q=j*k+(i+1)%k
+      if(j<n)ix.push(p,q,p+k,q,q+k,p+k)
+    }
+  }
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(a,3));g.setIndex(ix);g.computeVertexNormals()
+  return g
+}
+for(const dir of [-1,1]){
+  const wing=group(base,dir===1?'WingR':'WingL')
+  wing.position.set(dir*.83,.03,-.054);wing.scale.x=dir
+  mesh(wing,mergeGeometries(plumes.map(args=>feather(...args))),silk)
+  oval(wing,peach,.194,.043,.022,.263,.243,.12)
+  mesh(wing,mergeGeometries([[.55,.245,.109,.112],[.47,.027,.104,.105],[.35,-.178,.089,.103]].map(args=>feather(...args))),pearl)
+}
 await save(lock,'lock')
 let heart=group(null,'Heart')
 mesh(heart,puff(rim,.55,44,.81),mat(0xf64983,.26,.16,'Ruby'))
@@ -114,19 +151,8 @@ rounded.closePath()
 let star=group(null,'Wish')
 mesh(star,puff(rounded.getSpacedPoints(90).slice(0,-1),.34,26,.67),gold)
 await save(star,'star')
-let ball=group(null,'Balloon'),latex=mat(0xff719c,.22,.21,'Latex')
-let rubber=new T.SphereGeometry(1,44,40)
-let a=rubber.attributes.position
-for(let i=0;i<a.count;i++){
- let y=a.getY(i),w=.86+.12*y-.1*y*y
- a.setXYZ(i,a.getX(i)*w,y*1.072,a.getZ(i)*w)
-}
-rubber.computeVertexNormals()
-mesh(ball,rubber,latex,0,0,0,'Shell')
-mesh(ball,new T.ConeGeometry(.092,.16,24),latex,0,-1.112,0,'Knot')
-line(ball,[vec(0,-1.1,0),vec(.04,-1.45,.02),vec(-.08,-1.94,.08),vec(.07,-2.22,0),vec(-.05,-2.74,0)],.009,gold,false,46,5).name='Thread'
-let b=ribbon(ball);b.scale.setScalar(.36);b.position.set(0,-1.09,.08);b.rotation.z=-.17
-await save(ball,'balloon')
+const {makeBalloons}=await import('./balloons.mjs')
+await makeBalloons({save,mat,mesh,group,line,ribbon,vec,gold,pearl,berry,edge,rose})
 let env=group(null,'Envelope')
 let rect=new T.Shape();rect.moveTo(-1,.6);rect.lineTo(1,.6);rect.lineTo(1,-.6);rect.lineTo(-1,-.6);rect.closePath()
 plaque(env,mat(0xffe0cb),rect,.062,0,.036)
@@ -141,3 +167,42 @@ mesh(seal,new T.TorusGeometry(.20,.012,8,32),gold,0,0,.044)
 mesh(seal,puff(rim,.48,20),gold,0,0,.067).scale.setScalar(.11)
 await save(env,'envelope')
 
+
+// A small sculpted posy attached to the portrait. Share its geometry on both sides.
+const garden=group(null,'Garden')
+const bloom=[mat(0xff97b8),mat(0xfff4cd),mat(0xf95174),mat(0x92c3a1),gold]
+const petals=bloom.map(()=>[])
+function detail(color,x,y,z,rx,ry,rz,angle){
+ let obj=new T.SphereGeometry(1,12,9)
+ obj.scale(rx,ry,rz);obj.rotateZ(angle);obj.translate(x,y,z)
+ petals[color].push(obj)
+}
+for(let [x,y,z,len,angle] of [[-.34,.43,-.17,.414,-.11],[-.48,.329,-.1,.324,.85],[-.25,-.36,-.2,.4,.39],[.37,-.34,-.11,.39,-1.4],[.42,-.09,-.13,.32,-1.07]]){
+  detail(3,x,y,z,.132,len,.066,angle)
+}
+for(const [x,y,z,r,count,col] of [[-.155,.01,0,.494,8,0],[.337,-.221,.119,.30,7,1],[.22,.31,-.069,.255,6,2],[-.51,-.345,.137,.209,6,1],[-.473,.391,.02,.163,5,1]]){
+  for(let i=0;i<count;i++){
+    const a=tau*i/count
+    detail(col,x+cos(a)*r*.56,y+sin(a)*r*.56,z,r*.46,r*.277,r*.21,a)
+  }
+  detail(4,x,y,z+r*.165,r*.33,r*.33,r*.241,0)
+}
+petals.forEach((geo,i)=>mesh(garden,mergeGeometries(geo),bloom[i]))
+await save(garden,'posy')
+const fly=group(null,'Butterfly')
+const lilac=mat(0xf3a2ec,.25,.28)
+for(let dir of [-1,1]){
+  let wing=group(fly,dir<0?'Left':'Right')
+  wing.scale.x=dir
+  for(let j=0;j<2;j++){
+    const l=j?.319:.42,h=j?-.217:.284,scale=j?.305:.484
+    for(let [m,v,z] of [[gold,1.07,0],[j?rose:lilac,1,.022]]){
+      oval(wing,m,l,h,z,scale*v,.256*v,.067,j?-.692:.686)
+    }
+    for(let i=0;i<3;i++)oval(wing,pearl,j?.41+.079*i:.56+.084*i,j?-.394+.066*i:.517-.066*i,.079,.027)
+  }
+  line(fly,[vec(0,.182,.08),vec(dir*.08,.38,.12),vec(dir*.164,.454,.162)],.014,gold)
+  oval(fly,pearl,dir*.164,.454,.162,.039)
+}
+oval(fly,gold,0,0,.07,.067,.326,.078)
+await save(fly,'butterfly')

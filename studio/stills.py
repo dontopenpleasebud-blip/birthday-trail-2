@@ -10,8 +10,29 @@ def show(name):
     item=name.split('-')[0]
     bpy.ops.import_scene.gltf(filepath=str(base/"models"/(item+".glb")))
     parts=list(sc.objects)
+    if item in ('balloon','honey','lilac','mint'):
+        item='balloon'
+        for o in parts:
+            o.animation_data_clear()
+            if o.name.startswith("Shred"):o.hide_render=True
+            if o.name in ['Flight','Drift','Inflated','Tie','Trail','Tip']:
+                o.rotation_quaternion=(1,0,0,0)
+                o.scale=(1,1,1)
+                if o.name in ['Flight','Drift','Inflated']:o.location=(0,0,0)
+                if o.name=='Tie':o.location=(0,0,-1.052)
+
     if item=="cake":
         bpy.data.objects['Knife'].hide_render=True
+        mode=name.split('-')[-1]
+        if mode in ['plate','base','middle','top','wicks','knife','bare','filling1','filling2']:
+            layers={'plate':['Plate'],'base':['Layer1'],'middle':['Layer2'],'top':['Layer3'],'filling1':['Cream1'],'filling2':['Cream2'],'wicks':['Candle1','Candle2','Candle3','Candle4'],'knife':['Knife']}
+            for o in parts:
+                tag=o.name.removeprefix('Slice')
+                o.hide_render=tag not in layers[mode] if mode!='bare' else (tag.startswith('Candle') or tag=='Knife')
+            if mode=='knife':
+                ob=bpy.data.objects['Knife']
+                ob.location.z=1.86
+                ob.rotation_euler=(0,-.24,-.48)
         if name.endswith('-slice'):
             for o in parts:
                 if o.name.startswith('Slice'):
@@ -21,7 +42,7 @@ def show(name):
     def point(obj,dest):
         obj.rotation_euler=(Vector(dest)-obj.location).to_track_quat('-Z','Y').to_euler()
     w={'lock':3.22,'balloon':4.2,'cake':4.1,'envelope':2.42,'star':2.1,'heart':2.4}.get(item,2.42)
-    z={'lock':.41,'balloon':-.758,'cake':1.19,'envelope':0,'star':0,'heart':-.046}.get(item,1.0)
+    z={'lock':.41,'balloon':-.758,'cake':1.19,'envelope':0,'star':0,'heart':-.046,'posy':0,'butterfly':0}.get(item,1.0)
     v={'lock':(-1.94,-10,1.6),'cake':(-.8,-10,4.61),'cocoa':(-2.9,-10,2.26),'mochi':(2.9,-10,2.26),'balloon':(0,-10,-.2)}.get(item,(.8,-10,.83))
     bpy.ops.object.camera_add(location=v)
     cam=bpy.context.object;sc.camera=cam;point(cam,(0,0,z))
@@ -42,6 +63,9 @@ def show(name):
     sc.render.engine='CYCLES';sc.cycles.samples=9 if item!='lock' else 22
     sc.cycles.max_bounces=4; sc.cycles.use_denoising=False
     sc.render.resolution_x=sc.render.resolution_y=840 if item in ('lock','cake') else (280 if item=='star' else 480)
+    if item=='lock':sc.render.resolution_x=1112;cam.data.ortho_scale=3.22*1112/840
+    if item=='cake' and mode not in ['cake','slice']:
+        sc.render.resolution_x=sc.render.resolution_y=710
     sc.render.resolution_percentage=100
     sc.view_settings.view_transform='Standard';sc.view_settings.exposure=-.38
     sc.render.image_settings.file_format='WEBP';sc.render.image_settings.color_mode='RGBA';sc.render.image_settings.quality=94
