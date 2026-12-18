@@ -136,7 +136,7 @@ export function makeDust(canvas){
     const u=max(0,t-2.21)
     const distance=1.82*u*u
     const roll=sin(u*.99)*.27+smooth(3.4,5.2,t)*.57
-    const opacity=smooth(1.5,2.84,t)*(1-smooth(4.89,5.7,t))
+    const opacity=smooth(1.5,2.84,t)*(1-smooth(4.56,arrival,t))
     const swim=smooth(2.6,3.03,t)*(1-smooth(3.47,4.24,t))
     const warp=smooth(3.43,4.7,t)*(1-smooth(4.88,5.48,t))
     for(let p of points){

@@ -1,6 +1,8 @@
+import {dialogue} from './dialogue.js'
 import {choreography,ease} from './acting.js'
+import {crossings} from './bridges.js'
 import {garden} from './garden.js'
-import {orbitPoint} from './orbit.js'
+import {orbitPoint,fan,orbitThread} from './orbit.js'
 import {pool,letterPath,impact,arrival,duration} from './pool.js'
 import {asset} from './resource.js'
 import {delays} from './flight.js'
@@ -14,7 +16,7 @@ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
 const el=(tag,cls,text)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(text)x.textContent=text;return x}
 const anim=(x,frames,ms,easing='ease-out')=>x.animate(frames,{duration:reduced?1:ms,easing})
 const later=(fn,ms)=>setTimeout(fn,reduced?1:ms)
-const go=id=>$('#'+id).scrollIntoView({behavior:reduced?'instant':'smooth',block:'start'})
+const go=id=>$('#'+id).scrollIntoView({behavior:reduced?'instant':'smooth',block:'center'})
 const s={reduced,flightStart:null,popAt:[],chapter:'lock',elapsed:0,opening:0,px:0,py:0,cheer:0,waves:{},walk:0,steps:0,age:0,phase:'idle',cutTime:0,blowTime:0,wishTime:0,charmScale:1}
 const body=document.body
 if(new URLSearchParams(window.location.search).has('draft')){
@@ -75,34 +77,33 @@ function flyStar(from,to,duration=1080,delay=0){
   const translate=(x,y)=>'translate('+x+'px,'+y+'px)'
   star.animate([{transform:'scale(.2)'},{transform:translate(dx*.42+68,dy*.5-98)+' scale(1.25)',offset:.48},{transform:translate(dx,dy)+' scale(.47)'}],{duration,delay,easing:'ease-in-out',fill:'both'}).onfinish=()=>star.remove()
 }
-let speechTimeout
-function say(message,right=false){
-  clearTimeout(speechTimeout)
-  const note=$('.speech');note.classList.toggle('right',right);note.textContent=message
-  speechTimeout=setTimeout(()=>note.textContent='',2850)
-}
+const castButtons=$$('.bear')
+const speech=dialogue(s,$('.speech'),castButtons)
 const roses=garden(s,$('#portrait'),$$('.bouquet'))
 for(const button of $$('.bouquet')){
   button.onclick=()=>{
     roses.open();particles(button,12,'petal');sound.fx('sparkle')
   }
 }
-let taps=[0,0]
 $('#butterfly').onclick=()=>{
   roses.open()
   const x=$('#butterfly'),w=$('.portrait').offsetWidth
   const curve=[[0,0],[-.3,-.23],[-.76,-.14],[-1.06,.27],[-.81,.85],[-.3,.98],[.18,.58],[0,0]]
   anim(x,curve.map(([a,b])=>({translate:(a*w)+'px '+(b*w)+'px'})),2850,'ease-in-out')
   particles(x,10,'petal');sound.fx('sparkle')
-  say('Look who came to wish you!')
+  speech.say(0,'Look who came to wish you!')
 }
-$$('.bear').forEach((bear,i)=>{
-  const lines=i?['I’m Cocoa!','Did someone say cake?','I saved you a slice.','Okay, one tiny bite…','He really loves you, you know? ♡']:['Hi, I’m Mochi!','You’re my favourite human.','A bear hug for you!','Make a wish, birthday girl.']
+castButtons.forEach((bear,i)=>{
   bear.onclick=()=>{
-    say(lines[taps[i]++%lines.length],!!i)
-    s.waves[bear.dataset.art]=s.elapsed+1.55
-    particles(bear,9);sound.fx('chime',i?.92:1.1)
-    anim(bear,[{translate:'0 0'},{translate:'0 -9px'},{translate:'0 0'}],560)
+    if(opening||leaving)return
+    const together=s.chapter==='wish'||s.chapter==='finale'
+    if(!together){
+      s.waves[bear.dataset.art]=s.elapsed+1.55
+      if(!s.crossing)particles(bear,7)
+      anim(bear,[{translate:'0 0'},{translate:'0 -8px'},{translate:'0 0'}],510)
+    }
+    sound.fx('chime',i?.92:1.1)
+    speech.say(i)
   }
 })
 // One native field keeps numeric keyboards, pasting and accessibility predictable.
@@ -146,6 +147,7 @@ $('form').onsubmit=e=>{
     return
   }
   if(!forcedMute&&$('.audio').getAttribute('aria-pressed')!=='true')sound.setSound(true)
+  speech.close()
   s.sadAt=-100;s.unlockFlight=true
   year.blur();opening=true;$('.unlock').disabled=true
   s.cheer=s.elapsed+2.2
@@ -441,8 +443,9 @@ function reveal(){
   if(reduced)return
   const heart=$('.crystal')
   anim(heart,[{scale:'.01'},{scale:'.01',offset:.28},{scale:'1.08',offset:.88},{scale:'1'}],1550,'ease-in-out')
+  showOrbit()
   constellation()
-  s.photoArrival=s.elapsed
+  s.photoArrival=s.elapsed+(leaving?.26:0)
 }
 function land(){
   if(landed)return
@@ -471,6 +474,7 @@ function startDive(scrolling=false){
   if(leaving)return
   document.activeElement?.blur()
   if(!scrolling)$('#wish textarea').value=''
+  speech.close()
   leaving=true
   scrollingIn=scrolling
   landed=false;revealed=false
@@ -515,6 +519,8 @@ skipDive.onclick=finishDive
 document.addEventListener('keydown',event=>{
   if(leaving&&event.key==='Escape'){event.preventDefault();finishDive()}
 })
+const halo=$('#halo'),thread=$('#halo path')
+let threadSize='',pace=1
 const gallery=$('#gallery'),letter=$('#letter'),cosmos=$('#cosmos')
 let index=0,orbit=0,firstArrival=true
 const photos=birthday.photos.map((entry,i)=>{
@@ -529,11 +535,11 @@ let drag=null,inertia=0,suppressPhoto=false
 cosmos.onpointerdown=e=>{
   if(e.button!==0)return
   hoverPause=false;inertia=0
-  drag={x:e.clientX,y:e.clientY,start:e.clientX,active:false}
+  drag={time:e.timeStamp,x:e.clientX,y:e.clientY,start:e.clientX,active:false}
   suppressPhoto=false
 }
 cosmos.onpointermove=e=>{
-  if(!drag){hoverPause=e.pointerType==='mouse'&&!!e.target.closest('.memory');return}
+  if(!drag){hoverPause=e.pointerType==='mouse';return}
   const dx=e.clientX-drag.x
   if(!drag.active&&Math.abs(e.clientY-drag.y)>Math.abs(e.clientX-drag.start)+6){drag=null;return}
   if(!drag.active&&Math.abs(e.clientX-drag.start)>9){
@@ -542,12 +548,16 @@ cosmos.onpointermove=e=>{
   }
   if(drag.active){
     suppressPhoto=true
-    inertia=clamp(Math.abs(dx)*.022)*Math.sign(dx)*-2
-    orbit-=dx/cosmos.offsetWidth*4.6
+    const delta=-dx/Math.max(1,cosmos.offsetWidth)*4.25
+    const speed=delta*1000/Math.max(9,e.timeStamp-drag.time)
+    inertia=.39*inertia+.61*Math.max(-3.6,Math.min(3.6,speed))
+    drag.time=e.timeStamp
+    orbit+=delta
     drag.x=e.clientX
   }
 }
-cosmos.onpointerup=cosmos.onpointercancel=()=>{
+cosmos.onpointerup=cosmos.onpointercancel=e=>{
+  if(e.type==='pointercancel'||e.timeStamp-drag?.time>95||reduced)inertia=0
   drag=null
   setTimeout(()=>suppressPhoto=false,225)
 }
@@ -556,19 +566,31 @@ cosmos.addEventListener('click',e=>{
 },true)
 s.memoryCards=photos
 function showOrbit(){
+  cosmos.classList.add('placed')
   const w=cosmos.offsetWidth,h=cosmos.offsetHeight
+  const rect=cosmos.getBoundingClientRect()
+  halo.style.transform='translate3d('+rect.left+'px,'+rect.top+'px,0)'
+  halo.style.width=w+'px';halo.style.height=h+'px'
+  if(threadSize!==w+'x'+h){
+    threadSize=w+'x'+h
+    thread.setAttribute('d',orbitThread(w,h))
+  }
+  const age=s.reduced||s.photoArrival==null?10:s.elapsed-s.photoArrival
+  thread.style.strokeDashoffset=String(1-ease(age/1.66))
   photos.forEach((photo,i)=>{
-    const a=orbit+2*Math.PI*i/photos.length
-    const point=orbitPoint(a,w,h)
-    const appear=s.reduced||s.photoArrival==null?1:ease((s.elapsed-s.photoArrival-.17-i*.043)/.81)
-    point.scale*=appear
+    const pose=fan(i,photos.length,age,orbit)
+    const point=orbitPoint(pose.a,w,h)
+    point.scale*=pose.scale
     photo.orbit=point
     photo.style.transform='translate(-50%,-50%) translate('+point.x+'px,'+point.y+'px) rotate('+point.angle+'rad) scale('+point.scale+')'
-    photo.style.zIndex=String(301+Math.round(230*Math.sin(a)))
+    photo.style.zIndex=String(301+Math.round(230*point.z))
     photo.style.setProperty('--light',point.light.toFixed(3))
   })
 }
-cosmos.onpointerleave=()=>hoverPause=false
+cosmos.onpointerleave=()=>{
+  hoverPause=false
+  if(!drag?.active)drag=null
+}
 function openPhoto(i){
   index=(i+photos.length)%photos.length
   $('#gallery img').replaceWith(photo(index))
@@ -593,7 +615,6 @@ gallery.onkeydown=e=>{if(e.key==='ArrowLeft')openPhoto(index-1);if(e.key==='Arro
 for(const line of birthday.letter)$('.writing').append(el('p','',line))
 $('.signature').textContent=birthday.signature
 $('.crystal').onclick=$('#letterBtn').onclick=()=>{
-  particles($('.crystal'),44,'petal')
   sound.fx('sparkle');letter.showModal();letter.scrollTop=0
 }
 let voice
@@ -626,6 +647,7 @@ function selectChapter(forced){
   }
   if(listening){releaseMic();phase('lit')}
   releaseKnife()
+  speech.close()
   s.chapter=name
   dots.forEach((b,j)=>b.setAttribute('aria-current',scenes[j]===name))
   sound.chapter(name)
@@ -646,17 +668,18 @@ document.addEventListener('visibilitychange',()=>{
 document.addEventListener('pointermove',e=>{
   if(e.pointerType==='mouse'){s.px=e.clientX/innerWidth*2-1;s.py=e.clientY/innerHeight*2-1}
 },{passive:true})
-const castButtons=$$('.bear')
 const pair=$('#companions')
+const bridge=crossings(s,$('#bloom'),scenes.map(id=>$('#'+id)))
 const perform=choreography(s,castButtons,{pair,secret:$('#secret'),embrace:$('#embrace'),lock:$('.lock'),cake})
 const flying=castButtons.map(b=>{
   const saucer=el('span','saucer')
   const bite=el('span','tiny-slice')
-  b.append(saucer,bite)
+  b.append(saucer,bite,el('i','bear-target'))
   return bite
 })
 function performStory(dt){
   perform(dt)
+  speech.frame()
   roses.frame()
   if(['wish','finale'].includes(s.chapter)){
     const c=s.cast.mochi
@@ -684,7 +707,10 @@ function tick(now){
   if(document.hidden||gallery.open||letter.open){prev=now;return}
   const diff=scrollY-oldY,dt=Math.min(.125,Math.max(0,(now-prev)/1000))
   prev=now;oldY=scrollY
-  if(needsScene){selectChapter();needsScene=false}
+  const moving=needsScene||diff
+  if(moving){selectChapter();needsScene=false}
+  if(leaving)s.crossing=null
+  else if(unlocked&&(moving||s.crossing))bridge.measure()
   s.elapsed+=dt
   if(diff&&!reduced)body.style.setProperty('--wind',String(Math.sin(scrollY/Math.max(1,innerHeight)*1.71)))
   const charms=s.chapter==='lock'?1:0
@@ -695,16 +721,23 @@ function tick(now){
   }
   s.steps+=diff*.035
   s.walk+=(Math.sign(diff)*clamp(Math.abs(diff)*.18)-s.walk)*Math.min(1,dt*13)
-  if(s.chapter==='cake')progressCake(dt)
+  // Let the layers land where the visitor can see them.
+  if(s.phase==='assembling'){
+    const pause=s.chapter!=='cake'||cake.getBoundingClientRect().top>=innerHeight*.52
+    layers.classList.toggle('paused',pause)
+    if(!pause)progressCake(dt)
+  }else if(s.chapter==='cake')progressCake(dt)
   if(s.chapter==='cake'&&!cake.classList.contains('live')&&['dragging','cutting'].includes(s.phase)){
     const depth=s.cutTime/.81
     layers.style.setProperty('--press',Math.abs(Math.sin(depth*Math.PI))*29+'%')
     layers.style.setProperty('--angle',depth>1?'20deg':'0deg')
     layers.style.setProperty('--knife-opacity',depth>2?'0':'1')
   }
-  if(s.chapter==='finale'){
+  if(s.chapter==='finale'||(!firstArrival&&s.crossing?.index===3)){
     if(!drag&&!reduced){
-      orbit+=dt*(inertia+(hoverPause?0:.091))
+      const target=hoverPause?.27:1
+      pace+=(target-pace)*(1-Math.exp(-dt*7))
+      orbit+=dt*(inertia+pace*Math.PI/20)
       inertia*=Math.exp(-dt*3.8)
     }
     showOrbit()
@@ -713,6 +746,7 @@ function tick(now){
   // While the water is fully opaque, let the page's 3D scene rest.
   if(leaving&&!s.goodbye&&!s.overPool&&s.wishTime<arrival-.19)return
   if(diff||now-last>=interval){
+    bridge.draw(!!diff)
     performStory(Math.min(.095,(now-last)/1000))
     last=now
     if(render){
@@ -734,12 +768,12 @@ for(let i=0;i<38;i++){
   spark.style.setProperty('--top',(50+Math.cos(a)*r*90)+'%')
   spark.style.setProperty('--size',(3+i%8)+'px')
   spark.style.setProperty('--delay',(-i*.44)+'s')
-  cosmos.append(spark)
+  halo.append(spark)
 }
 
 // Form the finale's heart in the same plane as the dimensional jewel.
 function constellation(){
-  const box=$('#cosmos')
+  const box=halo
   const ratio=box.offsetWidth/Math.max(box.offsetHeight,1)
   for(let j=0;j<96;j++){
     const a=2*Math.PI*j/96

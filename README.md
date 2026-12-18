@@ -6,13 +6,13 @@ The complete static site is in dist. It includes a birthday story, 13 original G
 
 Extract the ZIP. Open **START HERE.html** in a recent desktop browser. This standalone copy has everything embedded, including the GLB animations, music, fonts and photographs. There is no installation. Use any four-digit year from 1900 through the current year to try the sample. The demo photos are fictional.
 
-Try 1800 to see the bears pout, then enter a valid year to watch their jump and dive. Tap either flower or the butterfly on the portrait to see the petals open again.
+Try 1800 to see the bears pout, then enter a valid year to watch their jump and dive. Tap either flower or the butterfly on the portrait to see the petals open again. Pause halfway between chapters to see a flower open and the bears settle alongside it. Scrolling back draws the petals together. Tap each bear for a line about the current moment. The whisper never repeats any private text.
 
 Tap the sound switch to mute or unmute. Scroll between chapters or use the navigation dots. Pop the four balloons, then tap a letter to reread its wish. After the fourth, tap **Fly them again** for another round. Try the microphone for the candles, or tap or swipe if your browser blocks mic access from a local file. Swipe down the icing along the dotted line to cut it. A short or interrupted swipe resets the knife. Keyboard users can focus **Cut with keyboard** and press Enter. Look for a slice on each bear’s plate, then tap **Continue**.
 
 When Mochi whispers into Cocoa’s ear, write a wish or leave the field blank. Tap **Send to the stars** to watch them finish whispering, then follow the envelope into the moonlit pool. Their hug is waiting on the other side. The dive takes about six seconds. **Skip** or Escape jumps straight to the photo universe. Scrolling from the envelope into the finale also plays the dive on the first visit. To replay, return to the envelope and tap either wish button. With reduced motion enabled, the story goes directly to the finale.
 
-In the last scene, drag the orbit, open a photo or tap the heart to read the letter.
+In the last scene the portraits fan out from the front along a gold thread. Drag the orbit, open a photo or tap the heart to read the letter. The orbit slows on hover and coasts after a swipe.
 
 ## Run the editable website
 
@@ -44,10 +44,10 @@ No rebuild is needed for these edits. The wish field only clears locally. Microp
 
 Run `npm ci` with Node 22 or newer, then `npm run build` to rebuild dist/story.js and dist/gift-zip.js from src. Content, HTML and CSS are kept directly in dist. The custom Three.js renderer uses one transparent canvas, a camera aligned with the layout, and GLB objects with named pivots. Shaders and lights are handled by Three.js. The microinteractions use native browser animation.
 
-- `node studio/check.mjs` checks all GLBs and animation poses, synthetic microphone signals and track cleanup, and content paths.
+- `npm test` checks movement in both directions across five viewport sizes, paused transitions, speech bubble placement and photo depth. It also checks all GLBs and animation poses, synthetic microphone signals and track cleanup, and content paths.
 - `node studio/gifts.mjs` creates the winged lock, heart, star, envelope, posy and butterfly. It also runs studio/balloons.mjs to generate the four balloon models. Each GLB contains Rise, Float and Pop animation clips. Run Rise once with Float looping, then trigger Pop on contact. The bear rig and movement are in src/acting.js. The cake and plates use src/world.js and src/serving.js. The portrait flowers use projected, curved petal layers in src/garden.js. The photos use src/orbit.js to share depth with the crystal heart.
 - `blender -b -P studio/bears.py` creates both bears in Blender 4.3.
-- `blender -b -t 4 -P studio/frames.py` uses Node, Three.js, Blender and ImageMagick 7 to render the 71 poses per bear for browsers without WebGL 2.
+- `blender -b -t 4 -P studio/frames.py` uses Node, Three.js, Blender and ImageMagick 7 to render the 79 poses per bear for browsers without WebGL 2.
 - `blender -b -P studio/cake.py` creates the procedural cake. Knife, candles, layer groups, removable slice and cream morphs are part of that file.
 - `blender -b -P studio/stills.py -- lock lock-open star heart mochi cocoa butterfly posy balloon lilac honey mint envelope cake cake-slice cake-plate cake-base cake-middle cake-top cake-filling1 cake-filling2 cake-wicks cake-knife cake-bare cake-gift cake-bite` generates fallback art.
 - After a rebuild, `node studio/portable.mjs > birthday.html` creates an updated offline file in a shell with binary-safe redirection. `python studio/package.py` rebuilds the complete project ZIP, including a fresh offline copy. Only bundle a copy you are happy to keep private. The full ZIP includes the source, editor, studio and every asset under dist.

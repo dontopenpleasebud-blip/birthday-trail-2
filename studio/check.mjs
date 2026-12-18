@@ -6,7 +6,7 @@ import { drawObject } from '../src/world.js'
 import { Group,Box3,Vector3 } from 'three'
 import { setTable,passSlices } from '../src/serving.js'
 import { poseBear,poses } from '../src/acting.js'
-import { orbitPoint } from '../src/orbit.js'
+import { orbitPoint,fan,orbitThread } from '../src/orbit.js'
 import { birthday } from '../dist/content.js'
 
 globalThis.document={addEventListener(){}}
@@ -134,6 +134,15 @@ for(let name of ['lock','posy','butterfly','mochi','cocoa','star',...varieties,'
 }
 for(const [w,h] of [[312,170],[378,287],[734,333],[788,425]]){
   const sample=a=>orbitPoint(a,w,h)
+  assert(!orbitThread(w,h).includes('NaN'))
+  for(const count of [1,4,5,10]){
+    for(let i=0;i<count;i++){
+      const start=fan(i,count,0,0),end=fan(i,count,2,0)
+      assert(start.scale===0&&end.scale===1)
+      assert(Math.abs(sample(start.a).x)<.001)
+      assert(Math.abs(Math.sin(end.a)-Math.cos(2*Math.PI*i/count))<.001)
+    }
+  }
   for(const a of [0,Math.PI,2*Math.PI]){
     const before=sample(a-.0001),after=sample(a+.0001)
     for(const key of Object.keys(before))assert(Math.abs(before[key]-after[key])<.08)
@@ -141,7 +150,7 @@ for(const [w,h] of [[312,170],[378,287],[734,333],[788,425]]){
   for(let j=0;j<720;j++){
     const a=(j+.5)*Math.PI/360,p=sample(a)
     const r=sample(Math.PI-a)
-    assert(Math.abs(r.x+p.x)<.001&&Math.abs(p.y-r.y)<.001&&Math.abs(p.depth-r.depth)<.001)
+    assert(Math.abs(r.x+p.x)<.001&&Math.abs((p.y+.104*p.x)-(r.y+.104*r.x))<.001&&Math.abs(p.depth-r.depth)<.001)
     if(Math.abs(p.x)<w*.25){
       // All prints that overlap the central heart are clear of its volume.
       assert(Math.abs(p.depth)>.23*w)

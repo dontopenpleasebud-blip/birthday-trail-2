@@ -29,8 +29,10 @@ export function poseBear(o,action,u,clock=0){
   let yaw=.28*side+.046*breath,lean=0,sway=-.029*breath
   let lift=.014*breath,headX=-.082+.026*breath,headY=.041*side,headZ=-.078*side+.038*breath
   if(go){
-    yaw=side*.68+.14*b
-    lift=.095*abs(b);sway=.061*b;headZ=-.08*b;headY=-side*.12
+    yaw=side*.68+.10*b
+    lift=.021*cos(phase*2);sway=.058*cos(phase)
+    headZ=-.043*cos(phase-.28);headY=-side*.12-.041*b
+    headX+=.037*sin(phase*2-.49)
   }
   if(sad){headX+=.48*sad;headZ+=.15*side*sad;lean=.11*sad;lift-=.10*sad}
   if(action==='jump'){lift=.36*up;headX-=.16*up;sway=side*.115*b}
@@ -71,9 +73,18 @@ export function poseBear(o,action,u,clock=0){
     const arm=n[d===1?'ArmR':'ArmL'],leg=n[d===1?'LegR':'LegL']
     const inside=d===side
     arm.scale.setScalar(1)
-    leg.rotation.set(go?d*.83*b:up*(.32+d*.33)-.42*dive,.04*d,go?.09*cos(phase):d*(.02+.22*up))
-    leg.position.y=.464+(go?.10*max(0,-d*cos(phase)):0)-.036*sad
-    arm.rotation.set(go?-d*.89*b:-.195+.051*breath,0,d*(.13+.058*breath))
+    const stride=d*.699*b
+    leg.rotation.set(go?stride:up*(.32+d*.33)-.42*dive,.04*d,go?0:d*(.02+.22*up))
+    leg.position.y=.464-.036*sad
+    if(go){
+      // Fit the bottom of the rotated paw ellipsoid to the floor on
+      // the supporting side. Only the swinging paw clears the ground.
+      const c=cos(stride),f=sin(stride)
+      const sole=.285*c+.111*f+Math.hypot(.179*c,.234*f)
+      const swing=max(0,-d*cos(phase))
+      leg.position.y=sole-lift-.232*d*sin(sway)+.109*swing*swing
+    }
+    arm.rotation.set(go?-.12-d*.744*sin(phase-.18):-.195+.051*breath,0,d*(.13+.058*breath))
     if(idle)arm.rotation.x-=.066*b
     if(sad)arm.rotation.set(.09*sad,0,-d*.32*sad)
     if(action==='wave'&&inside)arm.rotation.set(-.45,0,d*(2.02+.46*b))
@@ -129,10 +140,11 @@ export function choreography(s,buttons,dom){
   return dt=>{
     const w=innerWidth,h=innerHeight,mobile=w<650||w/h<.93
     const now=s.elapsed,sc=s.chapter
+    const crossing=s.crossing,blend=crossing?.weight||0
     const changed=chapter!==sc
     if(changed){
       chapter=sc;enter=now
-      for(const a of actors){a.from=a.end||null}
+      for(const a of actors){a.from=blend>.95?null:a.end||null}
     }
     const age=s.reduced?99:now-enter
     s.sceneAge=age
@@ -178,7 +190,7 @@ export function choreography(s,buttons,dom){
         stageY=anchor[1]+(wish?.148:0)*size
       }
       if(lock&&changed)a.from={x:side===1?-size*.13:w+size*.13,y:stageY+size*.085,width:size}
-      if(final&&changed)a.from={x:anchor[0]-side*size*.84,y:anchor[1],width:size*.95}
+      if(final&&changed&&!crossing)a.from={x:anchor[0]-side*size*.84,y:anchor[1],width:size*.95}
       if(!a.from)a.from={x:stageX,y:stageY,width:size}
       let travel=slide
       if(final)travel=ease((age-.32)/1.43)
@@ -194,6 +206,17 @@ export function choreography(s,buttons,dom){
       let tray=0
       const sad=now-(s.sadAt??-99),success=s.opening
       const cheer=now<s.cheer||now<(s.waves[name]??0)
+      if(crossing){
+        const scale=min(w*.254,h*.158,170)
+        const dx=min(w*.365,scale*.93+crossing.size*.42)
+        const target=w*.5-side*dx
+        x=mix(x,target,blend)
+        y=mix(y,crossing.y+scale*(.07+.106*sin(PI*crossing.progress*2)),blend)
+        width=mix(width,scale,blend)
+      }
+      const takingSteps=!s.reduced&&!lock&&(abs(s.walk)>.085||walking&&a.end&&blend<.28)
+      if(takingSteps)a.movingUntil=now+.17
+      const settling=!s.reduced&&now<(a.movingUntil||0)
       if(lock&&success>0){
         if(success<.92){action='jump';u=success/.92}
         else{
@@ -203,6 +226,14 @@ export function choreography(s,buttons,dom){
         }
       }else if(lock&&sad<2.05){
         action='sad';u=ease(sad/.29)*(1-ease((sad-1.56)/.49))
+      }else if(blend>.23&&!finishing){
+        if(takingSteps||settling)action='walk'
+        else{
+          // When scrolling pauses, alternate a little wave and a listening pose.
+          const beat=(now+(side<0?2.1:0))%4.2
+          action=beat<1.22?'wave':'listen'
+          u=beat<1.22?beat/1.22*2%1:clock*.62%1
+        }
       }else if(wish&&age>1.21){
         action=finishing?'secret':'whisper'
         u=finishing||((clock*.945)%1)
@@ -212,21 +243,39 @@ export function choreography(s,buttons,dom){
       }else if(cake&&['ready','dragging','cutting','served'].includes(s.phase)){
         tray=s.reduced?1:ease((now-(s.trayAt??0))/.45)
         action='carry';u=clock*.41%1
-      }else if((walking&&a.end)||abs(s.walk)>.1&&!lock){
-        const step=(a.end?Math.hypot(x-a.end.x,y-a.end.y):0)
-        a.travel+=min(.145,step/max(size,1)*.87+dt*(1.13+abs(s.walk)*.75))
-        u=a.travel%1;action='walk'
+      }else if(takingSteps||settling||lock&&walking&&a.end){
+        action='walk'
       }else if(cheer&&(!final||age>1.22)){action='wave';u=clock*1.9%1}
       else if(sc==='portrait'&&age%6<4.65){action='clap';u=(clock*2.19+(side<0?.16:0))%1}
       else if(sc==='balloons'||cake&&s.phase==='lit'){action='listen';u=clock*.69%1}
       if(action==='walk'||lock&&action==='idle'){
         const pace=lock?sin(clock*1.17+side*.86)*slide:sin(PI*travel)
-        x+=side*pace*size*(lock?(mobile?.074:.143):pair?.048:.165)
+        x+=side*pace*size*(lock?(mobile?.074:.143):(1-blend)*(pair?.048:.165))
         if(lock&&age>1.04&&abs(cos(clock*1.17+side*.86))>.73&&!s.reduced){action='walk';u=(clock*1.13)%1}
       }
-      if(!pair&&!lock&&!s.reduced)y+=size*.32*s.walk
+      if(!pair&&!lock&&!s.reduced)y+=size*.19*s.walk*(1-blend)
+      if(!lock&&!s.unlockFlight&&!s.reduced&&a.end&&!finishing){
+        // Ease out of the crossing as the next anchor comes into view.
+        // Limit screen speed when the pointer reverses or the page jumps.
+        const delta=Math.hypot(x-a.end.x,y-a.end.y)
+        const follow=min(1-Math.exp(-16*dt),h*1.21*dt/max(1,delta))
+        x=mix(a.end.x,x,follow)
+        y=mix(a.end.y,y,follow)
+        width=mix(a.end.width,width,follow)
+      }
+      if(!lock&&!s.unlockFlight){
+        y=max(.5*width+5,min(h-.49*width-4,y))
+        x=max(.408*width,min(w-.408*width,x))
+      }
+      if(action==='walk'&&!lock){
+        // Drive step length with screen distance, easing onto both feet at rest.
+        const distance=a.end?Math.hypot(x-a.end.x,y-a.end.y):0
+        if(takingSteps)a.travel+=min(.14,dt*.81+distance/max(width,1)*.83)
+        else a.travel+=((Math.ceil(a.travel*2-.5)+.5)/2-a.travel)*min(1,dt*21)
+        u=a.travel%1
+      }else if(action==='walk')u=clock*1.21%1
       if(s.reduced){u=action==='hug'||action==='sad'?1:.5}
-      if(action!=='walk'||pair||lock)a.face=1
+      if(action!=='walk'||pair||lock||blend>.2)a.face=1
       else if(a.end&&abs(x-a.end.x)>.36)a.face=(x-a.end.x)*side<0?-1:1
       const face=a.face||1
       a.end={x,y,width}
@@ -241,7 +290,12 @@ export function choreography(s,buttons,dom){
       el.style.transform='translate3d('+(x-width/2)+'px,'+(y-width/2)+'px,0)'
       if(el.dataset.act!==action)el.dataset.act=action
     }
-    dom.pair.dataset.mood=wish&&age>1.22&&!finishing?'whisper':final&&age>2.23?'hug':''
+    // A square hit area from one bear must never steal taps on the other's face.
+    for(const a of actors){
+      const edge=a.side===1?w*.5-a.end.x:a.end.x-w*.5
+      a.el.style.setProperty('--overlap',100*clamp(.5-edge/max(1,a.end.width))+'%')
+    }
+    dom.pair.dataset.mood=blend>.23?'':wish&&age>1.22&&!finishing?'whisper':final&&age>2.23?'hug':''
     if(sc==='portrait'&&age>1)s.unlockFlight=false
     if(sc!=='portrait'&&!lock)s.unlockFlight=false
   }

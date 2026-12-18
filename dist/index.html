@@ -27,6 +27,8 @@
   <div class="trinket t7" data-art="heart"></div>
   <div class="trinket t8" data-art="star"></div>
 </div>
+<canvas id="bloom" aria-hidden="true" hidden></canvas>
+<div id="halo" aria-hidden="true"><svg><path pathLength="1"/></svg></div>
 <canvas id="scene" aria-hidden="true"></canvas>
 <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
   <symbol id="sound" viewBox="0 0 24 24"><path d="M9 18V6l11-2v12M9 10l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="17" cy="16" rx="3" ry="2.5"/></symbol>
@@ -118,7 +120,7 @@
     <div id="cosmos">
       <button class="crystal art" data-art="heart" aria-label="Open the love letter"></button>
     </div>
-    <p>Swipe to spin the stars. Tap a photo to see it.</p>
+    <p>Swipe to spin the photos. Tap a photo to see it.</p>
     <div id="embrace" aria-hidden="true"></div>
     <button class="primary" id="letterBtn">One last thing…</button>
     <button class="secondary restart"><svg><use href="#again"/></svg>Start again</button>
