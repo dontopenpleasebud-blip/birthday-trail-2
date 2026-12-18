@@ -1,0 +1,9 @@
+{
+  "name": "a-little-universe", "private":true, "type":"module",
+  "scripts": {
+    "models": "node studio/gifts.mjs",
+    "build": "esbuild src/main.js --bundle --format=esm --external:./content.js --minify --outfile=dist/story.js"
+  },
+  "dependencies":{"three":"0.180.0"},
+  "devDependencies":{"esbuild":"0.25.10"}
+}

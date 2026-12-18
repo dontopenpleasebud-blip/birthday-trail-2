@@ -1,0 +1,35 @@
+// This is the only file you need to change to personalise the birthday story.
+// Replace the portrait and any number of gallery files. Keep the first photo as the main one.
+export const birthday = {
+  birthYear: null, // Preview accepts any four-digit year between 1900 and today. Set e.g. "2001" for a specific year.
+  voiceNote: "", // Optional path to your own recording, e.g. "audio/from-me.mp3".
+  portraitMessage: "If I could give you one thing today, it would be a moment to see yourself through my eyes.",
+  photos: [
+    ["01.webp", "This smile deserves its own constellation."],
+    ["02.webp", "I could listen to that laugh all day."],
+    ["03.webp", "My favourite view, even by the ocean."],
+    ["04.webp", "Somehow, you always outshine the lights."],
+    ["05.webp", "Two very good reasons to smile."],
+    ["06.webp", "Here’s to all the places we’ll go together."],
+    ["07.webp", "I love the little worlds you get lost in."],
+    ["08.webp", "You make an ordinary afternoon feel like spring."],
+    ["09.webp", "I hope you know how beautiful you are."],
+    ["10.webp", "And here’s to every birthday still to come."]
+  ],
+  wishes: [
+    "Laughter that makes your stomach hurt and ruins every serious photo.",
+    "Ordinary days that turn into your favourite memories.",
+    "Victories for every dream you’ve been quietly working towards.",
+    "Endless little reasons to fall in love with life."
+  ],
+  letter: [
+    "I sat down to write a birthday message and kept getting distracted thinking about your smile. Somewhere along the way, a little message became a whole universe.",
+    "So here it is. A place where the stars carry your wishes, and even two little bears get excited about your birthday.",
+    "I hope this year brings you the things you’ve been quietly wishing for. And I hope you know how much I love getting to be part of your ordinary days, too.",
+    "When you blew out those candles, I made a wish of my own.",
+    "I hope that when we’re eighty, you’re still laughing at me for trying to steal the first bite of your birthday cake.",
+    "Happy birthday, my Bhargavi."
+  ],
+  signature: "I love you ♡"
+}
+

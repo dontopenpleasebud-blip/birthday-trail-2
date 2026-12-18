@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffceda">
+<meta name="robots" content="noindex, nofollow">
+<title>For Bhargavi • A Little Universe</title>
+<meta name="description" content="A little birthday surprise is waiting in the clouds.">
+<link rel="icon" href="stills/heart.webp">
+<link rel="preload" href="fonts/script.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="day.webp" as="image" media="(min-width:650px)">
+<link rel="preload" href="mobile.webp" as="image" media="(max-width:649px)">
+<link rel="stylesheet" href="birthday.css">
+</head>
+<body class="locked">
+<div class="skies" aria-hidden="true"><div class="night"></div><div class="haze"></div></div>
+<div class="glints" aria-hidden="true"></div>
+<div class="toys" aria-hidden="true">
+  <div class="trinket drop t1" data-art="star"></div>
+  <div class="trinket drop t2" data-art="heart"></div>
+  <div class="trinket drop t3" data-art="star"></div>
+  <div class="trinket drop t4" data-art="heart"></div>
+  <div class="trinket t5" data-art="heart"></div>
+  <div class="trinket t6" data-art="star"></div>
+  <div class="trinket t7" data-art="heart"></div>
+  <div class="trinket t8" data-art="star"></div>
+</div>
+<canvas id="scene" aria-hidden="true"></canvas>
+<svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+  <symbol id="sound" viewBox="0 0 24 24"><path d="M9 18V6l11-2v12M9 10l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="17" cy="16" rx="3" ry="2.5"/></symbol>
+  <symbol id="unlocked" viewBox="0 0 24 24"><rect x="4.5" y="10" width="15" height="11" rx="3"/><path d="M8 10V6a4 4 0 0 1 7.9-1M12 14v3"/></symbol>
+  <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="x" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+  <symbol id="mic-icon" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-3 0h6"/></symbol>
+  <symbol id="sparkle" viewBox="0 0 24 24"><path d="M10 3Q11 12 19 13Q11 14 10 22Q9 14 1 13Q9 12 10 3ZM19 1v6m-3-3h6"/></symbol>
+  <symbol id="again" viewBox="0 0 24 24"><path d="M3.5 10a9 9 0 1 1 1 7M3.5 4v6h6"/></symbol>
+</defs></svg>
+<header>
+  <div class="brand"><img src="stills/heart.webp" alt=""><span>A Little Universe</span></div>
+  <button type="button" class="audio" aria-label="Turn sound on" aria-pressed="false"><svg><use href="#sound"/></svg><span>Sound off</span></button>
+</header>
+<div id="companions">
+  <button class="bear" data-art="mochi" aria-label="Say hello to Mochi"></button>
+  <button class="bear" data-art="cocoa" aria-label="Say hello to Cocoa"></button>
+  <div class="speech" role="status"></div>
+</div>
+<main>
+<section id="lock">
+  <form autocomplete="off" novalidate>
+    <div class="lock art" data-art="lock" aria-hidden="true"><i class="shine"></i><i class="shine"></i></div>
+    <h1>Just for you, <em>Bhargavi</em></h1>
+    <label for="year">Enter your birth year to unlock your surprise</label>
+    <div class="digits">
+      <div class="boxes" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+      <input id="year" type="text" aria-describedby="error" inputmode="numeric" enterkeyhint="go" maxlength="4" pattern="[0-9]{4}" autocomplete="off" required>
+    </div>
+    <div role="alert" id="error"></div>
+    <button class="primary unlock"><svg><use href="#unlocked"/></svg>Unlock my surprise</button>
+  </form>
+</section>
+<div id="story" hidden>
+  <section id="portrait">
+    <div class="eyebrow">Happy Birthday</div>
+    <h2 tabindex="-1">Bhargavi</h2>
+    <button class="portrait" aria-label="See your photo"></button>
+    <p class="copy"></p>
+    <button class="next" data-next="balloons">Four wishes await<svg><use href="#down"/></svg></button>
+  </section>
+  <section id="balloons">
+    <h2>Four little wishes</h2>
+    <p id="hint">Pop each balloon to find a wish.</p>
+    <div class="bunch">
+      <button class="ball" aria-label="Pop the pink balloon"><span data-art="balloon"></span></button>
+      <button class="ball" aria-label="Pop the lavender balloon"><span data-art="balloon"></span></button>
+      <button class="ball" aria-label="Pop the gold balloon"><span data-art="balloon"></span></button>
+      <button class="ball" aria-label="Pop the mint balloon"><span data-art="balloon"></span></button>
+    </div>
+    <div class="initials"></div>
+    <p class="current-wish" aria-live="polite"></p>
+    <button class="next" data-next="cake">On to the cake<svg><use href="#down"/></svg></button>
+  </section>
+  <section id="cake">
+    <h2>Make a wish</h2>
+    <p id="cakeText" aria-live="polite">A little something sweet for you…</p>
+    <div class="cake art" data-art="cake"><div id="flames"></div></div>
+    <div class="actions">
+      <button class="primary" id="mic" hidden><svg><use href="#mic-icon"/></svg><span>Blow with mic</span></button>
+      <button class="secondary" id="tap" hidden>Tap to blow out</button>
+      <button class="primary" id="cut" hidden>Cut the cake</button>
+      <button class="primary" id="slice" data-next="wish" hidden>Make a secret wish</button>
+    </div>
+    <button class="next" id="skip" data-next="wish">Skip to your wish<svg><use href="#down"/></svg></button>
+    <button class="next" id="replayCake" hidden><svg><use href="#again"/></svg>Replay the cake</button>
+  </section>
+  <section id="wish">
+    <h2>Between us &amp; the stars</h2>
+    <p>What’s one little wish you have for this year?</p>
+    <div class="env art" data-art="envelope"></div>
+    <textarea maxlength="480" rows="3" placeholder="I wish for…" aria-label="Your private wish"></textarea>
+    <small>Just for you. Your words are never saved or sent.</small>
+    <button class="primary" id="sendWish">Send to the stars<svg><use href="#sparkle"/></svg></button>
+    <button class="secondary" data-next="finale">I’ll keep it in my heart</button>
+  </section>
+  <section id="finale">
+    <div class="eyebrow">Every star, a little memory</div>
+    <h2>My universe</h2>
+    <div id="cosmos">
+      <button class="crystal art" data-art="heart" aria-label="Open the love letter"></button>
+    </div>
+    <p>Tap a photo to see it up close.</p>
+    <button class="primary" id="letterBtn">One last thing…</button>
+    <button class="secondary restart"><svg><use href="#again"/></svg>Start again</button>
+  </section>
+</div>
+</main>
+<nav aria-label="Birthday chapters" hidden></nav>
+<dialog id="gallery" aria-label="Birthday memories">
+  <button class="close" aria-label="Close photo"><svg><use href="#x"/></svg></button>
+  <img alt="">
+  <div class="galleryFoot"><button class="prev" aria-label="Previous photo"><svg><use href="#down"/></svg></button><p></p><button class="forward" aria-label="Next photo"><svg><use href="#down"/></svg></button></div>
+</dialog>
+<dialog id="letter" aria-label="A birthday letter">
+  <button class="close" aria-label="Close letter"><svg><use href="#x"/></svg></button>
+  <h2>My dearest Bhargavi,</h2>
+  <div class="writing"></div>
+  <div class="signature"></div>
+  <button id="voice" class="secondary" hidden>Listen to my message</button>
+  <button class="primary closeLetter">Back to the stars</button>
+</dialog>
+<div id="flare" aria-hidden="true"></div>
+<script type="module" src="story.js"></script>
+</body>
+</html>

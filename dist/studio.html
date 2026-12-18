@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Bhargavi • The birthday studio</title>
+<link rel="icon" href="stills/heart.webp">
+<style>
+@font-face{font-family:Script;src:url(fonts/script.woff2)}@font-face{font-family:Body;src:url(fonts/delius.woff2)}
+*{box-sizing:border-box}body{margin:0;background:#fffbf7;color:#662540;font:17px/1.52 Body,serif}
+header{padding:70px 18px 64px;text-align:center;background:linear-gradient(#fff1ef33,#ffeada66),url(day.webp) center 57%/cover}
+h1,h2{font:normal clamp(54px,11vw,92px)/1.1 Script;margin:0}
+h2{font-size:clamp(52px,7vw,66px);margin-top:38px}
+a{color:#902044;text-decoration-thickness:1px;text-underline-offset:4px}
+header a{display:inline-block;padding:11px 22px}
+.main{background:#b62254;color:white;text-decoration:none;border-radius:32px;box-shadow:0 4px 14px #c82d5b3d}
+header p{margin:13px auto 24px;max-width:570px}
+main{width:min(1060px,91%);margin:0 auto 90px}
+p{max-width:720px;margin:8px 0 20px;text-wrap:balance}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(40vw,220px),1fr));gap:15px}
+.card{border-radius:20px;background:linear-gradient(170deg,#ffeadc,#ffe3e6);text-align:center;padding:12px}
+.card img{width:100%;aspect-ratio:1;display:block;object-fit:contain}
+.card a{font-size:14px;display:block;padding:6px 0 3px}
+#music,#fx{grid-template-columns:repeat(auto-fit,minmax(min(88vw,300px),1fr))}
+audio{display:block;max-width:100%;margin:10px auto 0;height:42px}
+#photos{grid-template-columns:repeat(auto-fit,minmax(min(38vw,174px),1fr))}
+#photos img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:18px}
+#photos a{text-align:center;font-size:15px}
+</style></head>
+<body><header><h1>The birthday studio</h1><p>Explore the props, portraits and original score for Bhargavi’s little universe. The project includes the editable website and the scripts that made the 3D models and audio.</p>
+<a href="birthday-kit.zip" download class="main" id="kit">Download the project</a> <a href="./">Open the birthday story</a></header>
+<main><h2>The 3D collection</h2>
+<p>Each still is a render of the model. The knife, candles and removable slice are inside the cake file.</p>
+<div class="grid" id="models"></div>
+<h2>The score</h2><p>Six original instrumental loops follow the story from the first turn of the lock to the last letter.</p><div class="grid" id="music"></div>
+<h2>Little sounds</h2><div class="grid" id="fx"></div>
+<h2>Preview portraits</h2>
+<p>These ten generated pictures are of a fictional adult model. When your photos are ready, change the list in <code>dist/content.js</code>. The first photo is the main portrait and you can use fewer than ten.</p>
+<div class="grid" id="photos"></div>
+</main>
+<script type="module">
+const groups={
+  models:{lock:'Birthday lock',mochi:'Mochi',cocoa:'Cocoa',balloon:'Wish balloon',cake:'Strawberry cake',envelope:'Wish envelope',star:'Golden star',heart:'Rose heart'},
+  music:{lock:'Music box',portrait:'Your portrait',balloons:'Four little wishes',cake:'The cake waltz',wish:'A quiet wish',finale:'My universe'},
+  fx:{unlock:'The lock opens',pop:'Balloon pop',thump:'Sponge landing',chime:'Memory chime',fire:'Candle ignition',puff:'A little breath',cut:'First slice',sparkle:'Stardust'}
+}
+for(const [group,entries] of Object.entries(groups)){
+  for(const [name,title] of Object.entries(entries)){
+    const model=group==='models'
+    const div=document.createElement('div')
+    div.className='card'
+    const path=model?'models/'+name+'.glb':'audio/'+name+'.mp3'
+    const media=model?'<img alt="" src="stills/'+name+'.webp">':'<audio controls preload="none" aria-label="'+title+'" src="'+path+'"></audio>'
+    div.innerHTML=media+'<div>'+title+'</div><a href="'+path+'" download>Download '+(model?'GLB':'MP3')+'</a>'
+    document.getElementById(group).append(div)
+  }
+}
+for(let i=1;i<=10;i++){
+ const path='photos/'+String(i).padStart(2,'0')+'.webp'
+ document.querySelector('#photos').insertAdjacentHTML('beforeend','<a href="'+path+'" download><img loading="lazy" src="'+path+'" alt="">Photo '+i+'</a>')
+}
+document.addEventListener('play',e=>{for(const a of document.querySelectorAll('audio'))if(a!==e.target)a.pause()},true)
+</script></body></html>
