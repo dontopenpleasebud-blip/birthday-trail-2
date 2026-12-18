@@ -58,6 +58,7 @@ def show(name):
     v={'lock':(-1.94,-10,1.6),'cake':(-.8,-10,4.61),'cocoa':(-2.9,-10,2.26),'mochi':(2.9,-10,2.26),'balloon':(0,-10,-.2)}.get(item,(.8,-10,.83))
     if item=='cake' and mode in ['gift','bite']:
         v=(0,-10,4.3);z=1.03;w=3.0
+    if item=='camera':v=(0,-10,.15);z=0;w=3.8
     bpy.ops.object.camera_add(location=v)
     cam=bpy.context.object;sc.camera=cam;point(cam,(0,0,z))
     cam.data.type='ORTHO';cam.data.ortho_scale=w
@@ -76,13 +77,13 @@ def show(name):
     sc.render.film_transparent=True
     sc.render.engine='CYCLES';sc.cycles.samples=9 if item!='lock' else 22
     sc.cycles.max_bounces=4; sc.cycles.use_denoising=False
-    sc.render.resolution_x=sc.render.resolution_y=840 if item in ('lock','cake') else (280 if item=='star' else 480)
+    sc.render.resolution_x=sc.render.resolution_y=840 if item in ('lock','cake','camera') else (280 if item=='star' else 480)
     if item=='lock':sc.render.resolution_x=1112;cam.data.ortho_scale=3.22*1112/840
     if item=='cake' and mode not in ['cake','slice']:
         sc.render.resolution_x=sc.render.resolution_y=710
     sc.render.resolution_percentage=100
     sc.view_settings.view_transform='Standard';sc.view_settings.exposure=-.38
-    sc.render.image_settings.file_format='WEBP';sc.render.image_settings.color_mode='RGBA';sc.render.image_settings.quality=94
+    sc.render.image_settings.file_format='WEBP';sc.render.image_settings.color_mode='RGBA';sc.render.image_settings.quality=83 if item=='camera' else 94
     sc.render.filepath=str(base/'stills'/(name+'.webp'))
     bpy.ops.render.render(write_still=True)
 for key in sys.argv[sys.argv.index('--')+1:]:show(key)

@@ -2,7 +2,7 @@
 import {poses,ease} from './poses.js'
 const canvas=document.querySelector('#actors'),ctx=canvas.getContext('2d')
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
-const actions={walk:'Walk',sad:'Pout',jump:'Jump',clap:'Clap',carry:'Share cake',whisper:'Whisper',hug:'Hug'}
+const actions={walk:'Walk',sad:'Pout',jump:'Jump',clap:'Clap',shoot:'Photo shoot',ears:'Balloon pop',carry:'Share cake',whisper:'Whisper',hug:'Hug'}
 let current='whisper',start=0,onScreen=false,request,last=-1,ready=false
 const buttons=[],offset={}
 let cursor=0
@@ -28,8 +28,17 @@ function paint(now){
   else if(current==='whisper'){gap=.268}
   else if(current==='clap')u=(t*1.96)%1
   if(reduced&&current!=='hug'&&current!=='sad')u=.5
-  const idx=offset[current]+Math.round(u*(poses[current]-1))
   for(const i of [1,0]){
+    let action=current,phase=u
+    if(current==='shoot'){
+      gap=.54
+      if(i)phase=.5-.5*Math.cos(t*Math.PI/1.2)
+      else action=['cheeks','star','shy','kiss'][Math.floor(t/2.4)%4]
+    }else if(current==='ears'){
+      const pop=t%2.38-.46-i*.05
+      phase=ease(pop/.145)*(1-ease((pop-.59)/.46))
+    }
+    const idx=offset[action]+Math.round(phase*(poses[action]-1))
     const dir=i?1:-1,cx=x+dir*350*gap
     ctx.drawImage(images[i],idx%8*188,Math.floor(idx/8)*188,188,188,cx-175,y,350,350)
     if(current==='carry'){

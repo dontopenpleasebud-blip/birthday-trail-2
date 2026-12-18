@@ -26,6 +26,7 @@ export async function fx(name,rate=1){
   if(enabled&&buffer&&!ducked)track(buffer,['pop','puff'].includes(name)?.4:.55).node.playbackRate.value=rate
 }
 export async function chapter(name){
+  if(name==='snapshot'){if(enabled)get('shutter');name='portrait'}
   if(theme===name&&music)return
   theme=name
   let id=++seq

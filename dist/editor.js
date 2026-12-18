@@ -26,6 +26,7 @@ function renderFiles(){
   const thumb=file=>{const url=URL.createObjectURL(file);urls.push(url);return url}
   const grid=$('#pictures')
   grid.replaceChildren()
+  const firstPrint=pictures.find(p=>p.firstPrint)||pictures[1]||pictures[0]
   pictures.forEach((entry,i)=>{
     const item=create('div','item'),field=create('div'),image=create('img')
     image.src=thumb(entry.file);image.alt='Selected photo '+(i+1)
@@ -41,6 +42,8 @@ function renderFiles(){
     }
     if(i!==0)action('Use as portrait',()=>pictures.unshift(...pictures.splice(i,1)))
     action('Remove',()=>pictures.splice(i,1))
+    if(entry===firstPrint)field.append(create('strong','print-label','♡ First camera print'))
+    else action('Print first',()=>pictures.forEach(pic=>pic.firstPrint=pic===entry))
     item.append(image,field);grid.append(item)
   })
   $('#files').parentElement.hidden=pictures.length>=10

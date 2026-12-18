@@ -1,6 +1,6 @@
 # A Little Universe for Bhargavi
 
-The complete static site is in dist. It includes a birthday story, 13 original GLB models, 10 fictional placeholder portraits, 6 skies and garden scenes, fallback renders, 6 original instrumental loops, and 9 original sound effects. Open the optional studio page to preview Mochi and Cocoa’s poses without going through the entire story, or to review the models and audio.
+The complete static site is in dist. It includes a birthday story, 14 original GLB models, 10 fictional placeholder portraits, 6 skies and garden scenes, fallback renders, 6 original instrumental loops, and 10 original sound effects. Open the optional studio page to preview Mochi and Cocoa’s poses without going through the entire story, or to review the models and audio.
 
 ## Play offline
 
@@ -8,7 +8,7 @@ Extract the ZIP. Open **START HERE.html** in a recent desktop browser. This stan
 
 Try 1800 to see the bears pout, then enter a valid year to watch their jump and dive. Tap either flower or the butterfly on the portrait to see the petals open again. Pause halfway between chapters to see a flower open and the bears settle alongside it. Scrolling back draws the petals together. Tap each bear for a line about the current moment. The whisper never repeats any private text.
 
-Tap the sound switch to mute or unmute. Scroll between chapters or use the navigation dots. Pop the four balloons, then tap a letter to reread its wish. After the fourth, tap **Fly them again** for another round. Try the microphone for the candles, or tap or swipe if your browser blocks mic access from a local file. Swipe down the icing along the dotted line to cut it. A short or interrupted swipe resets the knife. Keyboard users can focus **Cut with keyboard** and press Enter. Look for a slice on each bear’s plate, then tap **Continue**.
+Tap the sound switch to mute or unmute. Scroll between chapters or use the navigation dots. After the portrait, tap the camera and wait for the print to develop. Tap the print to enlarge it, pinch or use + and − to zoom and drag to look around. Tap the percentage to reset. Print another cycles through the album. Pop the four balloons, then tap a letter to reread its wish. After the fourth, tap **Fly them again** for another round. Try the microphone for the candles, or tap or swipe if your browser blocks mic access from a local file. Swipe down the icing along the dotted line to cut it. A short or interrupted swipe resets the knife. Keyboard users can focus **Cut with keyboard** and press Enter. Look for a slice on each bear’s plate, then tap **Continue**.
 
 When Mochi whispers into Cocoa’s ear, write a wish or leave the field blank. Tap **Send to the stars** to watch them finish whispering, then follow the envelope into the moonlit pool. Their hug is waiting on the other side. The dive takes about six seconds. **Skip** or Escape jumps straight to the photo universe. Scrolling from the envelope into the finale also plays the dive on the first visit. To replay, return to the envelope and tap either wish button. With reduced motion enabled, the story goes directly to the finale.
 
@@ -28,6 +28,8 @@ Open /personalise.html on the hosted site. Choose photos and set her birth year,
 
 **Create offline story** packages the current photos, voice and words in one playable HTML file. Click the download link and open your saved copy in a desktop browser. This file contains personal material, so keep it private.
 
+Choose **Print first** under your favourite picture to select the first print. The first item stays the main portrait. By default the camera uses the second picture, or the first in a one-photo album. For manual edits, set `printPhoto` in `dist/content.js` to the photo number starting from 1. No camera access is requested.
+
 **Create website ZIP** makes a static site with the current choices on your device. Tap **Download your ZIP** to save it. Use the contents of this ZIP on a private HTTPS host when you're ready to share. Avoid sending the original preview link or a draft link as the finished gift. The downloaded file contains the photos and recording, so keep it private. The browser editor and studio are omitted from this ZIP.
 
 ## Make it personal in code
@@ -46,10 +48,11 @@ Run `npm ci` with Node 22 or newer, then `npm run build` to rebuild dist/story.j
 
 - `npm test` checks movement in both directions across five viewport sizes, paused transitions, speech bubble placement and photo depth. It also checks all GLBs and animation poses, synthetic microphone signals and track cleanup, and content paths.
 - `node studio/gifts.mjs` creates the winged lock, heart, star, envelope, posy and butterfly. It also runs studio/balloons.mjs to generate the four balloon models. Each GLB contains Rise, Float and Pop animation clips. Run Rise once with Float looping, then trigger Pop on contact. The bear rig and movement are in src/acting.js. The cake and plates use src/world.js and src/serving.js. The portrait flowers use projected, curved petal layers in src/garden.js. The photos use src/orbit.js to share depth with the crystal heart.
+- `blender -b -P studio/camera.py` creates the instant camera and its moving controls. Cocoa uses a miniature instance of this model.
 - `blender -b -P studio/bears.py` creates both bears in Blender 4.3.
-- `blender -b -t 4 -P studio/frames.py` uses Node, Three.js, Blender and ImageMagick 7 to render the 79 poses per bear for browsers without WebGL 2.
+- `blender -b -t 4 -P studio/frames.py` uses Node, Three.js, Blender and ImageMagick 7 to render the 129 poses per bear for browsers without WebGL 2.
 - `blender -b -P studio/cake.py` creates the procedural cake. Knife, candles, layer groups, removable slice and cream morphs are part of that file.
-- `blender -b -P studio/stills.py -- lock lock-open star heart mochi cocoa butterfly posy balloon lilac honey mint envelope cake cake-slice cake-plate cake-base cake-middle cake-top cake-filling1 cake-filling2 cake-wicks cake-knife cake-bare cake-gift cake-bite` generates fallback art.
+- `blender -b -P studio/stills.py -- camera lock lock-open star heart mochi cocoa butterfly posy balloon lilac honey mint envelope cake cake-slice cake-plate cake-base cake-middle cake-top cake-filling1 cake-filling2 cake-wicks cake-knife cake-bare cake-gift cake-bite` generates fallback art.
 - After a rebuild, `node studio/portable.mjs > birthday.html` creates an updated offline file in a shell with binary-safe redirection. `python studio/package.py` rebuilds the complete project ZIP, including a fresh offline copy. Only bundle a copy you are happy to keep private. The full ZIP includes the source, editor, studio and every asset under dist.
 - The starlit pool uses src/tide.glsl and the camera, spray and stars in src/pool.js. Run `python studio/tide.py` to re-render dist/tide.mp4 for devices without WebGL 2. The renderer requires ModernGL, EGL, Pillow, NumPy and FFmpeg with libx264. The video is silent. The site plays the shared dive.mp3 cue when sound is on.
 - `python studio/score.py` requires NumPy, SciPy and FFmpeg with libmp3lame to regenerate the original score and effects.

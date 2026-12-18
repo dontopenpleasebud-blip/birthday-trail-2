@@ -46,7 +46,7 @@ assert.equal(stopped,2);assert.equal(blown,1)
 console.log('Mock permission granted → puff → stream stopped. Late permission after cancellation also released.')
 const load=new GLTFLoader()
 const actors=[]
-for(let name of ['lock','posy','butterfly','mochi','cocoa','star',...varieties,'envelope','cake','heart']){
+for(let name of ['camera','lock','posy','butterfly','mochi','cocoa','star',...varieties,'envelope','cake','heart']){
   const src=readFileSync('dist/models/'+name+'.glb')
   const glb=await load.parseAsync(src.buffer.slice(src.byteOffset,src.byteOffset+src.byteLength),'')
   const m=glb.scene.clone()
@@ -61,6 +61,15 @@ for(let name of ['lock','posy','butterfly','mochi','cocoa','star',...varieties,'
   const root=new Group()
   root.add(m)
   let o={name,model:m,root,node,slices,tilt:0,width:350,light:{},el:{dataset:{},parentNode:{matches:()=>false},classList:{contains:()=>true}},index:1}
+  if(name==='camera'){
+    for(const id of ['Release','Strobe','FocusWheel','Instant'])assert(node[id],id)
+    const home=node.Release.position.z
+    drawObject(o,{camera:{rest:0,press:1}},1)
+    assert(node.Release.position.z<home)
+    drawObject(o,{camera:{rest:0,press:0}},2)
+    assert(Math.abs(node.Release.position.z-home)<.001)
+    assert.equal(root.rotation.y,0)
+  }
   if(['mochi','cocoa'].includes(name)){
     actors.push(o)
     for(const [action,n] of Object.entries(poses)){
@@ -70,6 +79,8 @@ for(let name of ['lock','posy','butterfly','mochi','cocoa','star',...varieties,'
         root.traverse(x=>assert(x.matrixWorld.elements.every(Number.isFinite)))
       }
     }
+    poseBear(o,'ears',1)
+    assert(node.Lids.visible&&!node.EyeR.visible)
     poseBear(o,'sad',1)
     assert(node.Pout.visible&&!node.Smile.visible)
     poseBear(o,'hug',1)

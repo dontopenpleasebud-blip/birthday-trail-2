@@ -519,8 +519,21 @@ def dive():
     m.save()
 
 
+def shutter():
+    m=Mix(1.64,verb=.095,tail=.38)
+    # Mechanical latch, curtain, then the paper feed slowing to a stop.
+    for at,f in [(.004,1600),(.043,640),(.109,1080)]:
+        noise(m,at,.129,370,7400,.36,.001,.016)
+        pitch(m,at,f,f*.58,.17,.092,.018)
+    t=clock(1.29)
+    v=np.minimum(1,t*21)*np.minimum(1,(1.29-t)*7)
+    a=TAU*np.cumsum(124*v**.35*(1+.036*np.sin(TAU*13*t)))/SR
+    m.emit(v*(.015*np.sin(a)+.022*np.sin(3*a)+.009*np.sin(7*a)+.018*hiss(t,800,3600)),.224,1)
+    noise(m,1.515,.105,230,4100,.17,.003,.028)
+    m.save()
+
 if __name__ == '__main__':
-    cues = [lock,portrait,balloons,cake,wish,finale,unlock,pop,thump,chime,fire,puff,cut,sparkle,dive]
+    cues = [lock,portrait,balloons,cake,wish,finale,unlock,pop,thump,chime,fire,puff,cut,sparkle,dive,shutter]
     DEST.mkdir(exist_ok=True,parents=True)
     for seed,render in enumerate(cues):
         name = render.__name__

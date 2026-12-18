@@ -1,3 +1,4 @@
+import {installCamera,zoomGallery} from './camera.js'
 import {dialogue} from './dialogue.js'
 import {choreography,ease} from './acting.js'
 import {crossings} from './bridges.js'
@@ -23,7 +24,7 @@ if(new URLSearchParams(window.location.search).has('draft')){
   const back=el('a','draft','Edit draft')
   back.href='personalise.html';$('header').append(back)
 }
-const scenes=['portrait','balloons','cake','wish','finale']
+const scenes=['portrait','snapshot','balloons','cake','wish','finale']
 let unlocked=false,opening=false,leaving=false,forcedMute=false,needsScene=true,hoverPause=false
 const year=$('#year'),nav=$('nav')
 const paint=()=>{needsScene=true}
@@ -181,9 +182,10 @@ function photo(i){
 const charm=el('img');charm.src=asset('stills/heart.webp');charm.alt=''
 $('.portrait').append(photo(0),charm)
 $('.portrait').onclick=()=>{particles($('.portrait'),17,'petal');openPhoto(0)}
+const advancePrint=installCamera(s,birthday,photo,openPhoto,sound)
 const dots=scenes.map((id,i)=>{
   let btn=el('button')
-  btn.setAttribute('aria-label',['Birthday portrait','Four wishes','Birthday cake','Secret wish','Your universe'][i])
+  btn.setAttribute('aria-label',['Birthday portrait','Instant camera','Four wishes','Birthday cake','Secret wish','Your universe'][i])
   btn.onclick=()=>go(id);nav.append(btn)
   return btn
 })
@@ -220,7 +222,7 @@ let round=0
 function launch(){
   round++
   s.flightStart=s.elapsed
-  s.popAt=[]
+  s.popAt=[];s.popTime=-99
   popped.clear()
   hint.textContent=defaultHint
   ending.hidden=true
@@ -248,7 +250,7 @@ balls.forEach((button,i)=>{
     popped.add(i)
     const n=round
     const color=['#ff6594','#b789fe','#ffc236','#64ddd4'][i]
-    s.popAt[i]=s.elapsed
+    s.popAt[i]=s.popTime=s.elapsed
     s.cheer=s.elapsed+.9
     button.disabled=true
     button.classList.add('pinched')
@@ -594,6 +596,7 @@ cosmos.onpointerleave=()=>{
 function openPhoto(i){
   index=(i+photos.length)%photos.length
   $('#gallery img').replaceWith(photo(index))
+  resetZoom()
   $('#gallery p').textContent=birthday.photos[index][1]
   $('#gallery .count').textContent=(index+1)+' / '+photos.length
   $('#gallery .card-feedback').textContent=''
@@ -608,9 +611,7 @@ $('.save-photo').onclick=()=>card($('#gallery img').src,birthday.photos[index][1
 $('#card').onclick=()=>card($('.portrait img').src,birthday.photos[0][1],birthday.signature,$('#letter .card-feedback'))
 $('.prev').onclick=()=>openPhoto(index-1)
 $('.forward').onclick=()=>openPhoto(index+1)
-let swipe
-gallery.ontouchstart=e=>swipe=e.touches[0].clientX
-gallery.ontouchend=e=>{const diff=swipe-e.changedTouches[0].clientX;if(Math.abs(diff)>47)openPhoto(index+Math.sign(diff))}
+const resetZoom=zoomGallery(gallery,dir=>openPhoto(index+dir))
 gallery.onkeydown=e=>{if(e.key==='ArrowLeft')openPhoto(index-1);if(e.key==='ArrowRight')openPhoto(index+1)}
 for(const line of birthday.letter)$('.writing').append(el('p','',line))
 $('.signature').textContent=birthday.signature
@@ -670,7 +671,7 @@ document.addEventListener('pointermove',e=>{
 },{passive:true})
 const pair=$('#companions')
 const bridge=crossings(s,$('#bloom'),scenes.map(id=>$('#'+id)))
-const perform=choreography(s,castButtons,{pair,secret:$('#secret'),embrace:$('#embrace'),lock:$('.lock'),cake})
+const perform=choreography(s,castButtons,{pair,booth:$('.booth'),secret:$('#secret'),embrace:$('#embrace'),lock:$('.lock'),cake})
 const flying=castButtons.map(b=>{
   const saucer=el('span','saucer')
   const bite=el('span','tiny-slice')
@@ -712,6 +713,7 @@ function tick(now){
   if(leaving)s.crossing=null
   else if(unlocked&&(moving||s.crossing))bridge.measure()
   s.elapsed+=dt
+  advancePrint(dt)
   if(diff&&!reduced)body.style.setProperty('--wind',String(Math.sin(scrollY/Math.max(1,innerHeight)*1.71)))
   const charms=s.chapter==='lock'?1:0
   s.charmScale=reduced?charms:s.charmScale+(charms-s.charmScale)*Math.min(1,dt*5.5)
@@ -733,7 +735,7 @@ function tick(now){
     layers.style.setProperty('--angle',depth>1?'20deg':'0deg')
     layers.style.setProperty('--knife-opacity',depth>2?'0':'1')
   }
-  if(s.chapter==='finale'||(!firstArrival&&s.crossing?.index===3)){
+  if(s.chapter==='finale'||(!firstArrival&&s.crossing?.index===scenes.length-2)){
     if(!drag&&!reduced){
       const target=hoverPause?.27:1
       pace+=(target-pace)*(1-Math.exp(-dt*7))

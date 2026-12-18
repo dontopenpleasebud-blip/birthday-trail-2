@@ -41,3 +41,4 @@ audio{width:100%}
 button:disabled{opacity:.5}
 fieldset:disabled{pointer-events:none}
 :focus-visible{outline:2px solid #ce3371;outline-offset:3px}
+.item .print-label{margin:9px 0 0;color:#9b2450;font-weight:600}

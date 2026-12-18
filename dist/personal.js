@@ -22,6 +22,10 @@ export function personalise(defaults, data, preview) {
     preview ? URL.createObjectURL(file) : 'memory-'+(i+1)+'.'+ext,
     caption || 'One of my favourite moments with you.'
   ])
+  if(data.pictures?.length){
+    const index=data.pictures.findIndex(p=>p.firstPrint)
+    result.printPhoto=index<0?Math.min(2,data.pictures.length):index+1
+  }
   if (data.recording) result.voiceNote = preview ? URL.createObjectURL(data.recording.file) : 'audio/message.'+data.recording.ext
   return result
 }

@@ -603,3 +603,47 @@ body.over-pool #scene{z-index:24}
 @media(max-height:560px){
  #story section:not(#finale){min-height:540px}
 }
+
+/* The camera moves up to the printing position. The slot is measured
+   from the centre of the GLB's black roller at the front of the body. */
+[data-chapter=snapshot] .haze{background:radial-gradient(ellipse at 50% 42%,#fffbe8ed,#ffebcc78 49%,transparent 76%),repeating-conic-gradient(from 3deg at 50% 46%,#ffedc82b 0 9deg,transparent 10deg 19deg)}
+#snapshot{--rest:1;--feed:0;--develop:0;--flash:0}
+#story #snapshot{padding-bottom:clamp(95px,12svh,132px)}
+#snapshot h2{font-size:clamp(40px,min(13.4vw,8svh),86px);margin:.07em 0}
+#snapshot .eyebrow{font-size:clamp(10px,min(3.2vw,1.65svh),15px);letter-spacing:.18em}
+#photoHint{font-size:clamp(15px,2.1svh,20px);margin-bottom:1.1svh}
+.booth{position:relative;width:min(82vw,42svh,418px);aspect-ratio:100/119;flex:none}
+#shutter{--still:url(stills/camera.webp);position:absolute;inset:0 0 auto;width:100%;transform:translateY(calc(-15% + var(--rest) * 23%));border-radius:13%;clip-path:inset(11% 0 16% round 14%)}
+#shutter:focus-visible{clip-path:none}
+#shutter[aria-disabled]{cursor:progress}
+#shutter i,.bear[data-act=shoot] .bear-target:after{position:absolute;background:radial-gradient(ellipse closest-side,#fff 12%,#fffdf5ec 28%,#fff5b997 52%,transparent);pointer-events:none}
+#shutter i{width:67%;height:58%;left:-10%;top:3%;opacity:var(--flash)}
+#snapshot:after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 55% 46% at 42% 44%,#fffcebcd,transparent);opacity:var(--flash);pointer-events:none}
+.bear[data-act=shoot] .bear-target:after{content:'';width:56%;height:53%;top:7%;left:-8%;opacity:var(--snap,0)}
+.booth:after{content:'';position:absolute;bottom:calc(34% - var(--rest) * 19%);left:14%;width:72%;height:6%;background:radial-gradient(ellipse closest-side,#8f34473d,transparent);pointer-events:none;z-index:-1}
+.output-slot{position:absolute;left:0;top:48.48%;width:100%;height:61%;overflow:hidden;pointer-events:none}
+#keepsake{display:flex;position:relative;margin:auto;width:51%;aspect-ratio:100/117;flex-direction:column;gap:0;background:linear-gradient(115deg,#fffaf3,#fff 61%,#fff8e9);padding:3% 3% 0;border-radius:2px;box-shadow:0 1px 1px #71264159,0 9px 16px #63222d40,0 16px 24px #ba2f5024;transform:translateY(calc((var(--feed) - 1) * 100%))}
+#keepsake:enabled{pointer-events:auto;cursor:zoom-in}
+#keepsake:after{content:'';position:absolute;inset:0;background:linear-gradient(#4a191752,transparent 6%);pointer-events:none}
+.exposure{position:relative;display:block;flex:1;width:100%;min-height:0;background:linear-gradient(145deg,#bf9781,#f6d9bd 65%,#e2bba7);overflow:hidden}
+.exposure img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 30%;opacity:var(--develop);filter:sepia(calc(1 - var(--develop)))}
+.ink{font:700 min(6.8vw,3.5svh,34px)/1.38 Corinthia,cursive;color:#843555;transform:rotate(-3deg)}
+#snapshot #another{min-height:44px;font-size:17px;margin-top:1svh;padding-inline:22px}
+#snapshot #another[hidden]{display:inline-flex!important;visibility:hidden}
+#snapshot[data-step=ready] #another{animation:in .4s ease-out}
+#keepsake:focus-visible{outline-offset:-4px}
+.viewfinder{position:relative;overflow:hidden;border-radius:17px;touch-action:none;cursor:auto}
+.viewfinder.enlarged{cursor:grab}
+.viewfinder.enlarged:active{cursor:grabbing}
+#gallery .viewfinder img{max-height:min(55svh,calc(86dvh - 199px));min-height:min(115px,25svh);border-radius:0}
+#gallery .count{pointer-events:none}
+.magnify{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:5px}
+.magnify button{background:#ffe6de;color:var(--wine);width:44px;height:44px;border-radius:24px;font:24px Itim,serif}
+.magnify #fit{font:600 15px DM;width:70px}
+.magnify button:disabled{opacity:.43;cursor:default}
+#gallery .galleryFoot{padding-top:5px}
+@media(max-height:650px){
+ .booth{width:min(78vw,38svh)}
+ #story #snapshot{padding-top:48px;padding-bottom:90px}
+ #snapshot h2{font-size:min(12vw,44px)}
+}

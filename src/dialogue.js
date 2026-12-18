@@ -4,6 +4,9 @@ const lines={
   lock:[['I’m Mochi! I brought the key.','Your birth year, birthday girl!'],['Cocoa here. I’ll guard the surprise.','Four digits and we’re in!']],
   sad:[['One more try?','Maybe a different year…'],['We can try again.','You’ve got this, Bhargavi!']],
   portrait:[['Happy birthday, Bhargavi!','A whole garden for you!'],['That smile deserves applause!','I think the butterfly likes you.']],
+  snapshot:[['Do you like this pose?','How about a little twirl?'],['Look this way, Mochi!','Ready? Say strawberries!']],
+  printed:[['Look who’s in the picture! ♡','I’m keeping this one.'],['That smile is my favourite.','Tap the print for a closer look.']],
+  startled:[['Oh! My ears!','That tickled!'],['A little warning next time?','Was that the pink one?']],
   balloons:[['Pick a balloon, make it pop!','There’s a wish tucked inside.'],['Which colour first?','I’ll catch the little stars!']],
   popped:[['L, O, V, E. That’s for you!','Tap a letter to read it again.'],['Four wishes, one little word.','Next stop, birthday cake!']],
   assembling:[['I picked the strawberries!','Wait for the candles…'],['We baked it for you!','I helped with the cream!']],
@@ -18,6 +21,8 @@ const lines={
 export function topic(s){
   if(s.crossing?.weight>.23&&!s.farewell)return 'bloom'
   if(s.chapter==='lock'&&s.elapsed-(s.sadAt??-99)<2.05)return 'sad'
+  if(s.chapter==='snapshot'&&s.camera?.step==='ready')return 'printed'
+  if(s.chapter==='balloons'&&s.elapsed-s.popTime<.83&&s.popAt.filter(t=>t!=null).length<4)return 'startled'
   if(s.chapter==='balloons'&&s.popAt.filter(t=>t!=null).length===4)return 'popped'
   if(s.chapter==='cake')return s.phase==='dragging'?'ready':s.phase
   return s.chapter

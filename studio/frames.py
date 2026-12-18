@@ -11,6 +11,9 @@ m=Matrix.Rotation(math.pi/2,4,'X')
 for name,rows in frames.items():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=str(root/'dist/models'/(name+'.glb')))
+    if name=='cocoa':
+        bpy.ops.import_scene.gltf(filepath=str(root/'dist/models/camera.glb'))
+        bpy.data.objects['Instant'].parent=bpy.data.objects['Bear']
     sc=bpy.context.scene
     bpy.ops.object.camera_add(location=(0,-8,.37))
     cam=bpy.context.object
@@ -32,9 +35,11 @@ for name,rows in frames.items():
         for key,(el,visible) in row['all'].items():
             obj=bpy.data.objects[key]
             obj.hide_render=not visible
+            if key=='Instant':
+                for sub in obj.children_recursive:sub.hide_render=not visible
             obj.matrix_basis=m@Matrix([el[i:i+4] for i in range(0,16,4)]).transposed()@m.inverted()
         filename=folder/(name+str(j)+'.png')
         sc.render.filepath=str(filename)
         bpy.ops.render.render(write_still=True)
         files.append(str(filename))
-    subprocess.run(['magick','montage',*files,'-background','none','-tile','8x','-geometry','188x188+0+0','-quality','79',str(root/'dist/stills'/(name+'-poses.webp'))],check=True)
+    subprocess.run(['magick','montage',*files,'-background','none','-tile','8x','-geometry','188x188+0+0','-quality','72',str(root/'dist/stills'/(name+'-poses.webp'))],check=True)

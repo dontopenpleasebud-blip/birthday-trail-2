@@ -13,6 +13,10 @@ for(const name of ['mochi','cocoa']){
   root.add(model)
   model.traverse(n=>{node[n.name]=n})
   const o={name,model,node,root}
+  if(name==='cocoa'){
+    o.mini=new T.Group()
+    node.Bear.add(o.mini)
+  }
   const data=result[name]=[]
   for(let [act,count] of Object.entries(poses))for(let i=0;i<count;i++){
     poseBear(o,act,i/(count-1),1)
@@ -24,6 +28,7 @@ for(const name of ['mochi','cocoa']){
       const m=node[key]
       all[key]=[key==='Bear'?m.matrixWorld.elements.slice():m.matrix.elements.slice(),m.visible]
     }
+    if(o.mini)all.Instant=[o.mini.matrix.elements.slice(),o.mini.visible]
     data.push({act,i,all})
   }
 }

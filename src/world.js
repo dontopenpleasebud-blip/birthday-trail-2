@@ -10,7 +10,7 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
 const {PI,sin,cos,max,min,abs}=Math
 export const clamp=x=>max(0,min(1,x))
 const out=x=>1-(1-clamp(x))**3
-const dims={butterfly:[2.42,0],posy:[2.42,0],cake:[4.1,1.19],lock:[3.22,.41],heart:[2.4,-.046],star:[2.1,0],balloon:[4.2,-.758],mochi:[2.42,1],cocoa:[2.42,1],envelope:[2.42,0]}
+const dims={camera:[3.8,0],butterfly:[2.42,0],posy:[2.42,0],cake:[4.1,1.19],lock:[3.22,.41],heart:[2.4,-.046],star:[2.1,0],balloon:[4.2,-.758],mochi:[2.42,1],cocoa:[2.42,1],envelope:[2.42,0]}
 const candleX=[-.51,-.17,.17,.51],candleZ=[-.01,-.11,-.11,-.01]
 const angle=.345
 function cake(o,s,t){
@@ -112,6 +112,11 @@ export function drawObject(o,s,t){
     node.Right.rotation.y=-node.Left.rotation.y
   }else if(name==='posy'){
     root.rotation.set(.04,.1*cos(t),.35*sin(t*.65+o.index))
+  }else if(name==='camera'){
+    const {rest=1,press=0}=s.camera||{}
+    root.rotation.set(.015+.08*rest,.18*sin(t*.79)*rest,-.03*rest)
+    node.Release.position.z=.746-.055*press
+    node.FocusWheel.rotation.z=.13*sin(t*.81)*rest+.65*press
   }else if(name==='mochi'||name==='cocoa')bear(o,s,t)
   else if(name==='cake')cake(o,s,t)
   else if(name==='heart'&&o.el.classList.contains('crystal')){
@@ -211,6 +216,13 @@ export function world(s){
     scene.add(root)
     actors.push(a)
     a.activate=true
+    if(name==='cocoa'){
+      load('camera').then(copy=>{
+        a.mini=copy.clone()
+        a.mini.visible=false
+        a.node.Bear.add(a.mini)
+      }).catch(()=>{})
+    }
     if(name==='cake')dessert=a
     if(name==='cocoa'||name==='mochi')guests.push(a)
     if(dessert)setTable(dessert,guests)

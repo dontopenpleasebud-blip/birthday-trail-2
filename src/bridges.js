@@ -14,7 +14,7 @@ export function drawVine(c,stage,t,w,h){
   const {progress,size,index}=stage
   const opened=ease((progress-.135)/.322)
   const scatter=ease((progress-.546)/.331)
-  const hue=[329,11,300,340][index]
+  const hue=[329,2,22,300,340][index]
   const unit=c.canvas.width/w
   c.setTransform(unit,0,0,unit,0,0)
   c.clearRect(0,0,w,h)
