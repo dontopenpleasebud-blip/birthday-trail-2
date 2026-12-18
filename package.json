@@ -3,6 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "start": "node studio/serve.mjs",
+    "test": "node studio/check.mjs",
     "models": "node studio/gifts.mjs",
     "build": "node studio/build.mjs"
   },

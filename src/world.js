@@ -1,3 +1,6 @@
+import {bear} from './acting.js'
+import {setTable,passSlices,presentSlice} from './serving.js'
+import {orbitGallery} from './orbit.js'
 import {asset} from './resource.js'
 import {varieties,rigBalloon,balloonPose} from './flight.js'
 import * as T from 'three'
@@ -12,7 +15,7 @@ const candleX=[-.51,-.17,.17,.51],candleZ=[-.01,-.11,-.11,-.01]
 const angle=.345
 function cake(o,s,t){
   const {age,phase}=s
-  const cut=phase==='cutting'||phase==='dragging'?s.cutTime:phase==='served'?3:0
+  const cut=phase==='cutting'||phase==='dragging'?s.cutTime:phase==='served'?3.65:0
   const slide=out((cut-1.58)/.92)
   o.root.rotation.x=angle+slide*.058
   o.root.rotation.y=-.09*slide+sin(min(age/4,1)*PI)*.20
@@ -59,6 +62,7 @@ function cake(o,s,t){
     candle.position.y=1.68+1.88*(1-entry)+lift*1.67
     candle.scale.setScalar(1-lift)
   }
+  presentSlice(o,cut)
   const strength=phase==='assembling'?clamp((age-4.43)*1.62):phase==='lit'?1:phase==='blowing'?1-clamp(s.blowTime*2.5):0
   const unit=o.width/4.1
   o.light.distance=unit*3.4
@@ -89,43 +93,6 @@ function pastryCostume(a){
     bun(a.icing,-.071,.373,.585,.032,.053,.043)
     bun(a.icing,-.11,.319,.577,.022,.02,.016)
     a.node.Head.add(a.icing)
-  }
-}
-function bear(o,s,t){
-  const side=o.name==='mochi'?1:-1
-  const n=o.node,waveUntil=s.waves[o.name]||-10
-  if(o.hat){
-    o.hat.visible=s.chapter==='cake'
-    o.hat.scale.setScalar(out(s.age/.64))
-    o.hat.position.y=.932+1.2*(1-out(s.age/.64))
-    if(o.icing)o.icing.visible=s.chapter==='cake'&&s.phase==='served'
-  }
-  const cheering=s.elapsed<s.cheer||waveUntil>s.elapsed
-  const walk=abs(s.walk), step=sin(s.steps+side*1.22)
-  const idle=t*1.85+side*.8
-  const jump=cheering?max(0,sin(9*t))*.20:0
-  o.root.rotation.y=side*.30+sin(idle)*.065+walk*.12*step
-  o.root.rotation.z=-.022*cos(idle)+.056*walk*step
-  o.model.position.y=-1+jump+.02*sin(idle)+walk*abs(step)*.1
-  o.root.position.y-=s.walk*o.width*.15
-  if(s.chapter==='finale'&&walk<.05){
-    n.Head.rotation.y=side*.18
-  }else n.Head.rotation.y=side*.15*(s.walk||0)
-  n.Head.rotation.z=.07*sin(idle*.76)-side*.075
-  n.Head.rotation.x=.052*cos(idle*1.05)-.075
-  const blink=1-.95*max(0,1-abs((t+side*.46)%4.2-2.1)*13)
-  n.EyeL.scale.y=n.EyeR.scale.y=blink
-  for(let dir of [-1,1]){
-    const arm=n[dir===1?'ArmR':'ArmL']
-    const leg=n[dir===1?'LegR':'LegL']
-    const wave=cheering||s.chapter==='portrait'&&dir===side
-    const curious=s.chapter==='cake'&&s.phase==='lit'
-    const listening=s.chapter==='balloons'&&side===1&&!cheering
-    const target=wave?1.94+.34*cos(t*9):listening?2.47:curious?.66:.15+.12*sin(idle)
-    arm.rotation.z+=(dir*target-arm.rotation.z)*.24
-    arm.rotation.x=-.24+dir*walk*.69*step
-    leg.rotation.x=walk*dir*step*.73-.09-(s.chapter==='finale'?.77:0)
-    leg.rotation.z=-dir*walk*.11
   }
 }
 export function drawObject(o,s,t){
@@ -195,9 +162,12 @@ export function world(s){
     if(!cache.has(name))cache.set(name,loader.loadAsync(asset('models/'+name+'.glb')).then(x=>{x.scene.animations=x.animations;return x.scene}))
     return cache.get(name)
   }
+  const drawCards=orbitGallery(scene,s)
+  let dessert,guests=[]
   let healthy=true
   canvas.addEventListener('webglcontextlost',event=>{
     event.preventDefault();healthy=false
+    document.querySelectorAll(".printed").forEach(x=>x.classList.remove("printed"))
     actors.forEach(o=>o.el.classList.remove('live'));canvas.hidden=true
   })
   canvas.addEventListener('webglcontextrestored',()=>{
@@ -241,6 +211,9 @@ export function world(s){
     scene.add(root)
     actors.push(a)
     a.activate=true
+    if(name==='cake')dessert=a
+    if(name==='cocoa'||name==='mochi')guests.push(a)
+    if(dessert)setTable(dessert,guests)
   }
   const observer=new IntersectionObserver(entries=>{
     for(let {target,isIntersecting} of entries){
@@ -273,6 +246,8 @@ export function world(s){
         root.scale.multiplyScalar(s.charmScale??1)
       }
     }
+    if(dessert?.focus&&s.chapter==='cake')passSlices(dessert,guests,s)
+    drawCards(w,h,actors.some(a=>a.name==='heart'&&a.el.classList.contains('crystal')&&a.root.visible))
     renderer.render(scene,camera)
   }
 }

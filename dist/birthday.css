@@ -358,9 +358,9 @@ body:not(.locked) .toys{opacity:0}
 .portrait img:first-child{object-position:50% 32%}
 .portrait img:last-child{width:27%;bottom:-9%;right:-8%}
 .bouquet,#butterfly{position:absolute;display:block}
-.bouquet{width:49%;left:-29%;bottom:-7%;rotate:-20deg}
-.bouquet.second{width:31%;left:-18%;bottom:13%;rotate:32deg}
-.bouquet:before{--still:url(stills/posy.webp)}
+.bouquet{aspect-ratio:1;width:56%;left:-26%;bottom:-9%;rotate:-19deg;z-index:1;border-radius:50%;filter:drop-shadow(0 6px 6px #8e193323)}
+.bouquet.second{width:37%;left:-22%;bottom:18%;rotate:33deg;z-index:1}
+.bouquet canvas{display:block;width:100%;height:100%}
 #butterfly{width:31%;min-width:54px;right:-22%;top:2%;--still:url(stills/butterfly.webp);animation:bob 3.5s ease-in-out infinite alternate}
 #butterfly:before{rotate:-36deg}
 #portrait .copy{color:#62283d;line-height:1.54}
@@ -469,7 +469,6 @@ body:not(.locked) .toys{opacity:0}
 .dragging .knife,.cutting .knife{display:block;background-image:url(stills/cake-knife.webp);transform-origin:50% 33%;translate:0 var(--press);rotate:var(--angle);opacity:var(--knife-opacity)}
 @keyframes spread{0%{scale:0 .25;opacity:0}67%{scale:.86 1.35;opacity:1}100%{scale:1}}
 @keyframes land{0%{translate:0 -68%;opacity:0}32%{opacity:1}78%{translate:0 0;scale:1.025 .96}91%{translate:0 -2%;scale:.99 1.02}100%{translate:0 0;scale:1}}
-.cake.served:not(.live):before{animation:in .4s ease-out}
 .cake.assembling.live #flames,.cake.assembling #flames{z-index:2}
 @media(prefers-reduced-motion:reduce){.baked .part{animation-delay:0s!important}}
 /* The pool covers the page. The original envelope is the only model
@@ -484,3 +483,103 @@ body.over-pool #scene{z-index:24}
 #skipDive{position:fixed;top:max(18px,env(safe-area-inset-top));right:max(18px,env(safe-area-inset-right));z-index:26;min-height:44px;min-width:78px;gap:4px;font:600 14px DM;color:#fff8ea;text-shadow:0 1px 3px #1b0b53;background:#160f3c52;border:1px solid #fff6;border-radius:24px;backdrop-filter:blur(12px);padding:0 13px}
 #skipDive svg{transform:rotate(-90deg)}
 #finale h2:focus{outline:none}
+
+/* The two actors share stage marks with their accessible buttons. */
+#companions .bear,#companions .bear:nth-child(2){position:absolute;left:0;top:0;right:auto;bottom:auto;transition:none;max-width:none;will-change:transform;touch-action:pan-y}
+#companions .bear:before{animation:none;scale:var(--face,1) 1;background-size:800% calc(100% * var(--rows,9));background-position:var(--poseX,0%) var(--poseY,0%);filter:drop-shadow(0 3px 4px #5b1b332a)}
+.bear[data-art=mochi]{--still:url(stills/mochi-poses.webp);z-index:1}
+.bear[data-art=cocoa]{--still:url(stills/cocoa-poses.webp)}
+.bear[data-act=dive]:after{opacity:0}
+.bear[data-act=jump]{animation:hop .89s ease-in-out}
+.bear[data-act=jump].live{animation:none}
+@keyframes hop{50%{translate:0 -9%}}
+.bear.live>span,.bear:not([data-act=carry])>span{display:none}
+.saucer,.tiny-slice{position:absolute;pointer-events:none;display:block}
+.saucer{width:41%;left:36%;top:62%;height:8%;border-radius:100%;background:linear-gradient(#fee5dd,#fffbf6 53%,#fff 58%,#ffe8bb 60%,#fed0ce);box-shadow:0 1px 0 #be8247,0 3px 3px #67192c35;scale:var(--tray)}
+.bear:nth-child(2) .saucer{left:23%}
+.tiny-slice{width:36.5%;aspect-ratio:1;left:31.75%;top:31.75%;background:url(stills/cake-bite.webp) center/contain no-repeat;transform:scale(0)}
+#companions .speech{z-index:3}
+.whisper-love{position:absolute;left:50%;top:var(--lovers,60%);opacity:0;transform:translate(-50%,-50%);font:700 clamp(18px,3svh,35px) Georgia;color:#ff6593;text-shadow:0 0 12px #ffe5ab;z-index:2}
+[data-mood=whisper] .whisper-love,[data-mood=hug] .whisper-love{animation:whispering 2.2s ease-in-out infinite}
+[data-mood=hug] .whisper-love{color:#ff94b6;text-shadow:0 0 12px #ff76a3}
+@keyframes whispering{0%{opacity:0;scale:.56;translate:-12px 12px}42%,68%{opacity:1;scale:1;translate:1px -5px}100%{opacity:0;scale:.65;translate:9px -22px}}
+#secret,#embrace{display:flex;justify-content:center;align-items:start;position:relative;width:100%;pointer-events:none;flex-shrink:0}
+#secret{height:clamp(138px,26.5svh,305px);margin:1svh 0}
+#secret .env{width:min(12svh,25vw,130px);margin:-1.3svh 0 0;z-index:1}
+#secret .env:before{animation:none}
+#embrace{height:min(16.1svh,34vw,183px)}
+#finale{padding:72px 12px 54px}
+#finale .eyebrow{font-size:clamp(11px,1.6svh,15px)}
+#finale h2{font-size:clamp(48px,min(15vw,8.5svh),96px)}
+#finale p{font-size:clamp(14px,1.9svh,18px);margin:0 auto 1svh}
+#finale #letterBtn{margin:.7svh auto 0}
+#finale #cosmos{width:min(97vw,75svh,788px);height:min(34svh,425px)}
+#cosmos .memory{width:17.5%;max-width:none;filter:brightness(var(--light,1));will-change:transform}
+#cosmos .memory.printed{background:none;box-shadow:none;filter:none}
+#cosmos .memory.printed img{opacity:0}
+#cosmos .crystal{width:37%;left:31.5%;max-height:none;z-index:301}
+#cosmos .crystal:not(:focus-visible){clip-path:polygon(5% 35%,10% 15%,26% 8%,42% 10%,50% 16%,59% 10%,76% 8%,91% 19%,96% 41%,84% 65%,50% 94%,16% 65%)}
+#cosmos .crystal:after{display:none}
+#cosmos{background:radial-gradient(ellipse at center,#ff47692e,transparent 58%)}
+#cosmos .heart-dust{z-index:550}
+#cosmos:before,#cosmos:after{height:58%;top:21%;opacity:.48}
+#cosmos:after{height:55%;top:22.5%;opacity:.32}
+#cosmos i{pointer-events:none}
+#cake .actions{position:relative;min-height:93px;justify-content:center}
+.accessible-cut:not(:focus-visible){position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap;pointer-events:none}
+.accessible-cut:focus-visible{padding:10px 18px;background:#972449;color:white;border-radius:32px}
+.cake.ready,.cake.dragging{cursor:ns-resize;user-select:none;-webkit-touch-callout:none}
+.cake.dragging .cut-guide{display:block}
+.cake.dragging .cut-guide:before{animation:none;top:var(--progress)}
+.cake:is(.cutting,.served):not(.live):before{scale:calc(1 - var(--serve,0));opacity:calc(1 - var(--serve,0))}
+.cake:is(.cutting,.served):not(.live):after{display:block;content:'';position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 8px 7px #460c412e);background:url(stills/cake-gift.webp) center/contain no-repeat;scale:var(--serve);opacity:var(--serve)}
+@media(max-height:730px){
+ #finale .primary{min-height:42px}
+ #finale #cosmos{width:min(97vw,66svh);height:min(30svh,370px)}
+ #finale h2{font-size:min(8svh,54px)}
+ #finale{padding:65px 9px 45px}
+ #finale .secondary{min-height:35px}
+ #wish textarea{font-size:16px;line-height:1.32;padding:12px 16px}
+ #wish small{margin-bottom:10px}
+ #cake .cake{width:min(95vw,48svh)}
+}
+@media(max-width:649px){
+ #cake .actions .primary{padding:0 17px;font-size:16px}
+ #cake .actions{min-width:41vw}
+ #wish{padding-bottom:60px}
+ #wish small{font-size:11px}
+}
+
+/* Two banks of cloud drift past the softer, slower background sky. */
+@media (prefers-reduced-motion:no-preference){
+ .skies{animation:floatSky 23s ease-in-out infinite alternate;translate:0 calc(var(--wind,0) * -1.4vh)}
+ .skies:before,.skies:after,.night:before,.night:after,.sunset:before,.sunset:after,.party:before,.party:after{
+   content:'';position:absolute;left:0;top:0;width:100%;height:100%;background:inherit;
+   mask-image:radial-gradient(ellipse 56% 47% at 4% 71%,#000 33%,transparent);
+   transform-origin:left bottom;animation:wind 12s ease-in-out infinite alternate
+ }
+ .skies:after{z-index:-1}
+ .skies:after,.night:after,.sunset:after,.party:after{
+   mask-image:radial-gradient(ellipse 49% 49% at 93% 25%,#000 40%,transparent);
+   transform-origin:right top;animation:wind 18s -10s ease-in-out alternate-reverse infinite
+ }
+ .glints{inset:-4%;translate:0 calc(var(--wind,0) * -3.5vh);animation:stars 13s ease-in-out infinite alternate}
+ .glints b{position:absolute;left:71%;top:8%;width:clamp(65px,18vw,160px);height:2px;opacity:0;border-radius:50%;background:linear-gradient(90deg,#fff, #fffac291, transparent);filter:drop-shadow(0 0 5px #fff79e);rotate:-32deg;animation:shooting 12.8s 1.6s cubic-bezier(.18,.47,.56,1) infinite}
+ .glints b:before{content:'';position:absolute;left:-2px;top:-1px;width:5px;height:5px;background:#fff;border-radius:50%;box-shadow:0 0 10px 2px #fff4c4}
+ .glints b:nth-child(2){left:34%;top:26%;animation-duration:15s;animation-delay:6s;rotate:-41deg}
+ .glints b:nth-child(3){top:65%;left:83%;animation-duration:18s;animation-delay:11s;rotate:-47deg}
+}
+@keyframes floatSky{from{transform:scale(1.062) translate(-2.1%,.4%)}to{transform:scale(1.093) translate(2.5%,-1.8%)}}
+@keyframes wind{from{transform:scale(1.02)}to{transform:scale(1.17,1.14)}}
+@keyframes stars{from{transform:translate3d(-3%,0,0) rotate(-1.5deg)}to{transform:translate3d(3%,1.3%,0) rotate(2deg)}}
+@keyframes shooting{0%{opacity:0;transform:translateX(20vw) scaleX(.2)}3.2%{opacity:1}8%{opacity:.8;transform:translateX(-23vw) scaleX(1.14)}12%,100%{opacity:0;transform:translateX(-36vw) scaleX(.3)}}
+/* Keep the space next to the lock clear for Mochi and Cocoa. */
+.locked .t5{--top:84%;--left:8%}
+.locked .t6{--top:89%;--left:91%}
+@media(min-width:650px){
+ .locked .t5{--top:81%;--left:19%}
+ .locked .t6{--top:86%;--left:78%}
+}
+@media(min-aspect-ratio:3/5){
+ #finale #cosmos{top:-2.35svh}
+}

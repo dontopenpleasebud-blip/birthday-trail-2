@@ -25,10 +25,25 @@ audio{display:block;max-width:100%;margin:10px auto 0;height:42px}
 #photos{grid-template-columns:repeat(auto-fit,minmax(min(38vw,174px),1fr))}
 #photos img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:18px}
 #photos a{text-align:center;font-size:15px}
+#rehearsal{text-align:center;padding:28px 14px 22px;margin:30px auto 18px;border-radius:26px;background:radial-gradient(ellipse at center,#fff9e7,#ffe0e6)}
+#rehearsal h2{margin:0}
+#rehearsal p{margin:6px auto}
+#actors{display:block;width:min(96%,430px);margin:0 auto 10px}
+#poses{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+#poses button{font:inherit;padding:8px 16px;color:#792341;border:1px solid #ca708459;background:#fffcf7;border-radius:50px;min-height:44px;cursor:pointer}
+#poses button[aria-pressed=true]{background:#98204c;color:white}
 </style></head>
 <body><header><h1>The birthday studio</h1><p>Explore the props, portraits and original score for Bhargavi’s little universe. The project includes the editable website and the scripts that made the 3D models and audio.</p>
 <a class="main" href="personalise.html">Personalise the story</a> <a href="birthday-kit.zip" download id="kit">Download the project</a> <a href="./">Open the birthday story</a></header>
-<main><h2>The 3D collection</h2>
+<main>
+<section id="rehearsal" aria-label="Bear animation preview">
+<h2>Mochi &amp; Cocoa</h2>
+<p>Pick a moment to preview the poses from the story.</p>
+<canvas id="actors" width="860" height="404" aria-label="Mochi and Cocoa"></canvas>
+<div id="poses"></div>
+</section>
+<script type="module" src="rehearsal.js"></script>
+<h2>The 3D collection</h2>
 <p>Each balloon GLB includes Rise, Float and Pop animation clips. The pictures below are renders of the models. The knife, candles and removable slice are inside the cake file.</p>
 <div class="grid" id="models"></div>
 <h2>The score</h2><p>Six original instrumental loops follow the story from the first turn of the lock to the last letter.</p><div class="grid" id="music"></div>

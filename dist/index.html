@@ -16,7 +16,7 @@
 </head>
 <body class="locked">
 <div class="skies" aria-hidden="true"><div class="night"></div><div class="garden"></div><div class="party"></div><div class="sunset"></div><div class="haze"></div></div>
-<div class="glints" aria-hidden="true"></div>
+<div class="glints" aria-hidden="true"><b></b><b></b><b></b></div>
 <div class="toys" aria-hidden="true">
   <div class="trinket drop t1" data-art="star"></div>
   <div class="trinket drop t2" data-art="heart"></div>
@@ -44,7 +44,7 @@
 <div id="companions">
   <button class="bear" data-art="mochi" aria-label="Say hello to Mochi"></button>
   <button class="bear" data-art="cocoa" aria-label="Say hello to Cocoa"></button>
-  <div class="speech" role="status"></div>
+  <i class="whisper-love" aria-hidden="true">♥</i><div class="speech" role="status"></div>
 </div>
 <main>
 <section id="lock">
@@ -65,8 +65,8 @@
     <div class="eyebrow">Happy Birthday</div>
     <h2 tabindex="-1">Bhargavi</h2>
     <div class="garden-frame">
-      <span class="bouquet" data-art="posy" aria-hidden="true"></span>
-      <span class="bouquet second" data-art="posy" aria-hidden="true"></span>
+      <button class="bouquet" aria-label="Make the pink flower bloom again"><canvas width="340" height="340"></canvas></button>
+      <button class="bouquet second" aria-label="Make the peach flower bloom again"><canvas width="248" height="248"></canvas></button>
       <button class="portrait" aria-label="See your photo"></button>
       <button id="butterfly" data-art="butterfly" aria-label="Let the butterfly fly"></button>
     </div>
@@ -94,20 +94,19 @@
   <section id="cake">
     <h2>Make a wish</h2>
     <p id="cakeText" aria-live="polite">A little something sweet for you…</p>
-    <div class="cake art" data-art="cake"><div id="flames"></div><div class="cut-guide" aria-hidden="true"></div></div>
+    <div class="cake art" data-art="cake" aria-describedby="cakeText"><div id="flames"></div><div class="cut-guide" aria-hidden="true"></div></div>
     <div class="actions">
       <button class="primary" id="mic" hidden><svg><use href="#mic-icon"/></svg><span>Blow with mic</span></button>
       <button class="secondary" id="tap" hidden>Tap to blow out</button>
-      <button class="primary" id="cut" hidden>Cut the cake</button>
-      <button class="primary" id="slice" data-next="wish" hidden>Make a secret wish</button>
+      <button class="accessible-cut" id="cut" hidden>Cut with keyboard</button>
+      <button class="primary" id="slice" data-next="wish" hidden>Continue <svg><use href="#down"/></svg></button>
     </div>
-    <button class="next" id="skip" data-next="wish">Skip to your wish<svg><use href="#down"/></svg></button>
     <button class="next" id="replayCake" hidden><svg><use href="#again"/></svg>Replay the cake</button>
   </section>
   <section id="wish">
     <h2>Between us &amp; the stars</h2>
     <p>What’s one little wish you have for this year?</p>
-    <div class="env art" data-art="envelope"></div>
+    <div id="secret"><div class="env art" data-art="envelope"></div></div>
     <textarea autocomplete="off" spellcheck="false" maxlength="480" rows="3" placeholder="I wish for…" aria-label="Your private wish"></textarea>
     <small>Just for you. Your words are never saved or sent.</small>
     <button class="primary" id="sendWish">Send to the stars<svg><use href="#sparkle"/></svg></button>
@@ -120,6 +119,7 @@
       <button class="crystal art" data-art="heart" aria-label="Open the love letter"></button>
     </div>
     <p>Swipe to spin the stars. Tap a photo to see it.</p>
+    <div id="embrace" aria-hidden="true"></div>
     <button class="primary" id="letterBtn">One last thing…</button>
     <button class="secondary restart"><svg><use href="#again"/></svg>Start again</button>
   </section>

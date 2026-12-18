@@ -3,6 +3,10 @@ import { readFileSync } from 'node:fs'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import {varieties,rigBalloon,delays} from '../src/flight.js'
 import { drawObject } from '../src/world.js'
+import { Group,Box3,Vector3 } from 'three'
+import { setTable,passSlices } from '../src/serving.js'
+import { poseBear,poses } from '../src/acting.js'
+import { orbitPoint } from '../src/orbit.js'
 import { birthday } from '../dist/content.js'
 
 globalThis.document={addEventListener(){}}
@@ -41,6 +45,7 @@ await new Promise(ok=>setTimeout(ok,10))
 assert.equal(stopped,2);assert.equal(blown,1)
 console.log('Mock permission granted → puff → stream stopped. Late permission after cancellation also released.')
 const load=new GLTFLoader()
+const actors=[]
 for(let name of ['lock','posy','butterfly','mochi','cocoa','star',...varieties,'envelope','cake','heart']){
   const src=readFileSync('dist/models/'+name+'.glb')
   const glb=await load.parseAsync(src.buffer.slice(src.byteOffset,src.byteOffset+src.byteLength),'')
@@ -53,7 +58,46 @@ for(let name of ['lock','posy','butterfly','mochi','cocoa','star',...varieties,'
     if(x.morphTargetInfluences)morphs++
   })
   if(name==='cake'){assert.equal(slices.length,5);assert(morphs>=4)}
-  let o={name,model:m,root:m,node,slices,tilt:0,width:350,light:{},el:{dataset:{},parentNode:{matches:()=>false},classList:{contains:()=>true}},index:1}
+  const root=new Group()
+  root.add(m)
+  let o={name,model:m,root,node,slices,tilt:0,width:350,light:{},el:{dataset:{},parentNode:{matches:()=>false},classList:{contains:()=>true}},index:1}
+  if(['mochi','cocoa'].includes(name)){
+    actors.push(o)
+    for(const [action,n] of Object.entries(poses)){
+      for(let i=0;i<n;i++){
+        poseBear(o,action,i/(n-1),i*.15)
+        root.updateMatrixWorld()
+        root.traverse(x=>assert(x.matrixWorld.elements.every(Number.isFinite)))
+      }
+    }
+    poseBear(o,'sad',1)
+    assert(node.Pout.visible&&!node.Smile.visible)
+    poseBear(o,'hug',1)
+    assert(node.Lids.visible&&!node.EyeR.visible&&node.Smile.visible)
+  }
+  if(name==='cake'){
+    setTable(o,[])
+    setTable(o,actors)
+    const s={age:11,phase:'cutting',cutTime:2.47}
+    drawObject(o,s,2)
+    passSlices(o,actors,s)
+    assert(actors[0].bite.visible&&!actors[1].bite.visible)
+    s.phase='served';s.cutTime=3.65
+    drawObject(o,s,3)
+    passSlices(o,actors,s)
+    assert(!o.model.visible&&o.focus.visible)
+    root.updateMatrixWorld()
+    const center=new Box3().setFromObject(o.focus,true).getCenter(new Vector3())
+    assert(Math.abs(center.x)<.05&&Math.abs(center.y)<.05)
+    for(const bear of actors){
+      poseBear(bear,'carry',.5)
+      assert(bear.dish.visible&&bear.bite.visible)
+      assert(bear.bite.position.length()<.01)
+      poseBear(bear,'whisper',.5)
+      assert(!bear.dish.visible)
+    }
+    console.log('Both guests receive their cake. The large slice is centered.')
+  }
   if(varieties.includes(name)){
     o.index=varieties.indexOf(name)
     o.name='balloon'
@@ -83,11 +127,30 @@ for(let name of ['lock','posy','butterfly','mochi','cocoa','star',...varieties,'
   for(let i=0;i<140;i++){
     const t=i/10
     let s={elapsed:t,flightStart:0,popAt:[],waves:{},cheer:2,walk:0,steps:0,px:0,py:0,opening:t,wishTime:t,age:t,phase:t<5?'assembling':t<6?'lit':t<8?'blowing':t<9?'ready':t<12?'cutting':'served',blowTime:t-6,cutTime:t-9}
-    drawObject(o,s,t);m.updateMatrixWorld()
+    root.scale.setScalar(1);drawObject(o,s,t);root.updateMatrixWorld()
     m.traverse(x=>assert(x.matrixWorld.elements.every(Number.isFinite)))
   }
   console.log('OK',name,Object.keys(node).length,'nodes',morphs,'morph meshes')
 }
+for(const [w,h] of [[312,170],[378,287],[734,333],[788,425]]){
+  const sample=a=>orbitPoint(a,w,h)
+  for(const a of [0,Math.PI,2*Math.PI]){
+    const before=sample(a-.0001),after=sample(a+.0001)
+    for(const key of Object.keys(before))assert(Math.abs(before[key]-after[key])<.08)
+  }
+  for(let j=0;j<720;j++){
+    const a=(j+.5)*Math.PI/360,p=sample(a)
+    const r=sample(Math.PI-a)
+    assert(Math.abs(r.x+p.x)<.001&&Math.abs(p.y-r.y)<.001&&Math.abs(p.depth-r.depth)<.001)
+    if(Math.abs(p.x)<w*.25){
+      // All prints that overlap the central heart are clear of its volume.
+      assert(Math.abs(p.depth)>.23*w)
+      assert.equal(p.depth<0,p.y<0)
+    }
+    assert(Math.abs(p.x)+w*.102*p.scale<w*.5)
+  }
+}
+console.log('Smooth left and right turns and front/back depth verified at four gallery sizes.')
 const html=readFileSync('dist/index.html','utf8')
 const ids=[...html.matchAll(/ id="([^"]+)"/g)].map(x=>x[1])
 assert.equal(new Set(ids).size,ids.length)

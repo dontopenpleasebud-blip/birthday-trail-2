@@ -244,7 +244,8 @@ def character(white):
             for h in (0,.014):
                 eye.cord([(ex+side*(.062+.039*v),1.477+h+.022*v*v,.500-.02*v) for v in np.linspace(0,1,7)],lambda v:.009*(1-.86*v),ink,2)
         # Rounded expressive eyebrows.
-        head.cord([(side*(.227+.109*v),1.582+.021*sin(pi*v)+(v-.5)*(.016 if white else -.012),.018+.507*sqrt(1-((.227+.109*v)/.63)**2-((.164+.021*sin(pi*v))/.541)**2)+.003) for v in np.linspace(0,1,12)],lambda v:(.012 if white else .017)*(.02+sin(pi*v))**.47, 'a46448' if white else '663420')
+        brow=Part('Brow'+which,(side*.28,1.592,.43),head)
+        brow.cord([(side*(.227+.109*v),1.582+.021*sin(pi*v)+(v-.5)*(.016 if white else -.012),.018+.507*sqrt(1-((.227+.109*v)/.63)**2-((.164+.021*sin(pi*v))/.541)**2)+.003) for v in np.linspace(0,1,12)],lambda v:(.012 if white else .017)*(.02+sin(pi*v))**.47, 'a46448' if white else '663420')
         # Blush highlights.
         for q in [0,1]:
             x=.419+.043*q
@@ -267,11 +268,17 @@ def character(white):
     head.ball((0,1.311,.473),(.225,.162,.109),muzzle,29,18,fuzz=.006)
     head.ball((0,1.365,.581),(.077,.051,.043),ink,20,12,1,shape=lambda x,y,z:(x*(1+.38*y),y,z))
     head.ball((-.024,1.384,.618),(.018,.008,.004),'ffd1ad',12,7,1,.27)
-    head.cord([(0,1.329,.584),(0,1.291,.586)],.009,ink)
-    head.ball((0,1.269,.577),(.047,.042,.009),ink,18,10,1)
-    head.ball((0,1.254,.585),(.033,.019,.005),'fc8990',16,10,1)
+    lips=Part('Smile',(0,1.28,.58),head)
+    lips.cord([(0,1.329,.584),(0,1.291,.586)],.009,ink)
+    lips.ball((0,1.269,.577),(.047,.042,.009),ink,18,10,1)
+    lips.ball((0,1.254,.585),(.033,.019,.005),'fc8990',16,10,1)
     for side in [-1,1]:
-        head.cord([(side*.102*v,1.298-.030*sin(pi*v),.586-.013*v*v) for v in np.linspace(0,1,15)],lambda v:.0095*(1-.80*v**8),ink)
+        lips.cord([(side*.102*v,1.298-.030*sin(pi*v),.586-.013*v*v) for v in np.linspace(0,1,15)],lambda v:.0095*(1-.80*v**8),ink)
+    pout=Part('Pout',(0,1.28,.58),head)
+    pout.cord([(.115*v,1.292-.051*v*v,.588-.014*v*v) for v in np.linspace(-1,1,18)],lambda v:.015-.007*abs(v*2-1),ink,1,9)
+    wink=Part('Lids',(0,1.43,.47),head)
+    for sign in [-1,1]:
+        wink.cord([(sign*(.274+.089*u),1.435-.025*(1-u*u),.49-.04*u) for u in np.linspace(-1,1,14)],.014,ink,1,9)
     # Tiny tufts on the crown.
     for x,t in [(-.082,.55),(-.008,-.09),(.053,-.53)]:
         h=.099 if abs(x)<.02 else .082
@@ -279,7 +286,9 @@ def character(white):
         head.ball((x,1.921,.076),(.057,h,.063),coat,13,9,rotate=t,shape=tuft,fuzz=.015)
     if white: bow(head,(.446,1.775,.316),1.08,-.39,'ff8baa','ac285b')
     else: bow(root,(0,.943,.389),.95,.02,'ffc34f','a7490f')
-    for obj in pieces: obj.build()
+    for obj in pieces:
+        obj.build()
+        if obj.name in ['Pout','Lids']:obj.obj.scale=(.0001,)*3
     name='mochi' if white else 'cocoa'
     bpy.ops.export_scene.gltf(filepath=str(OUT/(name+'.glb')),export_format='GLB',export_vertex_color='ACTIVE',export_animations=False,export_yup=True,export_image_format='AUTO')
     if CHECK: render(name)

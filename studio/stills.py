@@ -33,6 +33,18 @@ def show(name):
                 ob=bpy.data.objects['Knife']
                 ob.location.z=1.86
                 ob.rotation_euler=(0,-.24,-.48)
+        if mode in ['gift','bite']:
+            group=bpy.data.objects.new('Dessert',None)
+            sc.collection.objects.link(group)
+            for o in parts:
+                if o.name=='Plate' and mode=='gift':
+                    o.scale=(.68,.68,1)
+                elif o.name.startswith('Slice'):
+                    o.parent=group
+                    o.location-=Vector((.29,-.69,0))
+                else:
+                    o.hide_render=True
+            group.rotation_euler.z=.78
         if name.endswith('-slice'):
             for o in parts:
                 if o.name.startswith('Slice'):
@@ -44,6 +56,8 @@ def show(name):
     w={'lock':3.22,'balloon':4.2,'cake':4.1,'envelope':2.42,'star':2.1,'heart':2.4}.get(item,2.42)
     z={'lock':.41,'balloon':-.758,'cake':1.19,'envelope':0,'star':0,'heart':-.046,'posy':0,'butterfly':0}.get(item,1.0)
     v={'lock':(-1.94,-10,1.6),'cake':(-.8,-10,4.61),'cocoa':(-2.9,-10,2.26),'mochi':(2.9,-10,2.26),'balloon':(0,-10,-.2)}.get(item,(.8,-10,.83))
+    if item=='cake' and mode in ['gift','bite']:
+        v=(0,-10,4.3);z=1.03;w=3.0
     bpy.ops.object.camera_add(location=v)
     cam=bpy.context.object;sc.camera=cam;point(cam,(0,0,z))
     cam.data.type='ORTHO';cam.data.ortho_scale=w
