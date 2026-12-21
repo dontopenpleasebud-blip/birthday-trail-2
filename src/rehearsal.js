@@ -1,3 +1,4 @@
+import {prepare,expose,curtain,photoScore,smallPrint,optics} from './photography.js'
 import {giftMark} from './acting.js'
 import {bouquet} from './portrait.js'
 // The studio uses the story rigs and falls back to the same baked frames
@@ -27,7 +28,7 @@ const actions={
   sad:['Pout','Maybe try the lock one more time?'],
   jump:['Jump','The lock is open!'],
   clap:['Applause','A birthday welcome for Bhargavi.'],
-  shoot:['Photo shoot','Mochi strikes a pose while Cocoa frames the shot.'],
+  shoot:['Photo shoot','Mochi strikes a pose while Cocoa frames the shot. Watch them share the print.'],
   ears:['Balloon pop','A little warning next time!'],
   carry:['Share cake','A slice for each of them.'],
   whisper:['Whisper','Between them and the stars.'],
@@ -40,7 +41,7 @@ let current='together',time=reduced?.8:0,playing=!reduced,visible=false,frame,pr
 const buttons=[],offset={}
 let idx=0
 for(const [key,count] of Object.entries(poses)){offset[key]=idx;idx+=count}
-const images=['mochi-poses','cocoa-poses','cake-bite'].map(name=>{
+const images=['mochi-poses','cocoa-poses','cake-bite','heart'].map(name=>{
   const img=new Image()
   img.src='stills/'+name+'.webp'
   return img
@@ -73,7 +74,12 @@ async function loadRigs(){
 let posy
 function stage(t){
   const {sin,cos,PI,min}=Math
-  const width=354
+  const width=current==='shoot'?251:354
+  const duration=prepare+curtain+.3
+  const shot=Math.floor(t/duration)
+  const clock=t%duration
+  const camera={prep:clock,t:Math.max(0,clock-prepare),shot,
+    step:clock<prepare?'idle':'focus',pose:['star','kiss','cheeks','shy'][shot%4]}
   const age=3.06+t%7.59
   const walk=ease((age-3.08)/2.96)
   const trip=min(1,t%4.25/2.94)
@@ -105,9 +111,8 @@ function stage(t){
       case 'whisper':gap=.268;break
       case 'clap':u=stagger*(i?1.8:2.11)%1;break
       case 'shoot':
-        gap=.49
-        if(i)u=.5-.5*cos(t*PI/1.2)
-        else action=['cheeks','star','shy','kiss'][Math.floor(t/2.4)%4]
+        ({action,u,distance:gap}=photoScore(camera,o.side))
+        y=215
         break
       case 'ears':{
         const pop=t%2.38-.46-i*.05
@@ -118,6 +123,10 @@ function stage(t){
     state.look=expression(s,o,state,Math.max(.001,s.dt))
   }
   if(current==='offer')s.gift=giftMark(s.cast,age,ease((age-6.07)/1.72),sin(PI*walk)*sin(walk*PI*7),0,false)
+  if(current==='shoot'){
+    s.print=smallPrint(camera,s.cast.mochi,s.cast.cocoa)
+    s.light=camera.t>expose-.1?optics(camera.t).flash:0
+  }
   linkPaws(s.cast,trip)
 }
 function paint(){
@@ -129,7 +138,7 @@ function paint(){
     const p=s.cast[o.name]
     const shade=ctx.createRadialGradient(0,0,0,0,0,107)
     shade.addColorStop(0,'#9a4f4855');shade.addColorStop(1,'#b1726400')
-    ctx.save();ctx.translate(p.x,p.y+147);ctx.scale(1,.165);ctx.fillStyle=shade
+    ctx.save();ctx.translate(p.x,p.y+p.width*.415);ctx.scale(1,.165);ctx.fillStyle=shade
     ctx.fillRect(-107,-108,214,216);ctx.restore()
     if(live){
       o.width=p.width
@@ -163,6 +172,19 @@ function paint(){
     ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(size/360,size/360)
     ctx.drawImage(posy,-180,-292);ctx.restore()
   }
+  if(current==='shoot'){
+    const {x,y,width:w,angle}=s.print
+    if(w>1){
+      ctx.save();ctx.translate(x,y);ctx.rotate(angle)
+      ctx.fillStyle='white';ctx.fillRect(-w*.5,-w*.5,w,w*1.1)
+      ctx.drawImage(images[3],-w*.5,-w*.5,w,w)
+      ctx.restore()
+    }
+    if(s.light){
+      ctx.fillStyle='rgba(255,248,225,'+.41*s.light+')'
+      ctx.fillRect(0,0,860,404)
+    }
+  }
   if(current==='carry')for(const o of rigs){
     const x=s.cast[o.name].x+o.side*24
     ctx.fillStyle='#d89b61';ctx.beginPath();ctx.ellipse(x,256,72,15,0,0,2*Math.PI);ctx.fill()
@@ -190,7 +212,7 @@ function refresh(){
 }
 function select(action){
   current=action
-  time=playing?0:({offer:3.85,rescue:1.25,ears:.79,yawn:2.1,jump:.51,together:.19}[action]??1.43)
+  time=playing?0:({shoot:6.49,offer:3.85,rescue:1.25,ears:.79,yawn:2.1,jump:.51,together:.19}[action]??1.43)
   for(const o of rigs){o.lastAct=o.transition=null;o.tick=null}
   for(const b of buttons)b.setAttribute('aria-pressed',String(b.dataset.pose===current))
   canvas.setAttribute('aria-label','Mochi and Cocoa · '+actions[action][0])

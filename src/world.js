@@ -143,10 +143,21 @@ export function drawObject(o,s,t){
   }else if(name==='posy'){
     root.rotation.set(.04,.1*cos(t),.35*sin(t*.65+o.index))
   }else if(name==='camera'){
-    const {rest=1,press=0}=s.camera||{}
+    const {rest=1,press=0,move=0,wheel=0,focus=0,aperture=.59,flash=0}=s.camera||{}
     root.rotation.set(.015+.08*rest,.18*sin(t*.79)*rest,-.03*rest)
     node.Release.position.z=.746-.055*press
-    node.FocusWheel.rotation.z=.13*sin(t*.81)*rest+.65*press
+    node.Bellows.position.z=.315*move
+    node.Bellows.scale.set(1+.087*move,1+.087*move,1)
+    node.FocusWheel.rotation.z=.13*sin(t*.81)*rest+wheel
+    for(let j=0;j<8;j++)node['Leaf'+j].rotation.z=j*PI/4-aperture
+    if(!o.meter){
+      o.meter=node.LED.material=node.LED.material.clone()
+      o.bulb=node.Strobe.material=node.Strobe.material.clone()
+      o.meter.emissive.set(0x17ffd4)
+      o.bulb.emissive.set(0xffeac4)
+    }
+    o.meter.emissiveIntensity=focus*2
+    o.bulb.emissiveIntensity=flash*3
   }else if(name==='mochi'||name==='cocoa')bear(o,s,t)
   else if(name==='cake')cake(o,s,t)
   else if(name==='heart'&&o.el.classList.contains('crystal')){

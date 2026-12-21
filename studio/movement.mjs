@@ -70,13 +70,13 @@ export function checkMovement(w,h){
         assert(Math.abs(end.x-w/2)>cameraWidth*.255+end.width*.33)
         let last=end.action
         for(let shot=1;shot<=6;shot++){
-          state.camera={step:'printing',t:.46,shot}
+          state.camera={step:'printing',t:.92,shot,pose:['kiss','shy','star','cheeks'][shot%4]}
           const frame=tick(start+direction)
           assert.notEqual(frame.action,last)
           assert.equal(state.cast.cocoa.u,1)
           last=frame.action
         }
-        state.camera.step='ready'
+        state.camera={step:'idle',shot:0}
       }
       if(state.chapter==='balloons'){
         state.popTime=state.elapsed
@@ -132,3 +132,40 @@ const card={getBoundingClientRect:()=>({left:0,top:0,width:32,height:36})}
 assert.equal(nearestMemory([card],-4,20),card)
 assert.equal(nearestMemory([card],-9,20),null)
 console.log('Camera and print clearance, flame hit zones, small card targets and adaptive quality verified.')
+
+// The print and actors now have their own rows. Check both paths through
+// every beat, including a direction reversal while the motor is running.
+for(const [w,h] of [[320,568],[360,640],[390,844],[430,932],[768,1024],[1440,900],[844,390],[568,320]]){
+  globalThis.innerWidth=w;globalThis.innerHeight=h
+  const d=h<=520?155:h<=690?Math.min(.65*w,.32*h):Math.min(.68*w,.38*h,394)
+  const height=Math.max(75,Math.min(h*(h<=690?.133:.15),180))
+  let shift=0
+  const booth={getBoundingClientRect:()=>({top:h*.23-shift,width:d,left:(w-d)*.5,height:1.19*d})}
+  const photoStage={getBoundingClientRect:()=>({top:booth.getBoundingClientRect().top+d*1.19+4,height})}
+  const mock=art=>({style:{setProperty(){}},dataset:{art}})
+  const state={elapsed:0,walk:0,chapter:'snapshot'}
+  const play=choreography(state,[mock('mochi'),mock('cocoa')],{pair:mock(),booth,photoStage})
+  const frames=60
+  for(let j=0;j<frames*12;j++){
+    const time=j/frames
+    const clock=time-2.88
+    state.elapsed=time
+    state.camera={step:clock<0?'idle':clock<.86?'focus':clock<4.09?'printing':'ready',
+      t:Math.max(clock,0),prep:time,shot:1,pose:'kiss'}
+    shift=(time>9?Math.sin((time-9)*Math.PI*2)*.41*h:0)
+    play(1/frames)
+    const top=booth.getBoundingClientRect().top
+    const row=photoStage.getBoundingClientRect()
+    for(const {x,y,width} of Object.values(state.cast)){
+      const left=Math.abs(x-w/2)-width/2
+      for(const [a,b,breadth] of [[top+.014*d,top+.735*d,.50*d],[top+.57*d,top+1.19*d,.26*d],[row.top+height+6,row.top+height+50,82]]){
+        if(y+width/2>a&&y-width/2<b)assert(left>=breadth-.01,'collision '+[w,h,time,x,y,width,a,b,breadth].join(','))
+      }
+      if(time>1.3&&time<9&&row.top+height<h){
+        assert(width>=44)
+        assert(y-width*.5>=top+d*1.19&&y+width*.5<row.top+height+6,'row '+[w,h,time,x,y,width].join(','))
+      }
+    }
+  }
+}
+console.log('Camera, paper, print button and full bear bounds clear through eight sizes, including reversed scroll.')

@@ -1,3 +1,4 @@
+import {curtain} from './photography.js'
 import {lockPresentation,edits,introEnd,travelEnd} from './lock.js'
 import {memory,wake,touchBear,notice} from './personality.js'
 import {nearFlames,nearestMemory} from './layout.js'
@@ -738,14 +739,14 @@ cosmos.onpointerleave=()=>{
 function turnPage(delta){
   if(browse&&gallery.open)openPhoto(index+delta,true)
 }
-function openPhoto(i,album=false){
+function openPhoto(i,album=false,label=''){
   browse=!!(album&&s.albumUnlocked&&photos.length>1)
   $('.prev').hidden=$('.forward').hidden=$('#gallery .count').hidden=!browse
   gallery.setAttribute('aria-label',browse?'Birthday memories':'Your birthday photo')
   index=(i+photos.length)%photos.length
   $('#gallery img').replaceWith(photo(index))
   resetZoom()
-  $('#gallery p').textContent=birthday.photos[index][1]
+  $('#gallery p').textContent=label||birthday.photos[index][1]
   $('#gallery .count').textContent=(index+1)+' / '+photos.length
   $('#gallery .card-feedback').textContent=''
   if(!gallery.open)gallery.showModal()
@@ -835,7 +836,7 @@ document.addEventListener('pointermove',e=>{
 },{passive:true})
 const pair=$('#companions')
 const bridge=crossings(s,$('#bloom'),chapters)
-const perform=choreography(s,castButtons,{pair,garden:$('#gardenStage'),booth:$('.booth'),secret:$('#secret'),embrace:$('#embrace'),lock:$('.lock'),cake})
+const perform=choreography(s,castButtons,{pair,garden:$('#gardenStage'),booth:$('.booth'),photoStage:$('#photoStage'),print:$('#pocketPrint'),secret:$('#secret'),embrace:$('#embrace'),lock:$('.lock'),cake})
 const flying=castButtons.map(b=>{
   const saucer=el('span','saucer')
   const bite=el('span','tiny-slice')
@@ -875,7 +876,7 @@ function tick(now){
   if(document.hidden||gallery.open||letter.open||keepsake.open||starNote.open){prev=now;return}
   // Coalesce idle frames before doing layout, rigging or updating the GPU.
   const busy=intro<introEnd||opening||leaving||Math.abs(s.walk)>.04||drag||s.elapsed<(s.cheer||0)||
-    s.elapsed-s.friends.cue?.at<2.36||s.sceneAge<2.55||s.chapter==='portrait'&&(s.sceneAge<10||roses.flying())||s.chapter==='snapshot'&&['focus','printing'].includes(s.camera.step)||
+    s.elapsed-s.friends.cue?.at<2.36||s.sceneAge<2.55||s.chapter==='portrait'&&(s.sceneAge<10||roses.flying())||s.chapter==='snapshot'&&(s.camera.prep<3||s.camera.step!=='idle'&&s.camera.t<curtain)||
     s.chapter==='cake'&&['assembling','blowing','dragging','cutting'].includes(s.phase)||
     s.chapter==='balloons'&&(s.elapsed-s.flightStart<3.9||s.elapsed-s.popTime<1.2)
   s.frameInterval=reduced?100:busy&&!s.limited?15.8:s.limited&&!busy?41:32

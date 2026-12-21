@@ -4,7 +4,7 @@ import subprocess
 from zipfile import ZipFile,ZIP_DEFLATED
 root=Path(__file__).resolve().parent.parent
 portable=subprocess.check_output(['node','studio/portable.mjs'],cwd=root)
-with ZipFile(root/'dist'/'birthday-kit.zip','w',compression=ZIP_DEFLATED,compresslevel=7) as archive:
+with ZipFile(root/'dist'/'birthday-kit.zip','w',compression=ZIP_DEFLATED,compresslevel=9) as archive:
     archive.writestr('START HERE.html',portable)
     for filename in ['README.md','package.json','package-lock.json','.gitignore']:
         archive.write(root/filename,filename)

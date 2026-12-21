@@ -5,6 +5,8 @@ const lines={
   sad:[['One more try?','Maybe a different year…'],['We can try again.','You’ve got this, Bhargavi!']],
   portrait:[['Happy birthday, Bhargavi!','A whole garden for you!'],['That smile deserves applause!','I think the butterfly likes you.']],
   snapshot:[['Do you like this pose?','How about a little twirl?'],['Look this way, Mochi!','Ready? Say strawberries!']],
+  directing:[['Is my bow straight?','A little to the left?'],['One tiny step, Mochi…','Right there! Hold that pose.']],
+  developing:[['Let me see!','Wait for me, Cocoa!'],['Look at that smile!','Come see, Mochi!']],
   printed:[['Look who’s in the picture! ♡','I’m keeping this one.'],['That smile is my favourite.','Tap the print for a closer look.']],
   startled:[['Oh! My ears!','That tickled!'],['A little warning next time?','Was that the pink one?']],
   balloons:[['Pick a balloon, make it pop!','There’s a wish tucked inside.'],['Which colour first?','I’ll catch the little stars!']],
@@ -21,7 +23,11 @@ const lines={
 export function topic(s){
   if(s.crossing?.weight>.23&&!s.farewell)return 'bloom'
   if(s.chapter==='lock'&&s.elapsed-(s.sadAt??-99)<2.05)return 'sad'
-  if(s.chapter==='snapshot'&&s.camera?.step==='ready')return 'printed'
+  if(s.chapter==='snapshot'&&s.camera){
+    if(s.camera.step==='ready')return 'printed'
+    if(s.camera.step==='printing')return 'developing'
+    if(s.camera.prep<2.48)return 'directing'
+  }
   if(s.chapter==='balloons'&&s.elapsed-s.popTime<.83&&s.popAt.filter(t=>t!=null).length<4)return 'startled'
   if(s.chapter==='balloons'&&s.popAt.filter(t=>t!=null).length===4)return 'popped'
   if(s.chapter==='cake')return s.phase==='dragging'?'ready':s.phase

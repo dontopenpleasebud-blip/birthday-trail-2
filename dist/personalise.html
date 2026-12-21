@@ -24,6 +24,11 @@
 <section>
 <h2>Her pictures</h2>
 <p>Choose up to ten. The first one becomes the main portrait. Choose “Print first” on the photo you want the instant camera to reveal. Adding your first photo replaces all ten sample portraits.</p>
+<label for="printCaption">Handwritten line on the instant print</label>
+<input id="printCaption" type="text" maxlength="26" placeholder="My favourite smile">
+<label for="printDate">Print date or occasion</label>
+<input id="printDate" type="text" maxlength="22" placeholder="Leave blank to omit">
+<small>These apply to every print. You can add a different date and short line to each picture below.</small>
 <div id="pictures"></div>
 <label class="choose">Choose photos<input type="file" accept="image/jpeg,image/webp,image/png,image/avif,image/heic" multiple id="files"></label>
 <small id="count" role="status"></small>

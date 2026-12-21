@@ -2,6 +2,12 @@
 
 The complete static site is in dist. It includes a birthday story, 14 original GLB models, 10 fictional placeholder portraits, 6 skies and garden scenes, fallback renders, 6 original instrumental loops, and 10 original sound effects. Open the optional studio page to preview Mochi and Cocoa’s poses without going through the entire story, or to review the models and audio.
 
+## The vintage photo booth · Phase 5
+
+Watch Cocoa lift his little camera while Mochi fixes her bow. Tap the big camera once. An early tap queues the shot until the bears are ready. They share a miniature copy as the print develops. The scene pauses when you scroll away. Reduced motion skips the flash and prints instantly. The studio’s **Photo shoot** preview plays the bear routine with a heart in place of any personal picture.
+
+The editor has a short print caption and an optional date or occasion under **Her pictures**. Individual photos can override both. The sample occasion reads “Birthday edition”. Clear the date to omit it. Short captions look best. With manual edits, set printCaption and printDate in dist/content.js or add two optional fields to a photo, for example \`["02.webp", "Gallery caption", "May 7", "My favourite smile"]\`. These fields travel with the photo when you reorder the album.
+
 ## The flower garden · Phase 4
 
 After unlocking, watch Bhargavi’s name appear stroke by stroke. Let the scene play for ten seconds to see Cocoa present Mochi with flowers. You can replay the handoff in the studio under **Garden bouquet**.
@@ -74,7 +80,7 @@ Run `npm ci` with Node 22 or newer, then `npm run build` to rebuild dist/story.j
 - `node studio/gifts.mjs` creates the winged lock, heart, star, envelope, posy and butterfly. It also runs studio/balloons.mjs to generate the four balloon models. Each GLB contains Rise, Float and Pop animation clips. Run Rise once with Float looping, then trigger Pop on contact. The bear rig and movement are in src/acting.js. Per-visit memories, individual expressions and idle reactions live in src/personality.js. The cake and plates use src/world.js and src/serving.js. The portrait flowers use projected, curved petal layers in src/garden.js. The photos use src/orbit.js to share depth with the crystal heart.
 - `blender -b -P studio/camera.py` creates the instant camera and its moving controls. Cocoa uses a miniature instance of this model.
 - `blender -b -P studio/bears.py` creates both bears in Blender 4.3.
-- `blender -b -t 4 -P studio/frames.py` uses Node, Three.js, Blender and ImageMagick 7 to render the 280 frames per bear for browsers without WebGL 2.
+- `blender -b -t 4 -P studio/frames.py` uses Node, Three.js, Blender and ImageMagick 7 to render the 312 frames per bear for browsers without WebGL 2.
 - `blender -b -P studio/cake.py` creates the procedural cake. Knife, candles, layer groups, removable slice and cream morphs are part of that file.
 - `blender -b -P studio/stills.py -- camera lock lock-open lock-key star heart mochi cocoa butterfly posy balloon lilac honey mint envelope cake cake-slice cake-plate cake-base cake-middle cake-top cake-filling1 cake-filling2 cake-wicks cake-knife cake-bare cake-gift cake-bite` generates fallback art.
 - After a rebuild, `node studio/portable.mjs > birthday.html` creates an updated offline file in a shell with binary-safe redirection. `python studio/package.py` rebuilds the complete project ZIP, including a fresh offline copy. Only bundle a copy you are happy to keep private. The full ZIP includes the source, editor, studio and every asset under dist.

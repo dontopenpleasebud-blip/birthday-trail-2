@@ -6,8 +6,8 @@ const assets=readdirSync('dist',{recursive:true,withFileTypes:true})
  .filter(f=>f.isFile())
  .map(f=>(f.parentPath+'/'+f.name).replaceAll('\\','/').replace(/^dist\//,''))
  .filter(f=>/^(audio|photos|models|stills|fonts)\/|^(index\.html|story\.js|birthday\.css|three-LICENSE\.txt|tide\.mp4|.*\.webp)$/.test(f))
- // The cut animation uses cake-gift. Keep the alternate slice in the source kit only.
- .filter(f=>f!=='stills/cake-slice.webp')
+ // Alternate slice and studio posy stay in the source kit. The garden grows flowers at runtime.
+ .filter(f=>!['stills/cake-slice.webp','stills/posy.webp','models/posy.glb'].includes(f))
  .sort()
 if(!assets.includes('story.js')||!assets.includes('models/lock.glb'))throw Error('Asset manifest incomplete')
 writeFileSync('src/assets.js','export const assets='+JSON.stringify(assets,null,2)+'\n')

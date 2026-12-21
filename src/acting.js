@@ -1,3 +1,4 @@
+import {photoScore,smallPrint,curtain,prepare} from './photography.js'
 import {lockMark} from './lock.js'
 import {memory,remember,reaction,downtime,expression} from './personality.js'
 import {boothMark,skirtBooth} from './layout.js'
@@ -167,10 +168,30 @@ export function poseBear(o,action,u,clock=0,look=still){
     headY=-.13;headX=.16-.145*raise
     sway=.043*(1-raise);lift+=.05*raise
   }
+  // The camera hangs low until Cocoa crouches and lifts it against his chest.
+  const scoop=action==='scoop',direct=action==='direct',study=action==='study'
+  const bend=scoop?sin(PI*ease(u/.82)):0
+  const rise=scoop?ease((u-.37)/.63):1
+  const cue=direct?sin(PI*u)**2:0
+  const reading=study||action==='lookPrint'
+  if(scoop||direct){
+    yaw=-.55-.19*rise+.36*cue
+    headX=.38*(1-rise)+.22*bend-.13*cue
+    headZ=-.12*bend+.17*cue
+    lean=.11*bend;lift-=.13*bend
+    headY=-.24*cue
+  }
+  if(reading){
+    yaw=side*(.42+.32*u)
+    headX=.17+.29*u+.038*sin(clock*4)
+    headY=side*.16
+    headZ=-side*(.09+.15*u)
+    lean=.044*u;sway=-side*.075*u
+  }
   if(o.mini){
-    o.mini.visible=shooting
-    o.mini.position.set(0,.844+raise*.486,.662)
-    o.mini.rotation.set(-.085*(1-raise),-.16,0)
+    o.mini.visible=shooting||scoop||direct
+    o.mini.position.set(direct?.088*cue:0,.844+raise*.486-(1-rise)*.482+.12*bend,.662)
+    o.mini.rotation.set(-.085*(1-raise),-.16,.16*cue-.134*bend)
     o.mini.scale.setScalar(.229)
   }
   if(cheeks||star||shy){
@@ -311,6 +332,16 @@ export function poseBear(o,action,u,clock=0,look=still){
     if(action==='dive')arm.rotation.set(-.76,0,d*(1.25+u))
     if(action==='clap')reach(arm,d,d*mix(.50,.125,clap),.841+.062*clap,.44)
     if(action==='listen'&&inside)reach(arm,d,d*.619,1.21,.15)
+    if(scoop)reach(arm,d,d*.322,.523+.305*rise-.082*bend,.484)
+    if(direct){
+      if(inside)reach(arm,d,-.31-.49*cue,.83+.36*cue+.12*cue*sin(phase*2),.55-.34*cue)
+      else reach(arm,d,.359+.083*cue,.83,.596)
+    }
+    if(reading){
+      if(inside)reach(arm,d,d*(.44+.17*u),.779+.108*u,.401)
+      else if(study)reach(arm,d,.16,.753,.499)
+      else arm.rotation.z=d*(.26+u*.34)
+    }
     if(shooting)reach(arm,d,d*.366,.83+.382*raise,.582)
     if(cover){
       reach(arm,d,d*(.51+.042*cover),.64+.91*cover,.19+.03*cover)
@@ -409,7 +440,6 @@ export function bear(o,s,t){
 // whole gesture, so the frame rate never changes which action we pick.
 const routines={
   portrait:['clap','kiss','star','sway','wave','cheeks'],
-  snapshot:['cheeks','star','shy','kiss'],
   balloons:['gaze','listen','sway','cheeks'],
   cake:['gaze','clap','listen','cheeks'],
   lit:['listen','shy','gaze'],
@@ -418,7 +448,7 @@ const routines={
 function nextGesture(a,scene,now,other){
   if(a.routine!==scene||!a.bag.length){
     a.routine=scene
-    const extra=scene==='snapshot'?[]:a.side===1?['tidy','watch','rosy']:['proud','listen','tidy']
+    const extra=a.side===1?['tidy','watch','rosy']:['proud','listen','tidy']
     a.bag=[...new Set([...routines[scene],...extra])]
   }
   let choices=a.bag.filter(g=>g!==a.gesture&&g!==other)
@@ -428,7 +458,7 @@ function nextGesture(a,scene,now,other){
   a.bag.splice(a.bag.indexOf(act),1)
   a.gesture=act
   a.since=now
-  a.span=scene==='snapshot'?2.45:scene==='happy'?1.38:2.15+Math.random()*1.45
+  a.span=scene==='happy'?1.38:2.15+Math.random()*1.45
 }
 function phaseFor(a,now){
   const elapsed=now-a.since
@@ -477,11 +507,16 @@ export function choreography(s,buttons,dom){
     const walkIn=ease((age-3.08)/2.96)
     const handOver=s.reduced?.74:ease((age-6.07)/1.72)
     const effort=sin(PI*walkIn)*sin(walkIn*PI*7)
+    const row=rect&&dom.photoStage?.getBoundingClientRect()
     const booth=sc==='snapshot'&&rect?boothMark(rect,w,h):null
+    if(row?.height&&booth){
+      booth.size=min(w*.305,row.height*.91,166)
+      booth.y=row.top+row.height/2
+    }
     const resting=booth&&age>1.2&&blend<.03&&abs(s.walk)<.09
     settled=s.reduced?Number(!!resting):clamp(settled+dt*(resting?2.45:-4.6))
     const camera=s.camera||{step:'idle',shot:0}
-    const focusing=camera.step==='focus'||camera.step==='printing'&&camera.t<1.05
+    const focusing=booth&&(camera.step==='focus'||camera.step==='printing'||camera.step==='ready'&&camera.t<curtain)
     const cakeCenter=cake?box(dom.cake):null
     const finishing=s.farewell??0
     const meeting=final?ease((age-1.12)/1.27):ease((age-.15)/1.26)
@@ -511,8 +546,9 @@ export function choreography(s,buttons,dom){
         stageX=w*.5-side*distance
         stageY=anchor[1]+r*.29
       }
+      const score=booth&&photoScore(camera,side,s.reduced)
       if(booth){
-        stageX=rect.left+rect.width*.5-side*booth.offset
+        stageX=rect.left+rect.width*.5-side*(row?.height?score.distance*size:booth.offset)
         stageY=booth.y
       }
       if(cake){
@@ -606,29 +642,10 @@ export function choreography(s,buttons,dom){
         const since=now-s.popTime-(side===1?0:.052)
         action='ears'
         u=ease(since/.136)*(1-ease((since-(side===1?.54:.45))/.408))
-      }else if(booth&&(focusing||!takingSteps&&!settling)){
-        if(side===-1){
-          action='shoot'
-          const idle=.5-.5*cos(max(0,age-1)*PI/1.225)
-          if(focusing){
-            if(camera.shot!==a.lastShot)a.startRaise=cast[name]?.action==='shoot'?cast[name].u:0
-            a.lowered=now
-            u=mix(a.startRaise,1,ease(camera.t/.34))*(1-ease((camera.t-.68)/.37))
-          }else if(camera.step==='ready'||camera.step==='printing'){
-            u=.23*(1-cos((now-(a.lowered??0))*2))
-          }else u=idle
-          el.style.setProperty('--snap',String(camera.flash||0))
-        }else{
-          const fresh=camera.shot!==a.lastShot
-          if(a.routine!=='snapshot'||fresh&&camera.shot>0||!focusing&&!s.reduced&&now>=a.since+a.span){
-            if(fresh&&a.bag?.every(g=>g===a.lastPhoto))a.bag=[]
-            nextGesture(a,'snapshot',now,a.lastPhoto)
-          }
-          if(fresh&&camera.shot>0)a.lastPhoto=a.gesture
-          action=a.gesture
-          u=focusing?mix(.14,.8,ease(camera.t/.35)):phaseFor(a,now)
-        }
-        a.lastShot=camera.shot
+      }else if(booth&&(focusing||camera.prep>.38&&camera.prep<prepare||!takingSteps&&!settling)){
+        action=score.action
+        u=score.u
+        if(side<0)el.style.setProperty('--snap',String(camera.flash||0))
       }else if(give&&side<0&&age<6.04){
         action='haul';u=(walkIn*3.5)%1
       }else if(give&&side>0&&age<6.22){
@@ -658,10 +675,10 @@ export function choreography(s,buttons,dom){
         const rest=!wish&&!cheer&&!(lock&&side<0)?downtime(stillFor,i,final&&!crossing):null
         if(cue||rest)({action,u}=cue||rest)
       }
-      if(!lock&&action==='walk'){
+      if(!lock&&action==='walk'&&!booth){
         x+=side*sin(PI*travel)*size*(1-blend)*(pair?.048:.165)
       }
-      if(!pair&&!lock&&!s.reduced)y+=size*.19*s.walk*(1-blend)
+      if(!pair&&!lock&&!s.reduced&&!booth)y+=size*.19*s.walk*(1-blend)
       if(!lock&&!s.unlockFlight&&!s.reduced&&a.end&&!finishing){
         // Ease out of the crossing as the next anchor comes into view.
         // Limit screen speed when the pointer reverses or the page jumps.
@@ -681,10 +698,10 @@ export function choreography(s,buttons,dom){
           const follow=max(-h*dt,min(h*dt,booth.y-y))
           y=max(width*.5+5,min(h-width*.5-5,y+follow*ease(settled)))
         }
-        const route=skirtBooth(rect,w,h,side,x,y,width,ease(settled))
+        const route=skirtBooth(rect,w,h,side,x,y,width,ease(settled),row)
         x=route.x;y=route.y;width=route.width
       }
-      if((action==='walk'||action==='together')&&!lock){
+      if((action==='walk'||action==='together')&&!lock&&!(booth&&focusing&&blend<.23)){
         // Drive step length with screen distance, easing onto both feet at rest.
         const distance=a.end?Math.hypot(x-a.end.x,y-a.end.y):0
         if(takingSteps)a.travel+=min(dt*(side===1?2.06:1.98),dt*.34+distance/max(width,1)*1.32)
@@ -715,6 +732,15 @@ export function choreography(s,buttons,dom){
       el.style.width=width+'px'
       el.style.transform='translate3d('+(x-width/2)+'px,'+(y-width/2)+'px,0)'
       if(el.dataset.act!==action)el.dataset.act=action
+    }
+    if(dom.print){
+      const show=booth&&blend<.05&&camera.step==='printing'&&camera.t>1.48&&camera.t<4.1&&!camera.failed
+      dom.print.hidden=!show
+      if(show){
+        const p=smallPrint(camera,cast.mochi,cast.cocoa)
+        dom.print.style.width=p.width+'px'
+        dom.print.style.transform='translate3d('+p.x+'px,'+p.y+'px,0) translate(-50%,-50%) rotate('+p.angle+'rad)'
+      }
     }
     s.gift=null
     if(give){

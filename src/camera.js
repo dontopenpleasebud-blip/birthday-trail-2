@@ -1,78 +1,106 @@
 import {ease} from './poses.js'
+import {filmWriter} from './film.js'
+import {prepare,expose,developed,curtain,optics} from './photography.js'
 
-// The booth only ever reads the birthday album. Its clock is the story clock,
-// so switching tabs won't make the print jump to the end.
+// The whole booth runs on story time, including the countdown and celebration.
 export function installCamera(s,birthday,photo,openPhoto,sound){
   const scene=document.querySelector('#snapshot')
   const shutter=scene.querySelector('#shutter'),print=scene.querySelector('#keepsake')
   const again=scene.querySelector('#another'),hint=scene.querySelector('#photoHint')
-  const camera=s.camera={step:'idle',t:0,press:0,rest:1,shot:0}
+  const paint=filmWriter(print.querySelector('canvas'))
+  const camera=s.camera={step:'idle',prep:0,t:0,press:0,rest:1,shot:0,pose:'cheeks'}
   const count=birthday.photos.length
   const first=Math.max(0,Math.min(count-1,Math.floor(Number(birthday.printPhoto)||2)-1))
-  let index=first
+  const poses=['star','kiss','shy','cheeks']
+  let bag=[],index=first,image,caption,date,dirty=false
   const set=(key,n)=>scene.style.setProperty('--'+key,n.toFixed(4))
   const step=name=>scene.dataset.step=camera.step=name
   again.textContent='Print again'
+  function draw(){
+    if(!image||camera.failed)return
+    const ready=paint(image,caption,date,camera)
+    print.classList.toggle('curved',ready)
+    dirty=!ready&&!image.naturalWidth
+  }
   function snap(){
     if(!['idle','ready'].includes(camera.step))return
-    // The camera reveals the selected keepsake. The album is a finale reward.
+    if(camera.step==='ready'){
+      camera.prep=.5
+      if(document.activeElement===again)shutter.focus({preventScroll:true})
+    }
+    if(!bag.length)bag=poses.filter(p=>p!==camera.pose)
+    camera.pose=bag.splice(Math.floor(Math.random()*bag.length),1)[0]
+    // Only the chosen keepsake is available before the finale.
     index=s.albumUnlocked?(first+camera.shot)%count:first
     camera.shot++
-    s.pulse?.(9)
     camera.t=0
+    camera.feed=0
     camera.initial=camera.rest
+    camera.flash=0
     step('focus')
     again.hidden=true
     print.hidden=print.disabled=true
     shutter.setAttribute('aria-disabled','true')
     hint.textContent='Hold that pose, Mochi…'
-    const image=photo(index)
+    const next=image=photo(index)
+    const row=birthday.photos[index]
+    caption=row[3]||birthday.printCaption||'Bhargavi ♡'
+    date=row[2]||(birthday.printDate??'')
+    print.querySelector('.ink').textContent=caption
+    print.querySelector('.when').textContent=date
+    print.setAttribute('aria-label','Enlarge your print. '+[caption,date].filter(Boolean).join(', '))
     camera.failed=false
-    image.onerror=()=>{
-      if(image!==print.querySelector('img'))return
+    next.onerror=()=>{
+      if(next!==image)return
       camera.failed=true
-      hint.textContent='That picture couldn’t load. Try another print.'
+      hint.textContent='That picture couldn’t load. Try again.'
       print.hidden=true
     }
-    print.querySelector('.exposure').replaceChildren(image)
-    frame(s.reduced?3:0)
+    next.onload=()=>{if(next===image)dirty=true}
+    print.querySelector('.exposure').replaceChildren(next)
+    document.querySelector('#pocketPrint img').src=next.src
+    dirty=true
+    document.fonts?.ready?.then(()=>{dirty=true})
+    frame(0)
   }
   shutter.onclick=again.onclick=snap
-  print.onclick=()=>{if(camera.step==='ready')openPhoto(index)}
+  print.onclick=()=>{if(camera.step==='ready'&&!camera.failed)openPhoto(index,false,[caption,date].filter(Boolean).join(' · '))}
   function frame(dt){
-    if(camera.step==='idle'||camera.step==='ready')return
     if(s.chapter!=='snapshot'||s.crossing?.weight>.23){
       if(camera.flash){camera.flash=0;set('flash',0)}
       return
     }
-    const t=camera.t+=dt
-    camera.rest=camera.initial*(1-ease(t/.45))
-    camera.press=ease((t-.19)/.2)*(1-ease((t-.44)/.17))
-    set('rest',camera.rest)
-    if(t>=.42&&camera.step==='focus'){
+    const remaining=Math.max(0,prepare-camera.prep)
+    camera.prep=s.reduced?prepare:camera.prep+dt
+    if(camera.step==='idle')return
+    camera.t=s.reduced?curtain:camera.t+Math.max(0,dt-remaining)
+    const t=camera.t
+    if(camera.step==='ready'){
+      if(dirty)draw()
+      return
+    }
+    const motion=optics(t)
+    motion.rest*=camera.initial
+    Object.assign(camera,motion)
+    for(const key of ['rest','flash','feed','develop','focus','move','aperture','wheel','shake'])set(key,camera[key])
+    if(t>=expose&&camera.step==='focus'){
       step('printing')
       sound.fx('shutter')
+      if(!s.reduced)s.pulse?.(12)
       print.hidden=camera.failed
-      hint.textContent='Your photo is developing…'
+      if(!camera.failed)hint.textContent='Your photo is developing…'
     }
-    const light=s.reduced?0:ease((t-.42)/.055)*(1-ease((t-.475)/.31))
-    set('flash',light)
-    camera.flash=light
-    const feed=Math.max(0,Math.min(1,(t-.66)/1.42))
-    // Mostly steady motor speed with a soft start and stop.
-    set('feed',feed*.64+ease(feed)*.36)
-    set('develop',ease((t-1.29)/1.47))
-    if(t>=2.82){
+    if(camera.feed>0)draw()
+    if(t>=developed){
       step('ready')
       print.disabled=again.hidden=false
       shutter.removeAttribute('aria-disabled')
       if(document.activeElement===shutter&&!print.hidden)print.focus({preventScroll:true})
-      hint.textContent=print.hidden?'Try another photo.':'Tap the print for a closer look.'
+      if(!camera.failed)hint.textContent='Tap the print for a closer look.'
     }
   }
   return frame
 }
-
 export function zoomGallery(gallery,advance){
   const view=gallery.querySelector('.viewfinder')
   const plus=gallery.querySelector('#larger'),minus=gallery.querySelector('#smaller')

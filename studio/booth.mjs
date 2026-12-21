@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import {installCamera,zoomGallery} from '../src/camera.js'
+import {prepare,expose,photoScore,curtain,optics} from '../src/photography.js'
+import {paperCurve} from '../src/film.js'
 import {personalise} from '../dist/personal.js'
 
 // Deterministic controls and pointer input without browser or sensor access.
@@ -16,40 +18,72 @@ function find(key){
 }
 globalThis.document={querySelector:find}
 const pictures=[1,2,3].map(i=>({ext:'webp',firstPrint:i===3}))
+pictures[2].printCaption='My first print'
+pictures[2].printDate='12 May'
 const album=personalise({}, {pictures},false)
 assert.equal(album.printPhoto,3)
 const s={chapter:'snapshot'},audio=[],opened=[]
 const frame=installCamera(s,album,i=>({style:{},i}),i=>opened.push(i),{fx:name=>audio.push(name)})
 const print=find('#keepsake'),shutter=find('#shutter')
 shutter.onclick()
+assert.equal(find('.ink').textContent,'My first print')
+assert.equal(find('.when').textContent,'12 May')
 frame(.16)
 s.chapter='portrait'
 frame(5)
-assert.equal(s.camera.t,.16)
+assert.equal(s.camera.prep,.16);assert.equal(s.camera.t,0)
 s.chapter='snapshot'
-frame(.32)
+frame(prepare-.16+.54)
+assert.equal(s.camera.step,'focus')
+assert(s.camera.focus>.99&&s.camera.move>.98)
+frame(.37)
 assert.equal(s.camera.step,'printing')
 assert(s.camera.flash>.99)
 shutter.onclick()
 s.chapter='balloons'
 frame(5)
-assert.equal(s.camera.t,.48)
+assert(Math.abs(s.camera.t-.91)<.001)
 assert.equal(s.camera.flash,0)
 s.chapter='snapshot'
 frame(.82)
 assert(find('#snapshot').style['--feed']>0&&find('#snapshot').style['--feed']<1)
 print.onclick()
 assert.equal(opened.length,0)
-frame(1.6)
+frame(2.46)
 assert.equal(find('#snapshot').style['--develop'],1)
 print.onclick()
 assert.deepEqual(opened,[2])
 find('#another').onclick()
-frame(3)
+frame(7)
 print.onclick()
 assert.deepEqual(opened,[2,2])
 assert.equal(find('#another').textContent,'Print again')
 assert.deepEqual(audio,['shutter','shutter'])
+let last=s.camera.pose
+for(let j=0;j<9;j++){
+  shutter.onclick()
+  assert.notEqual(s.camera.pose,last)
+  last=s.camera.pose
+  frame(9)
+}
+assert(optics(expose).aperture>.9&&optics(.67).aperture<.02&&optics(1.09).aperture<.02)
+let feed=0
+for(let i=0;i<490;i++){
+  const o=optics(i/100)
+  assert(o.feed>=feed&&o.feed<=1)
+  feed=o.feed
+  const rows=paperCurve(feed,i/100)
+  assert.equal(rows[0].y,0)
+  for(let k=1;k<rows.length;k++)assert(rows[k].y>=rows[k-1].y)
+  assert(rows.at(-1).y<=1)
+}
+const story=new Set()
+for(let i=0;i<(prepare+curtain)*60;i++){
+  const time=i/60
+  const camera={prep:time,t:Math.max(0,time-prepare),step:'focus',pose:'kiss'}
+  for(const side of [-1,1])story.add(photoScore(camera,side).action)
+}
+for(const act of ['scoop','tidy','direct','kiss','shoot','study','walk','lookPrint','jump','clap'])assert(story.has(act),act)
 s.reduced=true
 installCamera(s,personalise({}, {pictures:pictures.slice(0,1)},false),i=>({style:{},i}),i=>opened.push(i),{fx(){}})
 shutter.onclick()

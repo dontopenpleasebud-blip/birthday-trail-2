@@ -35,6 +35,14 @@ function renderFiles(){
     caption.placeholder='A memory or caption…';caption.maxLength=150;caption.value=entry.caption
     caption.oninput=()=>entry.caption=caption.value
     field.append(create('strong','',i===0?'Main portrait':'Photo '+(i+1)),caption)
+    for(const [key,placeholder,max] of [['printCaption','Print caption',26],['printDate','Print date',22]]){
+      const input=create('input')
+      input.placeholder=placeholder+' (optional)'
+      input.setAttribute('aria-label',placeholder+' for photo '+(i+1))
+      input.maxLength=max;input.value=entry[key]||''
+      input.oninput=()=>entry[key]=input.value.trim()
+      field.append(input)
+    }
     const action=(text,fn)=>{
       const btn=create('button','',text);btn.type='button'
       btn.onclick=()=>{fn();change();renderFiles()}
@@ -96,6 +104,8 @@ $('#remove').onclick=()=>{recording=null;change();renderFiles()}
 function hydrate(data){
   const config=data?.content||birthday
   $('#year').value=config.birthYear||''
+  $('#printDate').value=config.printDate??birthday.printDate
+  $('#printCaption').value=config.printCaption??birthday.printCaption
   $('#greeting').value=config.portraitMessage
   $('#letter').value=config.letter.join('\n\n')
   $('#signature').value=config.signature
@@ -129,7 +139,7 @@ function snapshot(){
     }
     return initial+text.slice(1)
   })
-  return {pictures,recording,content:{birthYear:year||null,portraitMessage,letter,signature,gardenReason:$('#gardenReason').value.trim()||birthday.gardenReason,bearNote:$('#bearNote').value.trim()||birthday.bearNote,wishes}}
+  return {pictures,recording,content:{birthYear:year||null,printDate:$('#printDate').value.trim(),printCaption:$('#printCaption').value.trim(),portraitMessage,letter,signature,gardenReason:$('#gardenReason').value.trim()||birthday.gardenReason,bearNote:$('#bearNote').value.trim()||birthday.bearNote,wishes}}
 }
 $('#edit').onsubmit=async e=>{
   e.preventDefault()

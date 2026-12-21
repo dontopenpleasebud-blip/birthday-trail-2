@@ -11,7 +11,7 @@ export function boothMark(rect,w,h){
 
 // Walk around the camera during scroll reversals. Smoothly shrink through
 // the narrow side lanes, then expand on either side of the photograph.
-export function skirtBooth(rect,w,h,side,x,y,width,settled=0){
+export function skirtBooth(rect,w,h,side,x,y,width,settled=0,stage=null){
   if(!rect?.width||rect.top>h*1.34||rect.top+rect.width*1.2+64<-h*.35)return {x,y,width}
   const d=rect.width,cx=rect.left+d*.5,outer=min(cx,w-cx)
   const zones=[
@@ -19,6 +19,12 @@ export function skirtBooth(rect,w,h,side,x,y,width,settled=0){
     [rect.top+.57*d,rect.top+1.19*d,.26*d],
     [rect.top+1.19*d,rect.top+1.19*d+64,82]
   ]
+  if(stage?.height){
+    // Reserve the entire landing strip, then the button below it.
+    zones[1][1]=rect.top+1.19*d
+    zones[2]=[stage.top+stage.height+4,stage.top+stage.height+58,82]
+    if(y-width*.5>=zones[1][1]+2&&y+width*.5<=zones[2][0]-2)return {x,y,width}
+  }
   let inset=0
   for(const [a,b,radius] of zones){
     const vertical=max(a-y,y-b,0)

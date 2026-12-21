@@ -90,13 +90,15 @@
     <h2>One for the album</h2>
     <p id="photoHint" role="status">Tap the camera for a surprise.</p>
     <div class="booth">
-      <button id="shutter" data-art="camera" aria-label="Print a keepsake photo" aria-describedby="photoHint"><i aria-hidden="true"></i></button>
+      <button id="shutter" data-art="camera" aria-label="Print a keepsake photo" aria-describedby="photoHint"><i aria-hidden="true"></i><span class="glass" aria-hidden="true"></span><span class="meter" aria-hidden="true"></span></button>
+      <div class="dedication" aria-hidden="true">Just for you<span>♡</span></div>
       <div class="output-slot">
         <button id="keepsake" aria-label="Enlarge your printed photo" hidden>
-          <span class="exposure"></span><span class="ink">Bhargavi ♡</span>
+          <span class="exposure"></span><span class="ink"></span><span class="when"></span><canvas width="500" height="585" aria-hidden="true"></canvas>
         </button>
       </div>
     </div>
+    <div id="photoStage" aria-hidden="true"></div>
     <button class="primary" id="another" hidden>Print another</button>
     <button class="next" data-next="balloons">Four wishes await<svg><use href="#down"/></svg></button>
   </section>
@@ -153,6 +155,7 @@
 </div>
 </main>
 <nav aria-label="Birthday chapters" hidden></nav>
+<div id="pocketPrint" aria-hidden="true" hidden><img alt=""></div>
 <canvas id="flowersForYou" width="360" height="400" hidden aria-hidden="true"></canvas>
 <dialog id="constellation" aria-labelledby="reasonHeading" aria-describedby="reason starCount">
   <button class="close" aria-label="Close golden star"><svg><use href="#x"/></svg></button>

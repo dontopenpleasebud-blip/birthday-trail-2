@@ -63,6 +63,12 @@ for(let name of ['camera','lock','posy','butterfly','mochi','cocoa','star',...va
   let o={name,model:m,root,node,slices,tilt:0,width:350,light:{},el:{dataset:{},parentNode:{matches:()=>false},classList:{contains:()=>true}},index:1}
   if(name==='camera'){
     for(const id of ['Release','Strobe','FocusWheel','Instant'])assert(node[id],id)
+    const z=node.Bellows.position.z
+    drawObject(o,{camera:{move:1,wheel:.8,focus:1,aperture:.01}},1)
+    assert(node.Bellows.position.z>z+.3)
+    assert(node.LED.material.emissiveIntensity>1)
+    assert.equal(node.FocusWheel.rotation.z,.8+.13*Math.sin(.81))
+    for(let i=0;i<8;i++)assert(Math.abs(node['Leaf'+i].rotation.z-i*Math.PI/4+.01)<.001)
     const home=node.Release.position.z
     drawObject(o,{camera:{rest:0,press:1}},1)
     assert(node.Release.position.z<home)

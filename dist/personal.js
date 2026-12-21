@@ -18,9 +18,9 @@ export async function draft(action = 'get', value) {
 }
 export function personalise(defaults, data, preview) {
   const result = {...defaults, ...data.content}
-  if (data.pictures?.length) result.photos = data.pictures.map(({file,caption,ext},i) => [
+  if (data.pictures?.length) result.photos = data.pictures.map(({file,caption,ext,printDate,printCaption},i) => [
     preview ? URL.createObjectURL(file) : 'memory-'+(i+1)+'.'+ext,
-    caption || 'One of my favourite moments with you.'
+    caption || 'One of my favourite moments with you.',printDate||'',printCaption||''
   ])
   if(data.pictures?.length){
     const index=data.pictures.findIndex(p=>p.firstPrint)
