@@ -1,3 +1,4 @@
+import {qualityBudget,regulator} from './layout.js'
 import {bear} from './acting.js'
 import {setTable,passSlices,presentSlice} from './serving.js'
 import {orbitGallery} from './orbit.js'
@@ -143,7 +144,7 @@ export function world(s){
   const camera=new T.OrthographicCamera(-1,1,1,-1,1,6500)
   camera.position.z=3050
   try{
-    renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'low-power'})
+    renderer=new T.WebGLRenderer({canvas,antialias:!s.limited,alpha:true,powerPreference:'low-power'})
   }catch{canvas.hidden=true;return null}
   const pmrem=new T.PMREMGenerator(renderer)
   const room=new RoomEnvironment()
@@ -154,9 +155,11 @@ export function world(s){
   key.position.set(-4,6,5)
   edge.position.set(4,2,-4)
   scene.add(key,edge,new T.HemisphereLight(0xfffaf7,0xffdbdb,1.27))
-  let w,h,ratio=Math.min(devicePixelRatio,innerWidth<=660?1.85:1.5)
+  let w,h,ratio,adapt
   function resize(){
     w=innerWidth;h=innerHeight
+    ratio=qualityBudget(w,h,devicePixelRatio,s.limited)
+    adapt=regulator(ratio)
     Object.assign(camera,{left:-w/2,right:w/2,top:h/2,bottom:-h/2})
     camera.updateProjectionMatrix()
     renderer.setPixelRatio(ratio);renderer.setSize(w,h,false)
@@ -168,7 +171,13 @@ export function world(s){
     return cache.get(name)
   }
   const drawCards=orbitGallery(scene,s)
-  let dessert,guests=[]
+  let dessert,photographer,cameraProp,guests=[]
+  function pairCamera(){
+    if(!photographer||!cameraProp||photographer.mini)return
+    const mini=photographer.mini=cameraProp.clone()
+    mini.visible=false
+    photographer.node.Bear.add(mini)
+  }
   let healthy=true
   canvas.addEventListener('webglcontextlost',event=>{
     event.preventDefault();healthy=false
@@ -182,7 +191,8 @@ export function world(s){
   async function attach(el,index){
     const name=el.dataset.art
     if(name==='balloon')index=[...document.querySelectorAll('.ball span')].indexOf(el)
-    const model=(await load(name==='balloon'?varieties[index]:name)).clone()
+    const original=await load(name==='balloon'?varieties[index]:name)
+    const model=original.clone()
     const root=new T.Group(),node={}
     const [size,center]=dims[name]
     const tilt=parseFloat(getComputedStyle(el).getPropertyValue('--tilt')||0)*PI/180
@@ -216,36 +226,44 @@ export function world(s){
     scene.add(root)
     actors.push(a)
     a.activate=true
-    if(name==='cocoa'){
-      load('camera').then(copy=>{
-        a.mini=copy.clone()
-        a.mini.visible=false
-        a.node.Bear.add(a.mini)
-      }).catch(()=>{})
-    }
+    if(name==='cocoa')photographer=a
+    if(name==='camera')cameraProp=original
+    pairCamera()
     if(name==='cake')dessert=a
     if(name==='cocoa'||name==='mochi')guests.push(a)
     if(dessert)setTable(dessert,guests)
   }
+  const nearby=new WeakSet(),pending=new WeakSet()
   const observer=new IntersectionObserver(entries=>{
     for(let {target,isIntersecting} of entries){
-      if(!isIntersecting)continue
-      observer.unobserve(target)
+      if(!isIntersecting){nearby.delete(target);continue}
+      nearby.add(target)
+      if(pending.has(target))continue
+      pending.add(target)
       attach(target,actors.length).catch(e=>console.warn('Using rendered artwork',target.dataset.art,e))
     }
-  },{rootMargin:'65% 0px'})
+  },{rootMargin:s.limited?'15% 0px':'38% 0px'})
   document.querySelectorAll('[data-art]').forEach(x=>observer.observe(x))
-  let slow=0,last=0
+  let last=0
   return (t,now)=>{
     if(!healthy)return
     if(w!==innerWidth||h!==innerHeight)resize()
-    if(last&&now-last>48&&now-last<260)slow++;else slow=Math.max(0,slow-.28)
-    if(slow>23&&ratio>1){ratio=Math.max(1,ratio-.33);resize();slow=0}
+    const next=last&&!s.reduced?adapt(now-last,s.frameInterval||16):ratio
+    if(next!==ratio){
+      ratio=next
+      renderer.setPixelRatio(ratio)
+      document.body.classList.toggle('economy',s.limited||ratio<=1)
+    }
     last=now
     for(let a of actors){
       let {el,root}=a
+      if(!nearby.has(el)&&!(a.name==='envelope'&&s.letterPose)||
+         s.charmScale<.012&&el.classList.contains('trinket')||
+         a.name==='heart'&&el.classList.contains('crystal')&&!s.albumUnlocked){
+        root.visible=false;continue
+      }
       const r=el.getBoundingClientRect()
-      root.visible=!(s.charmScale<.012&&el.classList.contains('trinket'))&&r.width>0&&r.top<h+45&&r.bottom>-45&&!el.parentElement.classList.contains('burst')
+      root.visible=r.width>0&&r.top<h+45&&r.bottom>-45&&!el.parentElement.classList.contains('burst')
       if(s.overPool)root.visible=a.name==='envelope'&&!!s.letterPose
       if(!root.visible)continue
       if(a.activate){el.classList.add('live');a.activate=false}

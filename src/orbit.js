@@ -31,7 +31,7 @@ export function orbitGallery(scene,s){
   const mounted=document.querySelector('#cosmos')
   function make(el){
     const img=el.querySelector('img')
-    if(!img.complete||!img.naturalWidth)return
+    if(!img?.complete||!img.naturalWidth)return
     const paper=document.createElement('canvas')
     paper.width=320;paper.height=352
     const c=paper.getContext('2d')

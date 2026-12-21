@@ -6,12 +6,43 @@ import {writeFile} from 'node:fs/promises'
 globalThis.FileReader = class {
  async readAsArrayBuffer(blob){this.result=await blob.arrayBuffer();this.onloadend?.()}
 }
+// Batch static siblings of matching finish. Retain articulated groups and
+// animation targets. Reflected bow parts need their winding restored.
+function batch(group){
+ const batches=new Map()
+ for(const m of group.children){
+   if(!m.isMesh||m.children.length)continue
+   if(!batches.has(m.material))batches.set(m.material,[])
+   batches.get(m.material).push(m)
+ }
+ for(const [material,parts] of batches){
+   if(parts.length<2)continue
+   const geos=parts.map(m=>{
+     m.updateMatrix()
+     const g=m.geometry.clone().applyMatrix4(m.matrix)
+     if(m.matrix.determinant()<0){
+       const ix=g.index.array
+       for(let i=0;i<ix.length;i+=3){
+         const t=ix[i];ix[i]=ix[i+2];ix[i+2]=t
+       }
+     }
+     return g
+   })
+   const merged=mergeGeometries(geos)
+   if(!merged)throw Error('Could not batch '+group.name)
+   for(const m of parts)group.remove(m)
+   group.add(new T.Mesh(merged,material))
+ }
+}
 const save=async(object,name,animations=[])=>{
  object.traverse(x=>{
    if(!x.geometry)return
    const g=x.geometry
    g.deleteAttribute('uv')
    if(!g.index)x.geometry=mergeVertices(g)
+ })
+ object.traverse(o=>{
+   if(['Case','Bow','Shackle','Left','Right','Butterfly','Seal','Envelope'].includes(o.name))batch(o)
  })
  const data=await new GLTFExporter().parseAsync(object,{binary:true,animations})
  await writeFile('dist/models/'+name+'.glb',Buffer.from(data))
@@ -22,7 +53,7 @@ const mat=(color,metalness=0,roughness=.34,name='')=>new T.MeshStandardMaterial(
 const gold=mat(0xffc56b,.88,.18,'Champagne'),pearl=mat(0xfff1da,.14,.23,'Pearl'),pink=mat(0xfc6c96,.2,.19,'Enamel'),edge=mat(0xd53e6c,.28,.21),berry=mat(0xe93462,.12,.27,'Silk'),rose=mat(0xff86a5,.19,.21,'Lacquer')
 const group=(p,name)=>{let o=new T.Group;o.name=name;p?.add(o);return o}
 const mesh=(p,geo,m,x=0,y=0,z=0,name='')=>{let o=new T.Mesh(geo,m);o.name=name;o.position.set(x,y,z);p?.add(o);return o}
-const oval=(p,m,x,y,z,a,b=a,c=a)=>{let o=mesh(p,new T.SphereGeometry(1,22,13),m,x,y,z);o.scale.set(a,b,c);return o}
+const oval=(p,m,x,y,z,a,b=a,c=a)=>{let o=mesh(p,new T.SphereGeometry(1,a<.09?10:18,a<.09?7:11),m,x,y,z);o.scale.set(a,b,c);return o}
 const line=(p,pts,r,m,closed=false,n=22,k=8)=>mesh(p,new T.TubeGeometry(new T.CatmullRomCurve3(pts,closed),n,r,k,closed),m)
 const shape=new T.Shape()
 shape.moveTo(0,.545)
@@ -31,8 +62,8 @@ shape.bezierCurveTo(-1.03,-.18,-.55,-.53,-.12,-.886)
 shape.quadraticCurveTo(0,-.997,.12,-.886)
 shape.bezierCurveTo(.55,-.53,1.03,-.18,1.03,.268)
 shape.bezierCurveTo(1.03,.83,.42,1.12,0,.545)
-const rim=shape.getSpacedPoints(128).slice(0,-1)
-const border=(p,m,s,z,rad)=>line(p,rim.map(a=>vec(a.x*s,a.y*s,z)),rad,m,true,144,10)
+const rim=shape.getSpacedPoints(96).slice(0,-1)
+const border=(p,m,s,z,rad)=>line(p,rim.map(a=>vec(a.x*s,a.y*s,z)),rad,m,true,106,8)
 // Lofted profile from the inside back to the front of a pendant.
 function puff(pts,depth=.5,rows=38,bevel=.45) {
  let pos=[],idx=[],n=pts.length
@@ -48,7 +79,7 @@ function puff(pts,depth=.5,rows=38,bevel=.45) {
  let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();return g
 }
 function plaque(p,m,path,depth,z,bevel,name){
- let g=new T.ExtrudeGeometry(path,{depth,bevelSize:bevel,bevelThickness:bevel,bevelSegments:4,curveSegments:9})
+ let g=new T.ExtrudeGeometry(path,{depth,bevelSize:bevel,bevelThickness:bevel,bevelSegments:3,curveSegments:8})
  return mesh(p,mergeVertices(g),m,0,0,z,name)
 }
 function ribbon(p){
@@ -72,11 +103,11 @@ function ribbon(p){
  return bow
 }
 let lock=group(null,'Locket'),base=group(lock,'Case')
-mesh(base,puff(rim,.412,42,.43),pink)
+mesh(base,puff(rim,.412,32,.43),pink)
 border(base,gold,1.0,0,.049)
 border(base,gold,.881,.315,.032)
 border(base,edge,.84,.319,.012)
-mesh(base,puff(rim,.162,28,.68),rose,0,0,.246).scale.set(.875,.875,1.1)
+mesh(base,puff(rim,.162,22,.68),rose,0,0,.246).scale.set(.875,.875,1.1)
 const escutcheon=new T.Shape()
 escutcheon.moveTo(-.085,.043)
 escutcheon.bezierCurveTo(-.248,.138,-.186,.396,0,.396)
@@ -97,7 +128,7 @@ hoop.position.set(-.486,.55,-.02)
 rail.push(vec(0,0,0),vec(0,.54,0))
 for(let i=0;i<=32;i++) rail.push(vec(.486-.486*cos(i*PI/32),.60+.486*sin(i*PI/32),0))
 rail.push(vec(.972,.54,0),vec(.972,.075,0))
-line(hoop,rail,.117,gold,false,108,26)
+line(hoop,rail,.117,gold,false,84,18)
 oval(hoop,gold,.972,.075,0,.117,.054,.117)
 for (const s of [-1,1])mesh(base,new T.TorusGeometry(.128,.022,12,36),gold,.486*s,.824,-.02).rotation.x=PI/2
 let bow=ribbon(base);bow.position.set(.64,.738,.293);bow.rotation.z=-.31;bow.scale.setScalar(.84)
@@ -109,7 +140,7 @@ const plumes=[
 ]
 function feather(length,rise,r,z){
   const a=[],ix=[]
-  const n=22,k=12
+  const n=17,k=10
   for(let j=0;j<=n;j++){
     const angle=j/n*PI/2
     const t=sin(angle)**2
@@ -134,7 +165,7 @@ for(const dir of [-1,1]){
 }
 await save(lock,'lock')
 let heart=group(null,'Heart')
-mesh(heart,puff(rim,.55,44,.81),mat(0xf64983,.26,.16,'Ruby'))
+mesh(heart,puff(rim,.55,32,.81),mat(0xf64983,.26,.16,'Ruby'))
 await save(heart,'heart')
 let starpts=[]
 for(let j=0;j<10;j++){
@@ -149,7 +180,7 @@ for(let i=0;i<10;i++){
 }
 rounded.closePath()
 let star=group(null,'Wish')
-mesh(star,puff(rounded.getSpacedPoints(90).slice(0,-1),.34,26,.67),gold)
+mesh(star,puff(rounded.getSpacedPoints(70).slice(0,-1),.34,18,.67),gold)
 await save(star,'star')
 const {makeBalloons}=await import('./balloons.mjs')
 await makeBalloons({save,mat,mesh,group,line,ribbon,vec,gold,pearl,berry,edge,rose})

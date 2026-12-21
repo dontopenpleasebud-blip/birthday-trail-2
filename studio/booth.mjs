@@ -22,10 +22,20 @@ const s={chapter:'snapshot'},audio=[],opened=[]
 const frame=installCamera(s,album,i=>({style:{},i}),i=>opened.push(i),{fx:name=>audio.push(name)})
 const print=find('#keepsake'),shutter=find('#shutter')
 shutter.onclick()
-frame(.48)
+frame(.16)
+s.chapter='portrait'
+frame(5)
+assert.equal(s.camera.t,.16)
+s.chapter='snapshot'
+frame(.32)
 assert.equal(s.camera.step,'printing')
 assert(s.camera.flash>.99)
 shutter.onclick()
+s.chapter='balloons'
+frame(5)
+assert.equal(s.camera.t,.48)
+assert.equal(s.camera.flash,0)
+s.chapter='snapshot'
 frame(.82)
 assert(find('#snapshot').style['--feed']>0&&find('#snapshot').style['--feed']<1)
 print.onclick()
@@ -37,7 +47,8 @@ assert.deepEqual(opened,[2])
 find('#another').onclick()
 frame(3)
 print.onclick()
-assert.deepEqual(opened,[2,0])
+assert.deepEqual(opened,[2,2])
+assert.equal(find('#another').textContent,'Print again')
 assert.deepEqual(audio,['shutter','shutter'])
 s.reduced=true
 installCamera(s,personalise({}, {pictures:pictures.slice(0,1)},false),i=>({style:{},i}),i=>opened.push(i),{fx(){}})

@@ -41,9 +41,11 @@
 </defs></svg>
 <header>
   <div class="brand"><span class="planet"><img src="stills/heart.webp" alt=""></span><span>A Little Universe</span></div>
-  <button type="button" class="audio" aria-label="Turn sound on" aria-pressed="false"><svg><use href="#sound"/></svg><span>Sound off</span></button>
+  <div class="sound-tools">
+  <button type="button" class="haptics" aria-label="Touch vibration" aria-pressed="false" title="Touch vibration" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="7" y="4" width="10" height="16" rx="2"/><path d="M4 8v8M1 10v4M20 8v8M23 10v4"/></svg></button>
+  <button type="button" class="audio" aria-label="Turn sound on" aria-pressed="false"><svg><use href="#sound"/></svg><span>Sound off</span></button></div>
 </header>
-<div id="companions">
+<div id="companions" class="arriving">
   <button class="bear" data-art="mochi" aria-label="Say hello to Mochi"></button>
   <button class="bear" data-art="cocoa" aria-label="Say hello to Cocoa"></button>
   <i class="whisper-love" aria-hidden="true">♥</i><div class="speech" role="status"></div>
@@ -106,12 +108,12 @@
     <div class="initials"></div>
     <div class="fireflies" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     <p class="current-wish" aria-live="polite"></p>
-    <button class="next" data-next="cake">On to the cake<svg><use href="#down"/></svg></button>
+    <button class="next" data-next="cake"><span>Skip to the cake</span><svg><use href="#down"/></svg></button>
   </section>
   <section id="cake">
     <h2>Make a wish</h2>
     <p id="cakeText" aria-live="polite">A little something sweet for you…</p>
-    <div class="cake art" data-art="cake" aria-describedby="cakeText"><div id="flames"></div><div class="cut-guide" aria-hidden="true"></div></div>
+    <div class="cake art" data-art="cake" role="group" aria-label="Birthday cake" aria-describedby="cakeText"><div id="flames"></div><div class="cut-guide" aria-hidden="true"></div></div>
     <div class="actions">
       <button class="primary" id="mic" hidden><svg><use href="#mic-icon"/></svg><span>Blow with mic</span></button>
       <button class="secondary" id="tap" hidden>Tap to blow out</button>
@@ -129,10 +131,10 @@
     <button class="primary" id="sendWish">Send to the stars<svg><use href="#sparkle"/></svg></button>
     <button class="secondary" data-next="finale">I’ll keep it in my heart</button>
   </section>
-  <section id="finale">
+  <section id="finale" inert>
     <div class="eyebrow">Every star, a little memory</div>
     <h2 tabindex="-1">My universe</h2>
-    <div id="cosmos">
+    <div id="cosmos" inert>
       <button class="crystal art" data-art="heart" aria-label="Open the love letter"></button>
     </div>
     <p>Swipe to spin the photos. Tap a photo to see it.</p>
@@ -152,7 +154,7 @@
     <button type="button" id="larger" aria-label="Zoom in">+</button>
   </div>
   <div class="count"></div>
-  <div class="galleryFoot"><button class="prev" aria-label="Previous photo"><svg><use href="#down"/></svg></button><p></p><button class="forward" aria-label="Next photo"><svg><use href="#down"/></svg></button></div>
+  <div class="galleryFoot"><button class="prev" aria-label="Previous photo"><svg><use href="#down"/></svg></button><p aria-live="polite"></p><button class="forward" aria-label="Next photo"><svg><use href="#down"/></svg></button></div>
   <button class="save-photo secondary">Save as a birthday card</button>
   <div class="card-feedback" role="status"></div>
 </dialog>

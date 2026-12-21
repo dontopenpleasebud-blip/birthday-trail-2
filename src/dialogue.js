@@ -50,6 +50,12 @@ export function dialogue(s,note,buttons){
     const r=buttons[speaker].getBoundingClientRect()
     const paired=s.chapter==='wish'||s.chapter==='finale'
     const p=bubblePlacement(r.left+r.width/2,r.top+r.height/2,r.width,note.offsetWidth,note.offsetHeight,innerWidth,innerHeight,speaker===1,paired)
+    if(s.chapter==='snapshot'&&!s.crossing){
+      // Use the reserved instruction line, keeping the lens and print visible.
+      const hint=document.querySelector('#photoHint').getBoundingClientRect()
+      p.top=Math.max(6,hint.top+(hint.height-note.offsetHeight)/2)
+      p.below=false
+    }
     note.style.transform='translate3d('+p.left+'px,'+p.top+'px,0)'
     note.style.setProperty('--tip',p.tail+'px')
     note.classList.toggle('below',p.below)

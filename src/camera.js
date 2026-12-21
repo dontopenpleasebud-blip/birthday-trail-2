@@ -12,11 +12,13 @@ export function installCamera(s,birthday,photo,openPhoto,sound){
   let index=first
   const set=(key,n)=>scene.style.setProperty('--'+key,n.toFixed(4))
   const step=name=>scene.dataset.step=camera.step=name
-  if(count===1)again.textContent='Print again'
+  again.textContent='Print again'
   function snap(){
     if(!['idle','ready'].includes(camera.step))return
-    index=(first+camera.shot)%count
+    // The camera reveals the selected keepsake. The album is a finale reward.
+    index=s.albumUnlocked?(first+camera.shot)%count:first
     camera.shot++
+    s.pulse?.(9)
     camera.t=0
     camera.initial=camera.rest
     step('focus')
@@ -39,18 +41,21 @@ export function installCamera(s,birthday,photo,openPhoto,sound){
   print.onclick=()=>{if(camera.step==='ready')openPhoto(index)}
   function frame(dt){
     if(camera.step==='idle'||camera.step==='ready')return
+    if(s.chapter!=='snapshot'||s.crossing?.weight>.23){
+      if(camera.flash){camera.flash=0;set('flash',0)}
+      return
+    }
     const t=camera.t+=dt
-    const visible=s.chapter==='snapshot'
     camera.rest=camera.initial*(1-ease(t/.45))
     camera.press=ease((t-.19)/.2)*(1-ease((t-.44)/.17))
     set('rest',camera.rest)
     if(t>=.42&&camera.step==='focus'){
       step('printing')
-      if(visible)sound.fx('shutter')
+      sound.fx('shutter')
       print.hidden=camera.failed
       hint.textContent='Your photo is developing…'
     }
-    const light=s.reduced||!visible?0:ease((t-.42)/.055)*(1-ease((t-.475)/.31))
+    const light=s.reduced?0:ease((t-.42)/.055)*(1-ease((t-.475)/.31))
     set('flash',light)
     camera.flash=light
     const feed=Math.max(0,Math.min(1,(t-.66)/1.42))

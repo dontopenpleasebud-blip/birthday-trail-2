@@ -1,3 +1,4 @@
+import {boothMark,skirtBooth} from './layout.js'
 import * as T from 'three'
 import {poses,ease} from './poses.js'
 export {poses,ease}
@@ -234,7 +235,7 @@ function phaseFor(a,now){
 export function choreography(s,buttons,dom){
   const actors=buttons.map((el,i)=>({el,side:i?-1:1,name:el.dataset.art,travel:i*.39}))
   const cast=s.cast={}
-  let chapter='',enter=0
+  let chapter='',enter=0,settled=0
   const offset={}
   let k=0
   for(const [name,count] of Object.entries(poses)){offset[name]=k;k+=count}
@@ -254,7 +255,10 @@ export function choreography(s,buttons,dom){
     const lock=sc==='lock',wish=sc==='wish',final=sc==='finale',cake=sc==='cake'
     const pair=wish||final
     const anchor=pair?box(wish?dom.secret:dom.embrace):lock?box(dom.lock):null
-    const booth=sc==='snapshot'?dom.booth.getBoundingClientRect():null
+    const rect=['portrait','snapshot','balloons'].includes(sc)?dom.booth?.getBoundingClientRect():null
+    const booth=sc==='snapshot'&&rect?boothMark(rect,w,h):null
+    const resting=booth&&age>1.2&&blend<.03&&abs(s.walk)<.09
+    settled=s.reduced?Number(!!resting):clamp(settled+dt*(resting?2.45:-4.6))
     const camera=s.camera||{step:'idle',shot:0}
     const focusing=camera.step==='focus'||camera.step==='printing'&&camera.t<1.05
     const cakeCenter=cake?box(dom.cake):null
@@ -265,7 +269,7 @@ export function choreography(s,buttons,dom){
     const walking=age<walkTime&&(!final||age>.29)
     for(const a of actors){
       let {el,side,name}=a
-      const size=pair?min(w*.34,h*(wish?.18:.165),185):mobile?min(w*(lock?.286:cake?.303:.266),h*(lock?.16:.154)):min(w*.195,h*(cake?.255:.236),262)
+      const size=booth?booth.size:pair?min(w*.34,h*(wish?.18:.165),185):mobile?min(w*(lock?.286:cake?.303:.266),h*(lock?.16:.154)):min(w*.195,h*(cake?.255:.236),262)
       let width=size,x,y
       if(changed){a.routine=null;a.movingUntil=0}
       const margin=mobile?size*.471:clamp((w-620)/1100)*w*.14+size*.63
@@ -287,9 +291,8 @@ export function choreography(s,buttons,dom){
         stageY=anchor[1]+r*.29
       }
       if(booth){
-        const gap=min(w*.5-size*.46,booth.width*.298+size*.46)
-        stageX=booth.left+booth.width*.5-side*gap
-        stageY=min(floor,booth.top+booth.width*.96)
+        stageX=rect.left+rect.width*.5-side*booth.offset
+        stageY=booth.y
       }
       if(cake){
         const dist=mobile?w*.37:min(w*.369,dom.cake.offsetWidth*.537+size*.48)
@@ -403,7 +406,8 @@ export function choreography(s,buttons,dom){
         // Ease out of the crossing as the next anchor comes into view.
         // Limit screen speed when the pointer reverses or the page jumps.
         const delta=Math.hypot(x-a.end.x,y-a.end.y)
-        const follow=min(1-Math.exp(-16*dt),h*1.21*dt/max(1,delta))
+        const byBooth=rect&&rect.top<h&&rect.top+rect.width*1.2>0
+        const follow=min(1-Math.exp(-16*dt),h*(byBooth?.87:1.21)*dt/max(1,delta))
         x=mix(a.end.x,x,follow)
         y=mix(a.end.y,y,follow)
         width=mix(a.end.width,width,follow)
@@ -411,6 +415,14 @@ export function choreography(s,buttons,dom){
       if(!lock&&!s.unlockFlight){
         y=max(.5*width+5,min(h-.49*width-4,y))
         x=max(.408*width,min(w-.408*width,x))
+      }
+      if(rect){
+        if(booth&&settled>0){
+          const follow=max(-h*dt,min(h*dt,booth.y-y))
+          y=max(width*.5+5,min(h-width*.5-5,y+follow*ease(settled)))
+        }
+        const route=skirtBooth(rect,w,h,side,x,y,width,ease(settled))
+        x=route.x;y=route.y;width=route.width
       }
       if(action==='walk'&&!lock){
         // Drive step length with screen distance, easing onto both feet at rest.
