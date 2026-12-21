@@ -2,6 +2,14 @@
 
 The complete static site is in dist. It includes a birthday story, 14 original GLB models, 10 fictional placeholder portraits, 6 skies and garden scenes, fallback renders, 6 original instrumental loops, and 10 original sound effects. Open the optional studio page to preview Mochi and Cocoa’s poses without going through the entire story, or to review the models and audio.
 
+## The four magical balloons · Phase 6
+
+Tap a balloon or focus it and press Enter or Space. A sideways swipe nudges it into its neighbours. Pop them in any order to reveal LOVE. Tap a letter to reread its wish. The main cake button appears after all four wishes. **Skip to the cake** is available beforehand. **Fly them again** starts a new round without clearing the stars you found.
+
+Mochi catches a rose petal, Cocoa follows a lavender butterfly, both reach for gold stars and the mint balloon makes both blush. The studio’s **Four wishes** preview cycles through the gestures. Reduced motion reveals the letters immediately without the flight or burst animation.
+
+Look for the tiny star beside the letters. Its message is editable under **Hidden golden star among the balloons** or in balloonReason in dist/content.js. This is the second of five planned stars. Only the garden and balloon stars are active so far.
+
 ## The vintage photo booth · Phase 5
 
 Watch Cocoa lift his little camera while Mochi fixes her bow. Tap the big camera once. An early tap queues the shot until the bears are ready. They share a miniature copy as the print develops. The scene pauses when you scroll away. Reduced motion skips the flash and prints instantly. The studio’s **Photo shoot** preview plays the bear routine with a heart in place of any personal picture.
@@ -14,7 +22,7 @@ After unlocking, watch Bhargavi’s name appear stroke by stroke. Let the scene 
 
 Move over the portrait to shift the light and brush petals aside. Tap either butterfly to send it flying, tap a flower to bloom it again or select the portrait to zoom. Reduced motion shows the finished scene and bouquet. Only the portrait is available in the viewer at this point.
 
-Look for a tiny golden star on the upper left of the frame. Its message is editable in **Personalise the story** or in the gardenReason field of dist/content.js. Finding it again during this visit reopens the same message. This is the first of five planned stars. Only the garden star is available in Phase 4.
+Look for a tiny golden star on the upper left of the frame. Its message is editable in **Personalise the story** or in the gardenReason field of dist/content.js. Finding it again during this visit reopens the same message. This is the first of five planned stars. A second star is available in the balloon scene.
 
 ## The birthday lock · Phase 3
 
@@ -80,7 +88,7 @@ Run `npm ci` with Node 22 or newer, then `npm run build` to rebuild dist/story.j
 - `node studio/gifts.mjs` creates the winged lock, heart, star, envelope, posy and butterfly. It also runs studio/balloons.mjs to generate the four balloon models. Each GLB contains Rise, Float and Pop animation clips. Run Rise once with Float looping, then trigger Pop on contact. The bear rig and movement are in src/acting.js. Per-visit memories, individual expressions and idle reactions live in src/personality.js. The cake and plates use src/world.js and src/serving.js. The portrait flowers use projected, curved petal layers in src/garden.js. The photos use src/orbit.js to share depth with the crystal heart.
 - `blender -b -P studio/camera.py` creates the instant camera and its moving controls. Cocoa uses a miniature instance of this model.
 - `blender -b -P studio/bears.py` creates both bears in Blender 4.3.
-- `blender -b -t 4 -P studio/frames.py` uses Node, Three.js, Blender and ImageMagick 7 to render the 312 frames per bear for browsers without WebGL 2.
+- `blender -b -t 4 -P studio/frames.py` uses Node, Three.js, Blender and ImageMagick 7 to render the 324 frames per bear for browsers without WebGL 2.
 - `blender -b -P studio/cake.py` creates the procedural cake. Knife, candles, layer groups, removable slice and cream morphs are part of that file.
 - `blender -b -P studio/stills.py -- camera lock lock-open lock-key star heart mochi cocoa butterfly posy balloon lilac honey mint envelope cake cake-slice cake-plate cake-base cake-middle cake-top cake-filling1 cake-filling2 cake-wicks cake-knife cake-bare cake-gift cake-bite` generates fallback art.
 - After a rebuild, `node studio/portable.mjs > birthday.html` creates an updated offline file in a shell with binary-safe redirection. `python studio/package.py` rebuilds the complete project ZIP, including a fresh offline copy. Only bundle a copy you are happy to keep private. The full ZIP includes the source, editor, studio and every asset under dist.

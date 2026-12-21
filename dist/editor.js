@@ -109,6 +109,7 @@ function hydrate(data){
   $('#greeting').value=config.portraitMessage
   $('#letter').value=config.letter.join('\n\n')
   $('#signature').value=config.signature
+  $('#balloonReason').value=config.balloonReason||birthday.balloonReason
   $('#gardenReason').value=config.gardenReason||birthday.gardenReason
   $('#bearNote').value=config.bearNote||birthday.bearNote
   $('#wishes').replaceChildren()
@@ -139,7 +140,7 @@ function snapshot(){
     }
     return initial+text.slice(1)
   })
-  return {pictures,recording,content:{birthYear:year||null,printDate:$('#printDate').value.trim(),printCaption:$('#printCaption').value.trim(),portraitMessage,letter,signature,gardenReason:$('#gardenReason').value.trim()||birthday.gardenReason,bearNote:$('#bearNote').value.trim()||birthday.bearNote,wishes}}
+  return {pictures,recording,content:{birthYear:year||null,printDate:$('#printDate').value.trim(),printCaption:$('#printCaption').value.trim(),portraitMessage,letter,signature,balloonReason:$('#balloonReason').value.trim()||birthday.balloonReason,gardenReason:$('#gardenReason').value.trim()||birthday.gardenReason,bearNote:$('#bearNote').value.trim()||birthday.bearNote,wishes}}
 }
 $('#edit').onsubmit=async e=>{
   e.preventDefault()

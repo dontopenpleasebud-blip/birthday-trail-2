@@ -132,7 +132,7 @@ export function expression(s,a,state,dt){
     dy=clamp((pointer.y-state.y+.17*state.width)/(state.width*1.35))
   }
   if(paired){dx=a.side;dy=i?-.29:.16}
-  const fixed=['sad','rosy','rescue','help','tidy','dive','jump','shoot','nestle','yawn','shy','ears','secret'].includes(state.action)
+  const fixed=['catch','sad','rosy','rescue','help','tidy','dive','jump','shoot','nestle','yawn','shy','ears','secret'].includes(state.action)
   view.focus=approach(view.focus,fixed?0:paired?.33:1,10,dt)
   view.x=approach(view.x,dx,25,dt)
   view.y=approach(view.y,dy,24,dt)

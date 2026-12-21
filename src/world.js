@@ -211,6 +211,7 @@ export function world(s){
     return cache.get(name)
   }
   const drawCards=orbitGallery(scene,s)
+  const paw=new T.Vector3()
   let dessert,photographer,cameraProp,guests=[]
   function pairCamera(){
     if(!photographer||!cameraProp||photographer.mini)return
@@ -326,6 +327,12 @@ export function world(s){
       root.position.set(r.left+r.width/2-w/2,h/2-r.top-r.height/2,0)
       root.scale.setScalar(r.width/a.size)
       drawObject(a,s,t)
+      if(s.chapter==='balloons'&&s.cast?.[a.name]?.action==='catch'){
+        const side=a.name==='mochi'?1:-1
+        const arm=side===1?a.node.ArmR:a.node.ArmL
+        arm.localToWorld(paw.set(side*.147,-.274,.168))
+        s.cast[a.name].paw={x:paw.x+w/2,y:h/2-paw.y}
+      }
       if(el.classList.contains('trinket')){
         // Moving between chapters brings the foreground charms out of the frame.
         root.scale.multiplyScalar(s.charmScale??1)

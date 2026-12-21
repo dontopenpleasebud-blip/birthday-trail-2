@@ -8,6 +8,10 @@ const lines={
   directing:[['Is my bow straight?','A little to the left?'],['One tiny step, Mochi…','Right there! Hold that pose.']],
   developing:[['Let me see!','Wait for me, Cocoa!'],['Look at that smile!','Come see, Mochi!']],
   printed:[['Look who’s in the picture! ♡','I’m keeping this one.'],['That smile is my favourite.','Tap the print for a closer look.']],
+  roseCatch:[['A rose petal! I caught it!'],['Keep it safe, Mochi.']],
+  moths:[['Over there, Cocoa!'],['Wait for me, little wings!']],
+  goldCatch:[['I caught a shooting star!'],['One for each of us!']],
+  blush:[['Why are my cheeks so warm?'],['Oh… you saw me blush.']],
   startled:[['Oh! My ears!','That tickled!'],['A little warning next time?','Was that the pink one?']],
   balloons:[['Pick a balloon, make it pop!','There’s a wish tucked inside.'],['Which colour first?','I’ll catch the little stars!']],
   popped:[['L, O, V, E. That’s for you!','Tap a letter to read it again.'],['Four wishes, one little word.','Next stop, birthday cake!']],
@@ -28,6 +32,8 @@ export function topic(s){
     if(s.camera.step==='printing')return 'developing'
     if(s.camera.prep<2.48)return 'directing'
   }
+  if(s.chapter==='balloons'&&s.sky?.reaction!=null&&s.popAt.filter(t=>t!=null).length<4)
+    return ['roseCatch','moths','goldCatch','blush'][s.sky.reaction]
   if(s.chapter==='balloons'&&s.elapsed-s.popTime<.83&&s.popAt.filter(t=>t!=null).length<4)return 'startled'
   if(s.chapter==='balloons'&&s.popAt.filter(t=>t!=null).length===4)return 'popped'
   if(s.chapter==='cake')return s.phase==='dragging'?'ready':s.phase

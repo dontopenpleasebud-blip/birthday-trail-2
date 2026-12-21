@@ -1,3 +1,5 @@
+import {performanceCue,snap} from './aerostat.js'
+import {drawBurst} from './wishLight.js'
 import {prepare,expose,curtain,photoScore,smallPrint,optics} from './photography.js'
 import {giftMark} from './acting.js'
 import {bouquet} from './portrait.js'
@@ -29,7 +31,7 @@ const actions={
   jump:['Jump','The lock is open!'],
   clap:['Applause','A birthday welcome for Bhargavi.'],
   shoot:['Photo shoot','Mochi strikes a pose while Cocoa frames the shot. Watch them share the print.'],
-  ears:['Balloon pop','A little warning next time!'],
+  ears:['Four wishes','Petals, butterflies, stars and hearts. Watch their paws after each pop.'],
   carry:['Share cake','A slice for each of them.'],
   whisper:['Whisper','Between them and the stars.'],
   hug:['Hug','Just a little longer.']
@@ -74,7 +76,12 @@ async function loadRigs(){
 let posy
 function stage(t){
   const {sin,cos,PI,min}=Math
-  const width=current==='shoot'?251:354
+  const width=current==='shoot'?251:current==='ears'?234:354
+  if(current==='ears'){
+    const i=Math.floor(t/2.91)%4,age=t%2.91-.28
+    const bodies=Array.from({length:4},(_,j)=>({age:j===i?age:-1,x:430,y:93,w:128,size:1}))
+    s.sky={time:age,bodies,bursts:age>=snap?[{i,at:snap}]:[]}
+  }
   const duration=prepare+curtain+.3
   const shot=Math.floor(t/duration)
   const clock=t%duration
@@ -115,8 +122,11 @@ function stage(t){
         y=215
         break
       case 'ears':{
-        const pop=t%2.38-.46-i*.05
-        u=ease(pop/.145)*(1-ease((pop-.59)/.46));break
+        const reaction=performanceCue(s.sky,o.side)
+        action=reaction?.action||'idle'
+        u=reaction?.u??.3
+        gap=1.03-.34*(reaction?.follow||0);y=272
+        break
       }
     }
     const state=s.cast[o.name]={action,u,width,x:x-o.side*gap*width,y,depth:current==='help'?0:-i*.025}
@@ -185,6 +195,7 @@ function paint(){
       ctx.fillRect(0,0,860,404)
     }
   }
+  if(current==='ears'&&s.sky.bursts.length)drawBurst(ctx,s.sky.bursts[0],s.sky,{left:0,top:0,width:860},s.cast)
   if(current==='carry')for(const o of rigs){
     const x=s.cast[o.name].x+o.side*24
     ctx.fillStyle='#d89b61';ctx.beginPath();ctx.ellipse(x,256,72,15,0,0,2*Math.PI);ctx.fill()
@@ -212,7 +223,7 @@ function refresh(){
 }
 function select(action){
   current=action
-  time=playing?0:({shoot:6.49,offer:3.85,rescue:1.25,ears:.79,yawn:2.1,jump:.51,together:.19}[action]??1.43)
+  time=playing?0:({shoot:6.49,offer:3.85,rescue:1.25,ears:1.24,yawn:2.1,jump:.51,together:.19}[action]??1.43)
   for(const o of rigs){o.lastAct=o.transition=null;o.tick=null}
   for(const b of buttons)b.setAttribute('aria-pressed',String(b.dataset.pose===current))
   canvas.setAttribute('aria-label','Mochi and Cocoa · '+actions[action][0])

@@ -103,7 +103,7 @@
     <button class="next" data-next="balloons">Four wishes await<svg><use href="#down"/></svg></button>
   </section>
   <section id="balloons">
-    <h2>Four little wishes</h2>
+    <h2 tabindex="-1">Four little wishes</h2>
     <p id="hint">Pop each balloon to find a wish.</p>
     <div class="bunch">
       <button class="ball" aria-label="Pop the pink balloon"><span data-art="balloon"></span></button>
@@ -115,10 +115,16 @@
         <button class="secondary" id="againBalloons"><svg><use href="#again"/></svg>Fly them again</button>
       </div>
     </div>
-    <div class="initials"></div>
+    <div class="wishLetters">
+      <div class="initials" role="group" aria-label="Your four wishes"></div>
+      <button id="balloonStar" aria-label="Discover a golden star among the wishes" aria-haspopup="dialog"><span></span></button>
+    </div>
     <div class="fireflies" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     <p class="current-wish" aria-live="polite"></p>
-    <button class="next" data-next="cake"><span>Skip to the cake</span><svg><use href="#down"/></svg></button>
+    <div id="wishStage">
+      <button id="skipBalloons" class="secondary" data-next="cake">Skip to the cake</button>
+      <button id="cakeNext" class="primary next" data-next="cake" hidden>On to the cake<svg><use href="#down"/></svg></button>
+    </div>
   </section>
   <section id="cake">
     <h2>Make a wish</h2>
@@ -155,6 +161,7 @@
 </div>
 </main>
 <nav aria-label="Birthday chapters" hidden></nav>
+<canvas id="wishLight" hidden aria-hidden="true"></canvas>
 <div id="pocketPrint" aria-hidden="true" hidden><img alt=""></div>
 <canvas id="flowersForYou" width="360" height="400" hidden aria-hidden="true"></canvas>
 <dialog id="constellation" aria-labelledby="reasonHeading" aria-describedby="reason starCount">

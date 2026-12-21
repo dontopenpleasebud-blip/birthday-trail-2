@@ -12,6 +12,9 @@ with ZipFile(root/'dist'/'birthday-kit.zip','w',compression=ZIP_DEFLATED,compres
         for item in sorted((root/folder).rglob('*')):
             if not item.is_file() or item.suffix=='.zip' or '__pycache__' in item.parts:
                 continue
+            # The unused alternate cake-slice render can be regenerated with stills.py.
+            if item==root/'dist/stills/cake-slice.webp':
+                continue
             if item.name=='studio.html':
                 import re
                 page=re.sub(r'<a href="birthday-kit.zip"[^>]*>.*?</a>','',item.read_text())

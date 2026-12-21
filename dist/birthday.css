@@ -134,13 +134,14 @@ nav [aria-current=true]:after{opacity:.9;width:21px}
 .ball:nth-child(3) span{--still:url(stills/honey.webp)}
 .ball:nth-child(4) span{--still:url(stills/mint.webp)}
 .ball:disabled:after,.bunch:not(.risen) .ball:after{pointer-events:none}
-.ball:has(.live):not(:disabled):after{transform:var(--hit,translateY(95svh))}
-.bunch:not(.risen) .ball,.burst{visibility:hidden}
-.risen .ball:not(:has(.live)){animation:loft 2.4s var(--delay) cubic-bezier(.18,.66,.29,1.09) backwards,bob 2.83s calc(2.4s + var(--delay)) ease-in-out infinite alternate}
-.risen .ball.pinched:not(:has(.live)){animation-play-state:paused}
-@keyframes loft{0%{transform:translate(22%,80svh) rotate(-19deg) scale(.52)}55%{transform:translate(-9%,10svh) rotate(7deg) scale(.96)}85%{transform:translateY(-.8svh) rotate(-3deg)}}
-.ball.pinched span:before{animation:snap .135s both}
-@keyframes snap{0%{transform:scale(1)}55%{transform:scale(1.08,.87)}89%{transform:scale(1.03,1.08)}100%{transform:scale(.06);opacity:0}}
+.bunch:not(.risen) .ball,.ball.burst{visibility:hidden}
+.ball{touch-action:pan-y pinch-zoom;border-radius:50%;transform-origin:50% 50%}
+.ball:after{inset:6% 4%;cursor:pointer}
+.ball:focus-visible{outline:3px solid #912854;outline-offset:2px}
+.ball span:not(.live):before{clip-path:inset(0 0 38%);transform-origin:50% 32%;transform:rotate(var(--lean,0rad)) scale(calc(1 + .38 * var(--press,0)),calc(1 - var(--press,0)))}
+.ball span:not(.live):after{content:'';position:absolute;inset:0;background:var(--still) center/contain no-repeat;clip-path:inset(61.7% 0 0);transform-origin:50% 62%;transform:translateY(calc(-29% * var(--press,0))) rotate(var(--cord,0rad)) scaleY(var(--tension,1))}
+.ball.torn span:not(.live){visibility:hidden}
+#balloons:not(.near) .ball span:after{background-image:none}
 .initials{display:flex;gap:10px;justify-content:center;min-height:46px}
 .initials button{font:700 36px/1 Corinthia;width:46px;height:46px;color:#a22e57;border-radius:50%;padding-right:3px;transition:background .42s,box-shadow .42s,color .42s}
 .initials button:disabled{cursor:default}
@@ -422,7 +423,7 @@ body:not(.locked) .toys{opacity:0}
 .twilight[data-cake=assembling] .fireflies i{opacity:1}
 .twilight[data-cake=assembling] .fireflies{animation:to-fire 4s forwards}
 @keyframes to-fire{0%,93%{opacity:1}100%{opacity:0}}
-.latex{width:21px;height:15px;clip-path:polygon(0% 18%,54% 0%,100% 25%,81% 100%,42% 54%,25% 84%);border-radius:62%}
+
 #cake h2{max-width:96vw}
 #cake .fire{width:3.2%;height:7.6%;border-radius:58% 42% 46% 54%/82% 82% 18% 18%;background:radial-gradient(ellipse at 50% 91%,#8474f4 0%,#ffbc42 10%,white 20%,#fffeb4 37%,#ffc348 62%,#ff8c12 80%);box-shadow:0 0 5px 1px #ffe297,0 0 20px 7px #ff8e2196,0 0 2.8em 1.25em #ff963056}
 #cake .fire.ignited:before{content:'';position:absolute;inset:30% 24% 3%;border-radius:100% 45% 60% 42%;background:#fff9cf;filter:blur(2px)}
@@ -490,7 +491,7 @@ body.over-pool #scene{z-index:24}
 
 /* The two actors share stage marks with their accessible buttons. */
 #companions .bear,#companions .bear:nth-child(2){position:absolute;left:0;top:0;right:auto;bottom:auto;transition:none;max-width:none;will-change:transform;touch-action:pan-y}
-#companions .bear:before{animation:none;scale:var(--face,1) 1;background-size:1200% calc(100% * var(--rows,26));background-position:var(--poseX,0%) var(--poseY,0%);filter:drop-shadow(0 3px 4px #5b1b332a)}
+#companions .bear:before{animation:none;scale:var(--face,1) 1;background-size:1200% calc(100% * var(--rows,27));background-position:var(--poseX,0%) var(--poseY,0%);filter:drop-shadow(0 3px 4px #5b1b332a)}
 .bear[data-art=mochi]{--still:url(stills/mochi-poses.webp);z-index:1}
 .bear[data-art=cocoa]{--still:url(stills/cocoa-poses.webp)}
 .bear[data-act=dive]:after{opacity:0}
@@ -877,3 +878,47 @@ body:has(dialog[open]) #portrait:before,#story #portrait:not(.near):before{anima
  #story #snapshot .booth{width:155px}
 }
 @media(prefers-reduced-motion:reduce){#snapshot .dedication{transition:none}#snapshot #another{animation:none}}
+
+/* A stable play area keeps the balloon targets still as the wishes change. */
+#story #balloons{min-height:100dvh;padding-bottom:max(46px,calc(44px + env(safe-area-inset-bottom)))}
+#balloons h2{font-size:clamp(39px,min(13vw,8.4svh),86px)}
+#balloons #hint{min-height:2.7em;line-height:1.28;display:grid;align-items:center;max-width:min(94vw,480px)}
+#balloons .bunch{width:min(92vw,43svh,480px);height:min(74vw,35svh,396px);margin:1svh auto 0;transition:none}
+#balloons .ball:first-child{top:27%;left:1%}
+#balloons .ball:nth-child(2){top:1%;left:23.4%}
+#balloons .ball:nth-child(3){top:2%;left:50.3%}
+#balloons .ball:nth-child(4){top:28%;left:72%}
+#balloons .afterglow{gap:.6svh}
+#balloons .afterglow .wish-heart{width:min(35vw,17svh,186px)}
+#story #balloons .current-wish{margin:5px 0 0;min-height:4.6em;font-size:clamp(16px,2.32svh,21px);line-height:1.34;transition:none}
+.wishLetters{margin-top:7px;position:relative}
+.initials button:empty:before{width:13px;height:13px;background:#fff3d96b;border:1px solid #98435c88}
+.initials button:empty{box-shadow:inset 0 0 0 1px #9447603d;background:#fff6e742}
+#balloonStar{position:absolute;top:0;left:calc(100% + 3px);width:44px;height:46px;filter:drop-shadow(0 2px 2px #a84c2173) drop-shadow(0 0 6px #fff4b3)}
+#balloonStar:before{content:'';height:29px;position:absolute;bottom:50%;width:1px;rotate:9deg;transform-origin:bottom;background:linear-gradient(transparent,#b3712d)}
+#balloonStar span{position:relative;display:block;width:25px;aspect-ratio:1;rotate:14deg;background:linear-gradient(128deg,#ffe699 20%,#fff9ac 34%,#ffb526 55%,#d78112 65%,#fff49b 83%);clip-path:polygon(50% 0%,64% 34%,100% 38%,72% 63%,81% 100%,50% 82%,19% 100%,28% 63%,0% 38%,36% 34%);animation:spark 2.8s ease-in-out alternate infinite}
+#balloonStar[data-found] span{animation:none;scale:1.07}
+#wishStage{width:100%;height:clamp(78px,13svh,165px);display:grid;place-items:center}
+#story #balloons #cakeNext{position:relative;inset:auto;min-height:46px;padding:8px clamp(10px,3.2vw,23px);color:white;flex-direction:row;gap:3px;background:linear-gradient(#ed4976,#bd2454);font-size:clamp(14px,3.6vw,17px)}
+#cakeNext svg{width:17px}
+#skipBalloons{min-height:44px;color:#752e47;text-underline-offset:4px;text-decoration:underline;text-decoration-color:#a24d5a88}
+#wishLight{position:fixed;inset:0;pointer-events:none;width:100%;height:100%;z-index:4}
+@media(min-width:650px) and (min-height:521px){
+ #balloons .bunch{width:min(80vw,75svh,807px);height:min(43vw,38svh,410px)}
+ #balloons .ball:first-child{left:5%;top:17%}
+ #balloons .ball:nth-child(2){left:27%;top:0}
+ #balloons .ball:nth-child(3){left:51%;top:12%}
+ #balloons .ball:nth-child(4){left:74%;top:1%}
+}
+@media(max-height:520px){
+ #balloons .bunch{width:min(88vw,370px);height:189px}
+ #balloons .ball:nth-child(n){width:20%}
+ #balloons .ball:first-child,#balloons .ball:nth-child(4){top:16%}
+ #balloons #hint{min-height:1.5em}
+ #balloons .afterglow .wish-heart{width:106px}
+}
+@media(max-width:350px){.initials{gap:6px}}
+@media(prefers-reduced-motion:reduce){#balloonStar span,#balloons .wish-heart,#cakeNext svg{animation:none}}
+#balloons:not(.near) #balloonStar span{animation-play-state:paused}
+.ball[data-airborne=false]:after{pointer-events:none}
+.ball:focus-visible{opacity:1!important}

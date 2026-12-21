@@ -1,3 +1,4 @@
+import {performanceCue} from './aerostat.js'
 import {photoScore,smallPrint,curtain,prepare} from './photography.js'
 import {lockMark} from './lock.js'
 import {memory,remember,reaction,downtime,expression} from './personality.js'
@@ -119,6 +120,18 @@ export function poseBear(o,action,u,clock=0,look=still){
     headX+=(side>0?.366:.214)*tidy
     headZ+=side*.27*tidy+.051*tidy*sin(6*phase)
     yaw-=side*.13*tidy
+  }
+  // Track the falling gift, rise on one foot, then bring the paw home.
+  const catching=action==='catch'
+  const reachUp=catching?ease(u/.52):0
+  const cradle=catching?ease((u-.56)/.44):0
+  const stretchUp=reachUp-.87*cradle
+  if(catching){
+    headX=-.12-.33*stretchUp+.42*cradle
+    headZ=side*(.1-.22*reachUp+.21*cradle)
+    yaw=side*(.34+.18*reachUp-.23*cradle)
+    lift+=.112*stretchUp-.04*cradle
+    sway=-side*.092*stretchUp
   }
   if(watch){
     headY+=side*.42*sin(phase-.3)*watch
@@ -278,6 +291,15 @@ export function poseBear(o,action,u,clock=0,look=still){
       leg.position.y=sole-lift-.232*d*sin(sway)+.109*swing*swing
     }
     arm.rotation.set(step?-.12-d*.64*sin(phase-.18):-.195+.051*breath,0,d*(.13+.058*breath))
+    if(catching){
+      if(inside){
+        arm.position.y+=.156*stretchUp
+        reach(arm,d,d*(.48+.269*stretchUp-.259*cradle),.68+.714*stretchUp+.203*cradle,.25+.047*stretchUp+.319*cradle)
+      }else{
+        reach(arm,d,d*(.42+.251*stretchUp-.292*cradle),.69+.097*stretchUp+.257*cradle,.244+.297*cradle)
+        leg.rotation.x+=.65*stretchUp;leg.position.y+=.048*stretchUp
+      }
+    }
     if(hauling)reach(arm,d,d*.318,.777+.064*cos(phase*2-.1)-.056*d,.498)
     if(peeking){
       if(inside)reach(arm,d,.49-.035*u,.597+.713*u,.255+.092*u)
@@ -502,6 +524,7 @@ export function choreography(s,buttons,dom){
     const pair=wish||final
     const anchor=pair?box(wish?dom.secret:dom.embrace):lock?box(dom.lock):null
     const rect=['portrait','snapshot','balloons'].includes(sc)?dom.booth?.getBoundingClientRect():null
+    const wishes=sc==='balloons'&&s.sky&&dom.wishStage?.getBoundingClientRect()
     const garden=sc==='portrait'&&dom.garden?.getBoundingClientRect()
     const give=garden&&(s.reduced||age>3.06&&age<10.65)&&blend<.23
     const walkIn=ease((age-3.08)/2.96)
@@ -525,7 +548,7 @@ export function choreography(s,buttons,dom){
     const walking=age<walkTime&&(!final||age>.29)
     for(const a of actors){
       let {el,side,name}=a
-      const size=garden?min(w*.294,garden.height*1.08,168):booth?booth.size:pair?min(w*.34,h*(wish?.18:.165),185):mobile?min(w*(lock?.286:cake?.303:.266),h*(lock?.16:.154)):min(w*.195,h*(cake?.255:.236),262)
+      const size=wishes?min(w*.247,wishes.height*.94,156):garden?min(w*.294,garden.height*1.08,168):booth?booth.size:pair?min(w*.34,h*(wish?.18:.165),185):mobile?min(w*(lock?.286:cake?.303:.266),h*(lock?.16:.154)):min(w*.195,h*(cake?.255:.236),262)
       let width=size,x,y
       if(changed){a.routine=null;a.movingUntil=0}
       const margin=mobile?size*.471:clamp((w-620)/1100)*w*.14+size*.63
@@ -570,6 +593,19 @@ export function choreography(s,buttons,dom){
         const space=mix(start,size*.417,approach)+size*.18*ease((age-10.65)/1.1)
         stageX=w*.5-side*space
         stageY=garden.top+garden.height*.49+(side<0?size*.048*effort:0)
+      }
+      const response=sc==='balloons'&&performanceCue(s.sky,side)
+      if(wishes){
+        const r=wishes
+        const spacing=min(w*.5-size*.53,size*1.65)
+        stageX=w*.5-side*spacing
+        stageY=r.top+r.height*.52
+        if(response?.follow){
+          const control=dom.wishStage.querySelector('button:not([hidden])')
+          const clearance=spacing-size*.5-(control?.offsetWidth||150)*.5-5
+          stageX-=min(size*.46,max(0,clearance))*response.follow
+          stageY-=size*.08*response.follow
+        }
       }
       if(lock&&changed)a.from={x:side===1?-size*.13:w+size*.13,y:stageY+size*.085,width:size}
       if(final&&changed&&!crossing)a.from={x:anchor[0]-side*size*.84,y:anchor[1],width:size*.95}
@@ -638,7 +674,9 @@ export function choreography(s,buttons,dom){
       }else if(cake&&['ready','dragging','cutting','served'].includes(s.phase)){
         tray=s.reduced?1:ease((now-(s.trayAt??0))/.45)
         action='carry';u=clock*.41%1
-      }else if(sc==='balloons'&&now-s.popTime<1.01){
+      }else if(response){
+        action=response.action;u=response.u
+      }else if(sc==='balloons'&&!s.sky&&now-s.popTime<1.01){
         const since=now-s.popTime-(side===1?0:.052)
         action='ears'
         u=ease(since/.136)*(1-ease((since-(side===1?.54:.45))/.408))
@@ -666,7 +704,7 @@ export function choreography(s,buttons,dom){
         action=a.gesture
         u=phaseFor(a,now)
       }
-      const available=!give&&!s.reduced&&!success&&sad>=2.05&&!finishing&&!focusing&&!rescue&&
+      const available=!response&&!give&&!s.reduced&&!success&&sad>=2.05&&!finishing&&!focusing&&!rescue&&
         !(cake&&s.phase!=='lit')&&!(booth&&camera.step==='printing')&&
         action!=='ears'&&action!=='walk'&&action!=='together'&&action!=='dive'
       if(available&&(!lock||s.lockCue?.ready===1)){

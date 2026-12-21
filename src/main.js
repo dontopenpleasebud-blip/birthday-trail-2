@@ -10,7 +10,7 @@ import {garden} from './portrait.js'
 import {orbitPoint,fan,orbitThread} from './orbit.js'
 import {pool,letterPath,impact,arrival,duration} from './pool.js'
 import {asset} from './resource.js'
-import {delays} from './flight.js'
+import {balloonScene} from './balloons.js'
 import {birthday} from './content.js'
 import {world,flamePosition,clamp} from './world.js'
 import {card} from './postcard.js'
@@ -136,6 +136,7 @@ function discover(button,id,words){
   starNote.showModal();starNote.scrollTop=0
   sound.fx('sparkle');s.pulse(12)
 }
+$('#balloonStar').onclick=e=>discover(e.currentTarget,'balloons',birthday.balloonReason)
 $('#gardenStar').onclick=e=>discover(e.currentTarget,'garden',birthday.gardenReason)
 castButtons.forEach((bear,i)=>{
   bear.onclick=()=>{
@@ -312,100 +313,7 @@ const dots=scenes.map((id,i)=>{
   return btn
 })
 $$('[data-next]').forEach(btn=>btn.onclick=()=>{document.activeElement?.blur();go(btn.dataset.next)})
-const popped=new Set()
-function latex(button,color){
-  const {x,y}=point(button)
-  const dist=button.offsetWidth*.44
-  for(let i=0;i<12;i++){
-    const a=Math.PI*i/6
-    const dx=dist*Math.cos(a),dy=dist*Math.sin(a)
-    const piece=el('div','particle latex')
-    Object.assign(piece.style,{left:x+dx+'px',top:y+dy+'px',background:'linear-gradient(100deg,#fff4,'+color+' 62%)',rotate:(a+Math.PI/2)+'rad'})
-    body.append(piece)
-    anim(piece,[{transform:'translate(0,0) scale(1)'},{translate:dx*.85+'px '+dy*.85+'px',scale:'.55',offset:.3},{translate:dx*1.24+'px '+(dy*1.24+120)+'px',scale:'.12',rotate:'2turn',opacity:0}],640+Math.random()*310).onfinish=()=>piece.remove()
-  }
-}
-function showWish(i){
-  initials.forEach((btn,j)=>btn.setAttribute('aria-pressed',String(i===j)))
-
-  $('.current-wish').textContent=birthday.wishes[i]
-  anim($('.current-wish'),[{opacity:0,transform:'perspective(300px) rotateX(-70deg)'},{opacity:1,transform:'none'}],640)
-}
-const initials=birthday.wishes.map((wish,i)=>{
-  const b=el('button');b.disabled=true
-  b.setAttribute('aria-label','Read wish '+(i+1))
-  b.onclick=()=>showWish(i)
-  $('.initials').append(b)
-  return b
-})
-const bunch=$('.bunch'),balls=$$('.ball'),hint=$('#hint'),ending=$('.afterglow')
-const defaultHint=hint.textContent
-let round=0
-function launch(){
-  round++
-  $('#balloons .next span').textContent='Skip to the cake'
-  s.flightStart=s.elapsed
-  s.popAt=[];s.popTime=-99
-  popped.clear()
-  hint.textContent=defaultHint
-  ending.hidden=true
-  $('.current-wish').textContent=''
-  $$('.fireflies i').forEach(x=>x.classList.remove('saved'))
-  initials.forEach(b=>{b.disabled=true;b.textContent='';b.removeAttribute('aria-pressed')})
-  bunch.classList.remove('risen','empty')
-  balls.forEach((button,i)=>{
-    button.disabled=false
-    button.style.setProperty('--delay',delays[i]+'s')
-    button.style.removeProperty('--hit')
-    button.bubble=null
-    button.classList.remove('burst','pinched')
-  })
-  void bunch.offsetWidth
-  bunch.classList.add('risen')
-}
-$('#againBalloons').onclick=()=>{
-  launch()
-  balls[0].focus({preventScroll:true})
-}
-balls.forEach((button,i)=>{
-  button.onclick=()=>{
-    if(popped.has(i)||s.flightStart===null)return
-    popped.add(i)
-    s.pulse(11)
-    const n=round
-    const color=['#ff6594','#b789fe','#ffc236','#64ddd4'][i]
-    s.popAt[i]=s.popTime=s.elapsed
-    s.cheer=s.elapsed+.9
-    button.disabled=true
-    button.classList.add('pinched')
-    const last=popped.size===4
-    $$('.fireflies i')[i].classList.add('saved')
-    initials[i].disabled=false
-    initials[i].textContent=birthday.wishes[i][0]
-    anim(initials[i],[{scale:'.2',opacity:0},{scale:'.22',opacity:0,offset:.42},{scale:'1.17',opacity:1,offset:.8},{scale:'1',opacity:1}],900)
-    showWish(i)
-    later(()=>{
-      if(n!==round||s.chapter!=='balloons')return
-      sound.fx('pop',.91+.06*i)
-      particles(button,21,'burst',color)
-      flyStar(button,initials[i],540)
-      if(!reduced&&!button.querySelector('span').classList.contains('live'))latex(button,color)
-    },124)
-    later(()=>{
-      if(n!==round)return
-      button.classList.add('burst')
-      if(!last)return
-      bunch.classList.add('empty')
-      $('#balloons .next span').textContent='On to the cake'
-      ending.hidden=false
-      hint.textContent='Four wishes, one word. Tap a letter to read it again.'
-      if(s.chapter==='balloons'){
-        sound.fx('sparkle');particles($('.initials'),30,'petal')
-        s.cheer=s.elapsed+1.85
-      }
-    },925)
-  }
-})
+const balloons=balloonScene(s,birthday.wishes,sound,flyStar,anim)
 const cake=$('.cake'),mic=$('#mic'),tap=$('#tap'),cut=$('#cut'),status=$('#cakeText')
 // A second version of the same choreography for browsers with WebGL disabled.
 const layers=el('div','baked')
@@ -811,7 +719,7 @@ function selectChapter(forced){
   body.classList.toggle('dusk',name==='wish')
   body.classList.toggle('twilight',name==='cake')
   body.dataset.chapter=name
-  if(name==='balloons'&&s.flightStart===null)launch()
+  if(name==='balloons'&&s.flightStart===null)balloons.launch()
   if(name==='portrait'&&!reduced)particles($('#butterfly'),15,'petal')
   if(name==='cake'&&s.phase==='idle')startCake()
   if(name==='wish'&&!reduced)passage.warm()
@@ -836,7 +744,7 @@ document.addEventListener('pointermove',e=>{
 },{passive:true})
 const pair=$('#companions')
 const bridge=crossings(s,$('#bloom'),chapters)
-const perform=choreography(s,castButtons,{pair,garden:$('#gardenStage'),booth:$('.booth'),photoStage:$('#photoStage'),print:$('#pocketPrint'),secret:$('#secret'),embrace:$('#embrace'),lock:$('.lock'),cake})
+const perform=choreography(s,castButtons,{pair,garden:$('#gardenStage'),wishStage:$('#wishStage'),booth:$('.booth'),photoStage:$('#photoStage'),print:$('#pocketPrint'),secret:$('#secret'),embrace:$('#embrace'),lock:$('.lock'),cake})
 const flying=castButtons.map(b=>{
   const saucer=el('span','saucer')
   const bite=el('span','tiny-slice')
@@ -878,7 +786,7 @@ function tick(now){
   const busy=intro<introEnd||opening||leaving||Math.abs(s.walk)>.04||drag||s.elapsed<(s.cheer||0)||
     s.elapsed-s.friends.cue?.at<2.36||s.sceneAge<2.55||s.chapter==='portrait'&&(s.sceneAge<10||roses.flying())||s.chapter==='snapshot'&&(s.camera.prep<3||s.camera.step!=='idle'&&s.camera.t<curtain)||
     s.chapter==='cake'&&['assembling','blowing','dragging','cutting'].includes(s.phase)||
-    s.chapter==='balloons'&&(s.elapsed-s.flightStart<3.9||s.elapsed-s.popTime<1.2)
+    s.chapter==='balloons'&&balloons.busy()
   s.frameInterval=reduced?100:busy&&!s.limited?15.8:s.limited&&!busy?41:32
   if(!needsScene&&scrollY===oldY&&now-prev<s.frameInterval)return
   const diff=scrollY-oldY,dt=Math.min(.125,Math.max(0,(now-prev)/1000))
@@ -890,6 +798,7 @@ function tick(now){
   s.elapsed+=dt
   if(diff)wake(s)
   advancePrint(dt)
+  balloons.frame(dt)
   if(diff&&!reduced)body.style.setProperty('--wind',String(Math.sin(scrollY/Math.max(1,innerHeight)*1.71)))
   const charms=s.chapter==='lock'?ease((intro-.8)/1.12)*(1-ease(s.opening/1.4)):0
   s.charmScale=reduced?charms:s.charmScale+(charms-s.charmScale)*Math.min(1,dt*5.5)
@@ -933,6 +842,7 @@ function tick(now){
       $$('.live,.printed').forEach(x=>x.classList.remove('live','printed'))
     }
   }
+  balloons.glow()
 }
 requestAnimationFrame(tick)
 
