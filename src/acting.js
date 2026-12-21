@@ -1,3 +1,4 @@
+import {taste,tastePose,stripFrames,lastBite} from './sharing.js'
 import {performanceCue} from './aerostat.js'
 import {photoScore,smallPrint,curtain,prepare} from './photography.js'
 import {lockMark} from './lock.js'
@@ -277,6 +278,7 @@ export function poseBear(o,action,u,clock=0,look=still){
     const arm=n[d===1?'ArmR':'ArmL'],leg=n[d===1?'LegR':'LegL']
     const inside=d===side
     arm.scale.setScalar(1)
+    arm.position.x=d*.356
     arm.position.z=0
     arm.position.y=.906+.19*cover+.085*raise
     const stride=d*(side===1?.621:.58)*b
@@ -397,12 +399,21 @@ export function poseBear(o,action,u,clock=0,look=still){
     o.hat.position.y=.932+.78*(1-ease(o.hatAge/.59))
     if(o.icing)o.icing.visible=o.fed
   }
-  if(o.dish)o.dish.visible=plate
+  if(o.dish){
+    o.dish.visible=plate
+    o.dish.position.set(0,.744,.696)
+    o.dish.rotation.x=.197
+  }
+  if(action==='taste')tastePose(o,u*lastBite,clock)
 }
 export function bear(o,s,t){
   const state=s.cast?.[o.name]||{action:'idle',u:0}
   o.kitchen=s.chapter==='cake'
-  o.hatAge=s.age;o.fed=s.friends?.cream??(s.phase==='served')
+  o.hatAge=s.age;o.fed=o.name==='mochi'?s.friends?.mochiCream:s.friends?.cream
+  if(o.icing){
+    const amount=state.action==='taste'?taste(state.u*lastBite,o.name==='mochi').cream:1
+    o.icing.scale.setScalar(max(.001,amount))
+  }
   o.inverse??=new T.Quaternion()
   const previous=o.inverse.copy(o.root.quaternion)
   // Carry the last pose across a change of gesture, then release the joints
@@ -455,7 +466,7 @@ export function bear(o,s,t){
     arm.quaternion.slerp(start,1-amount)
     arm.scale.setScalar(mix(size,arm.scale.x,amount))
   }
-  if(o.dish)o.dish.scale.setScalar(state.tray??1)
+  if(o.dish&&state.action!=='taste')o.dish.scale.setScalar(state.tray??1)
 }
 
 // Draw without replacement and stagger the two performers. A cue lasts for a
@@ -541,6 +552,8 @@ export function choreography(s,buttons,dom){
     const camera=s.camera||{step:'idle',shot:0}
     const focusing=booth&&(camera.step==='focus'||camera.step==='printing'||camera.step==='ready'&&camera.t<curtain)
     const cakeCenter=cake?box(dom.cake):null
+    const sharing=cake&&s.phase==='served'&&s.shareTime!=null
+    const together=sharing?taste(s.shareTime,true).gather:0
     const finishing=s.farewell??0
     const meeting=final?ease((age-1.12)/1.27):ease((age-.15)/1.26)
     const walkTime=final?1.82:wish?1.37:1.04
@@ -548,7 +561,7 @@ export function choreography(s,buttons,dom){
     const walking=age<walkTime&&(!final||age>.29)
     for(const a of actors){
       let {el,side,name}=a
-      const size=wishes?min(w*.247,wishes.height*.94,156):garden?min(w*.294,garden.height*1.08,168):booth?booth.size:pair?min(w*.34,h*(wish?.18:.165),185):mobile?min(w*(lock?.286:cake?.303:.266),h*(lock?.16:.154)):min(w*.195,h*(cake?.255:.236),262)
+      let size=wishes?min(w*.247,wishes.height*.94,156):garden?min(w*.294,garden.height*1.08,168):booth?booth.size:pair?min(w*.34,h*(wish?.18:.165),185):mobile?min(w*(lock?.286:cake?.303:.266),h*(lock?.16:.154)):min(w*.195,h*(cake?.255:.236),262)
       let width=size,x,y
       if(changed){a.routine=null;a.movingUntil=0}
       const margin=mobile?size*.471:clamp((w-620)/1100)*w*.14+size*.63
@@ -578,6 +591,11 @@ export function choreography(s,buttons,dom){
         const dist=mobile?w*.37:min(w*.369,dom.cake.offsetWidth*.537+size*.48)
         stageX=w*.5-side*dist
         stageY=mobile?min(floor-4,cakeCenter[1]+dom.cake.offsetWidth*.45):min(floor-9,cakeCenter[1]+h*.122)
+        if(sharing){
+          size=mix(size,min(dom.cake.offsetWidth*.344,w*.336),together)
+          stageX=mix(stageX,cakeCenter[0]-side*.293*size,together)
+          stageY=mix(stageY,cakeCenter[1]+dom.cake.offsetWidth*.315,together)
+        }
       }
       if(pair){
         const embrace=mix(mix(.47,.209,meeting),.266,ease((stillFor-10.9)/1.45))
@@ -671,6 +689,9 @@ export function choreography(s,buttons,dom){
         action='help';u=help
       }else if(final&&age>1.77){
         action='hug';u=ease((age-1.77)/.866)
+      }else if(sharing){
+        action='taste';u=clamp(s.shareTime/lastBite)
+        tray=taste(s.shareTime,side>0).plate
       }else if(cake&&['ready','dragging','cutting','served'].includes(s.phase)){
         tray=s.reduced?1:ease((now-(s.trayAt??0))/.45)
         action='carry';u=clock*.41%1
@@ -746,7 +767,7 @@ export function choreography(s,buttons,dom){
         else a.travel+=((Math.ceil(a.travel*2-.5)+.5)/2-a.travel)*min(1,dt*21)
         u=a.travel%1
       }
-      if(s.reduced){u=['hug','sad','shoot','ears'].includes(action)?1:.5}
+      if(s.reduced&&action!=='taste'){u=['hug','sad','shoot','ears'].includes(action)?1:.5}
       if(action!=='walk'||pair||lock||blend>.2)a.face=1
       else if(a.end&&abs(x-a.end.x)>.36)a.face=(x-a.end.x)*side<0?-1:1
       const face=a.face||1
@@ -756,15 +777,19 @@ export function choreography(s,buttons,dom){
       cast[name].look=view
       const blink=view.blink>.38&&action==='idle'
       const sprite=blink?'blink':action
-      const index=offset[sprite]+Math.round((blink?view.blink:u)*(poses[sprite]-1))
-      if(name==='cocoa'&&el.dataset.cream!==(friends.cream?'yes':'no'))el.dataset.cream=friends.cream?'yes':'no'
+      const tasting=sprite==='taste'
+      const index=tasting?Math.round(u*(stripFrames-1)):offset[sprite]+Math.round((blink?view.blink:u)*(poses[sprite]-1))
+      const cream=(side>0?friends.mochiCream:friends.cream)?'yes':'no'
+      if(el.dataset.cream!==cream)el.dataset.cream=cream
       if(!el.classList?.contains('live')){
         const lean=action==='idle'||action==='sit'?view.hx*view.focus*-4:0
         el.style.setProperty('--tiltHead',lean+'deg')
       }
-      el.style.setProperty('--poseX',((index%columns)/(columns-1)*100)+'%')
-      el.style.setProperty('--poseY',(Math.floor(index/columns)/(rows-1)*100)+'%')
-      el.style.setProperty('--rows',rows)
+      const cols=tasting?8:columns
+      const height=tasting?stripFrames/8:rows
+      el.style.setProperty('--poseX',((index%cols)/(cols-1)*100)+'%')
+      el.style.setProperty('--poseY',(Math.floor(index/cols)/(height-1)*100)+'%')
+      el.style.setProperty('--rows',height)
       el.style.setProperty('--face',String(face))
       el.style.setProperty('--tray',String(tray))
       el.style.width=width+'px'

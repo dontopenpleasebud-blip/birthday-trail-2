@@ -1,17 +1,27 @@
 """Blender fallback artwork. blender -b -t 4 -P studio/frames.py"""
 from pathlib import Path
-import bpy, tempfile, subprocess,json,math
+import bpy, tempfile, subprocess,json,math,sys
+tasting='--tasting' in sys.argv
 from mathutils import Matrix,Vector
 root=Path(__file__).resolve().parents[1]
-temp=tempfile.TemporaryDirectory()
+temp=tempfile.TemporaryDirectory(dir=Path.cwd())
 folder=Path(temp.name)
-subprocess.run(['node','studio/frames.mjs',str(folder/'frames.json')],cwd=root,check=True)
+subprocess.run(['node','studio/tasting.mjs' if tasting else 'studio/frames.mjs',str(folder/'frames.json')],cwd=root,check=True)
 frames=json.loads((folder/'frames.json').read_text())
 m=Matrix.Rotation(math.pi/2,4,'X')
 for name,rows in frames.items():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=str(root/'dist/models'/(name+'.glb')))
-    if name=='cocoa':
+    if tasting:
+        bpy.ops.import_scene.gltf(filepath=str(root/'dist/models/cake.glb'))
+        for obj in bpy.context.scene.objects:
+            if obj.name not in rows[0]['all']:obj.hide_render=True
+        for j in range(3):
+            bpy.ops.mesh.primitive_uv_sphere_add(segments=14,ring_count=8)
+            dab=bpy.context.object
+            dab.name='Dab'+str(j)
+            dab.data.materials.append(bpy.data.materials['Pearl icing'])
+    elif name=='cocoa':
         bpy.ops.import_scene.gltf(filepath=str(root/'dist/models/camera.glb'))
         bpy.data.objects['Instant'].parent=bpy.data.objects['Bear']
     sc=bpy.context.scene
@@ -25,7 +35,7 @@ for name,rows in frames.items():
         a.data.energy=w;a.data.size=size;a.rotation_euler=(-a.location).to_track_quat('-Z','Y').to_euler()
     sc.world=bpy.data.worlds.new('Peach')
     sc.world.color=(.59,.57,.54)
-    sc.render.engine='CYCLES';sc.cycles.samples=8;sc.cycles.max_bounces=2;sc.cycles.use_denoising=False
+    sc.render.engine='CYCLES';sc.cycles.samples=24 if tasting else 8;sc.cycles.max_bounces=2;sc.cycles.use_denoising=False
     sc.render.film_transparent=True;sc.view_settings.view_transform='Standard';sc.view_settings.exposure=-.38
     sc.render.resolution_x=sc.render.resolution_y=152
     sc.render.resolution_percentage=100
@@ -42,4 +52,7 @@ for name,rows in frames.items():
         sc.render.filepath=str(filename)
         bpy.ops.render.render(write_still=True)
         files.append(str(filename))
+    if tasting:
+        subprocess.run(['magick','montage',*files,'-background','none','-tile','8x','-geometry','152x152+0+0','-quality','68',str(root/'dist/stills'/(name+'-tasting.webp'))],check=True)
+        continue
     subprocess.run(['magick','montage',*files,'-background','none','-tile','12x','-geometry','152x152+0+0','-quality','64',str(root/'dist/stills'/(name+'-poses.webp'))],check=True)

@@ -42,6 +42,9 @@ def show(name):
                 ob=bpy.data.objects['Knife']
                 ob.location.z=1.86
                 ob.rotation_euler=(0,-.24,-.48)
+        if mode=='open':
+            for ob in parts:
+                ob.hide_render=ob.name.startswith(('Candle','Slice')) or ob.name in ('Knife','GlazePiece','Berry0')
         if mode in ['gift','bite']:
             group=bpy.data.objects.new('Dessert',None)
             sc.collection.objects.link(group)
@@ -65,7 +68,7 @@ def show(name):
         for group in ['Key','East','West']:
             node=bpy.data.objects[group]
             for child in [node,*node.children_recursive]:child.hide_render=group not in visible
-    if name.endswith('-open'):
+    if item=='lock' and name.endswith('-open'):
         hoop=bpy.data.objects['Shackle'];hoop.location.z+=.31;hoop.rotation_euler.z+=.97
     def point(obj,dest):
         obj.rotation_euler=(Vector(dest)-obj.location).to_track_quat('-Z','Y').to_euler()
@@ -111,6 +114,9 @@ def show(name):
     if item=='cake':
         sc.render.image_settings.quality=88
         sc.view_settings.exposure=-.68
+    if name=='cake-open':
+        sc.render.resolution_x=sc.render.resolution_y=580
+        sc.render.image_settings.quality=80
     sc.render.filepath=str(base/'stills'/(name+'.webp'))
     if item=='lock':sc.render.image_settings.quality=83
     bpy.ops.render.render(write_still=True)

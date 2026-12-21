@@ -125,7 +125,7 @@ document.addEventListener('visibilitychange',()=>{
 })
 
 // Require sustained air energy above the ambient baseline. No recording or network IO.
-export function detector(){
+export function detector(level){
   let start,noise=0,above=0,last
   return (data,t)=>{
     start??=t
@@ -134,13 +134,20 @@ export function detector(){
     let sum=0
     for(let v of data)sum+=v*v
     let rms=Math.sqrt(sum/data.length)
-    if(t-start<410){noise=noise*.86+rms*.14;return false}
-    const strong=rms>Math.max(.032,Math.min(noise*2.5,.14))
+    if(t-start<410){
+      noise=noise*.86+rms*.14
+      level?.(0,true)
+      return false
+    }
+    const floor=Math.min(noise,.064)
+    const threshold=Math.max(.032,Math.min(floor*2.5,.14))
+    level?.(Math.min(1,Math.max(0,(rms-floor*1.12)/(threshold*1.4-floor))),false)
+    const strong=rms>threshold
     above=strong?above+delta:Math.max(0,above-delta*1.5)
     return above>185
   }
 }
-export function listen({ready,blown,failed}){
+export function listen({ready,level,blown,failed}){
   let running=true,stream,source,frame,limit
   function stop(){
     if(!running)return
@@ -159,14 +166,14 @@ export function listen({ready,blown,failed}){
     stream=input
     const meter=ac.createAnalyser()
     meter.fftSize=1024
-    const samples=new Float32Array(meter.fftSize),test=detector()
+    const samples=new Float32Array(meter.fftSize),test=detector(level)
     source=ac.createMediaStreamSource(input)
     source.connect(meter)
     input.getTracks().forEach(track=>track.addEventListener('ended',fail))
     ready()
     function read(time){
       if(!running)return
-      meter.getFloatTimeDomainData(samples)
+      try{meter.getFloatTimeDomainData(samples)}catch{return fail()}
       if(test(samples,time)){stop();blown();return}
       frame=requestAnimationFrame(read)
     }

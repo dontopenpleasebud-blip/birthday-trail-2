@@ -32,7 +32,7 @@ function stills(layers){
     wax.push(style)
   }
   row('fruit',[6,7,0,1])
-  part('knife')
+  part('loose-piece')
   function move(style,visible,y,sx=1,sy=1,angle=0){
     style.opacity=clamp(visible)
     style.transform='translateY('+lift(y)+') rotate('+angle+'rad) scale('+sx+','+sy+')'

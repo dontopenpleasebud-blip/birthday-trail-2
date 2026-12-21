@@ -1,3 +1,4 @@
+import {icingMemory} from './sharing.js'
 import {ease} from './poses.js'
 
 const {sin,PI,min,max,abs}=Math
@@ -7,7 +8,7 @@ const approach=(x,dest,rate,dt)=>x+(dest-x)*(1-Math.exp(-rate*dt))
 // Only transient story events live here. Never retain pointer paths, photos,
 // form contents, or any data outside the current page.
 export function memory(){
-  return {lastInput:0,taps:[0,0],visits:{},petals:0,prints:0,cream:false,
+  return {lastInput:0,taps:[0,0],visits:{},petals:0,prints:0,cream:false,mochiCream:false,wiped:false,
     stumbles:0,helped:false,shared:[0,0],lastShared:-Infinity,secret:false}
 }
 export function wake(s){
@@ -45,8 +46,8 @@ export function remember(s,changed){
     if(m.cue?.chapter!==s.chapter)m.cue=null
   }
   if(s.camera?.step==='ready')m.prints=max(m.prints,s.camera.shot||1)
-  if(s.phase==='served')m.cream=true
-  if(s.phase==='assembling')m.cream=false
+  if(s.phase==='served'&&s.shareTime!=null)icingMemory(m,s.shareTime)
+  if(s.phase==='assembling')m.cream=m.mochiCream=m.wiped=false
   if(abs(s.walk)>.045||s.opening||s.goodbye||s.farewell)wake(s)
   if(s.crossing?.weight>.23)m.shared=[0,0]
   if(m.rescueAt!=null&&(s.crossing?.weight>.26||s.farewell))m.rescueAt=null

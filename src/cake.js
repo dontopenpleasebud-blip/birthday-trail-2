@@ -1,3 +1,5 @@
+import {ease} from './poses.js'
+import {carve,equip,separation,handoff} from './carving.js'
 import * as T from 'three'
 import {pastry,berryPose,waxPose,candlelight,wicks,crumbs,pitch,mood} from './patisserie.js'
 import {presentSlice} from './serving.js'
@@ -51,7 +53,7 @@ function prepare(o){
     }
     if(mat.name==='Strawberry coulis')mat.envMapIntensity=1.18
   })
-  return {grain,fruit,lights,shadows,toss:new T.Object3D()}
+  return {grain,fruit,lights,shadows,toss:new T.Object3D(),tools:equip(node,model)}
 }
 function setMorph(part,value){
   part.traverse(m=>{if(m.morphTargetInfluences)m.morphTargetInfluences[0]=value})
@@ -60,19 +62,16 @@ export function cake(o,s){
   const {age,phase}=s
   const {grain,fruit,lights,shadows,toss}=o.bakery??=prepare(o)
   const cut=phase==='cutting'||phase==='dragging'?s.cutTime:phase==='served'?3.65:0
-  const slide=out((cut-1.58)/.92)
+  const {slide,lift:clearance,gap}=separation(cut)
   const frame=pastry(age)
-  o.root.rotation.x=pitch+slide*.058
-  o.root.rotation.y=-.09*slide+frame.tilt
+  // Present the cutting lanes at a three-quarter angle. A knife pointing
+  // straight at the camera would hide its entire blade behind the handle.
+  const turn=s.reduced?0:phase==='blowing'?ease((s.blowTime-1.04)/.45):
+    ['ready','dragging','cutting'].includes(phase)?1-ease((cut-1.42)/.79):0
+  o.root.rotation.x=pitch+slide*.058+turn*.083
+  o.root.rotation.y=frame.tilt-turn*(.485-.158*ease((cut-.64)/.36))
   const node=o.node
-  const knife=node.Knife
-  knife.visible=cut>0&&cut<1.62
-  if(knife.visible){
-    const step=cut<.81?0:1,f=(cut-.81*step)/.81
-    knife.rotation.y=-PI/2+step*PI/4
-    knife.rotation.z=.04+.22*abs(f-.5)
-    knife.position.set(0,1.93-1.93*sin(f*PI),0)
-  }
+  carve(o,s,cut)
   node.Plate.position.y=frame.plate
   node.Plate.visible=age>0
   for(let j=0;j<3;j++){
@@ -122,23 +121,26 @@ export function cake(o,s){
   grain.count=count
   if(count)grain.instanceMatrix.needsUpdate=true
   for(let part of o.slices){
-    part.position.x=.47*slide
+    if(cut>=handoff)part.visible=false
+    part.position.x=.47*slide+gap
     part.position.z=1.105*slide
-    part.position.y+=slide*.085+sin(slide*PI)*.16
+    part.position.y+=clearance
     part.rotation.y=slide*.125
   }
   const unit=o.width/4.1
   for(let i=0;i<4;i++){
     const candle=node['Candle'+(i+1)],wax=waxPose(age,i)
-    const lift=phase==='lit'||phase==='assembling'?0:phase==='blowing'?out((s.blowTime-.33)/.66):1
+    const lift=phase==='lit'||phase==='assembling'?0:phase==='blowing'?out((s.blowTime-.62)/.71):1
     candle.visible=wax.u>0&&lift<1
     candle.position.y=1.68+wax.lift+lift*1.67
     candle.scale.setScalar(1-lift)
     lights[i].distance=unit*3.85
+    const wind=s.air
+    lights[i].position.x=wicks[i][0]+(phase==='lit'&&wind?wind.level*wind.dir*.078:0)
     lights[i].intensity=.28*candlelight(s,i)*unit*unit
     lights[i].visible=s.chapter==='cake'&&['assembling','lit','blowing'].includes(phase)
   }
-  presentSlice(o,cut)
+  presentSlice(o,cut,s)
 }
 
 // Keep the warm bounce on the cheek facing the cake even when the bears

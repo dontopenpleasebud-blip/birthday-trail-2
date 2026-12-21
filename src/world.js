@@ -16,7 +16,7 @@ const {PI,sin,cos,max,min}=Math
 export const clamp=x=>max(0,min(1,x))
 const dims={flower:[2,0],camera:[3.8,0],butterfly:[2.42,0],posy:[2.42,0],cake:[4.1,1.19],lock:[3.22,.41],heart:[2.4,-.046],star:[2.1,0],balloon:[4.2,-.758],mochi:[2.42,1],cocoa:[2.42,1],envelope:[2.42,0]}
 // Costume pieces use local head coordinates so they follow the neck rig.
-function pastryCostume(a){
+export function pastryCostume(a){
   const whites=new T.MeshStandardMaterial({color:0xfff8e7,roughness:.73})
   const ribbon=new T.MeshStandardMaterial({color:a.name==='mochi'?0xfb5780:0xf3aa2d,roughness:.38})
   const hat=new T.Group(),side=a.name==='mochi'?1:-1
@@ -34,13 +34,11 @@ function pastryCostume(a){
   hat.rotation.z=side*.105
   a.node.Head.add(hat)
   a.hat=hat
-  if(side<0){
-    a.icing=new T.Group()
-    bun(a.icing,-.037,.407,.60,.068,.053,.048)
-    bun(a.icing,-.071,.373,.585,.032,.053,.043)
-    bun(a.icing,-.11,.319,.577,.022,.02,.016)
-    a.node.Head.add(a.icing)
-  }
+  a.icing=new T.Group()
+  bun(a.icing,-.037,.401,.618,.079,.057,.055)
+  bun(a.icing,-.077,.37,.603,.038,.06,.051)
+  bun(a.icing,-.11,.319,.577,.022,.02,.016)
+  a.node.Head.add(a.icing)
 }
 export function drawObject(o,s,t){
   let {name,root,node}=o

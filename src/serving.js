@@ -1,3 +1,5 @@
+import {handoff,presentation} from './carving.js'
+import {taste,wipeNose} from './sharing.js'
 import * as T from 'three'
 import {ease} from './poses.js'
 const {min,max,PI,sin}=Math
@@ -32,6 +34,7 @@ export function setTable(cake,bears){
   if(!cake.focus){
     const focus=cake.focus=new T.Group()
     const plate=cake.node.Plate.clone()
+    cake.giftPlate=plate
     plate.position.y=0;plate.scale.set(.68,1,.68)
     const hero=portion(cake)
     const base=new T.Group()
@@ -59,13 +62,16 @@ export function passSlices(cake,bears,s){
     if(!o.dish||!o.bite)continue
     const part=o.bite
     const right=o.name==='cocoa'
+    const score=taste(s.shareTime??0,!right)
     const t=ease((s.cutTime-(right?2.59:2.25))/.88)
-    part.visible=t>0&&['cutting','served'].includes(s.phase)
+    part.visible=t>0&&score.plate>0&&['cutting','served'].includes(s.phase)
     if(!part.visible)continue
     // Bake the flight in camera space, then transform back to the
     // moving saucer so the cake stays planted on it after landing.
     target.set(0,-.001,0)
-    part.scale.setScalar(.245*(.23+.77*t))
+    part.scale.setScalar(.245*(.23+.77*t)*(1-.28*score.bitten))
+    const fruit=part.getObjectByName('Berry0')
+    if(fruit)fruit.visible=score.bitten<.45
     part.rotation.set(0,(right?-1:1)*(1-t)*2.65,0)
     if(t<1){
       start.set(0,0,0)
@@ -77,16 +83,27 @@ export function passSlices(cake,bears,s){
     }
     part.position.copy(target)
   }
+  if(s.phase==='served'&&s.shareTime>0&&s.cast?.mochi?.action==='taste'&&s.cast.cocoa?.action==='taste')
+    wipeNose(bears.find(b=>b.name==='mochi'),bears.find(b=>b.name==='cocoa'),s.shareTime)
 }
-export function presentSlice(o,cut){
+export function presentSlice(o,cut,s){
   if(!o.focus)return
-  const t=ease((cut-1.87)/1.03),take=ease((cut-2.19)/.26)
-  o.model.scale.setScalar(max(.0001,1-t))
-  o.model.position.y=-1.19*(1-t)-.43*t
-  o.model.visible=t<.997
-  o.focus.visible=take>0
-  o.focus.position.set(.64*(1-t)+.16*t,.25*sin(t*Math.PI)+.85*t,1.75)
-  o.focus.rotation.y=(1-t)*-.63+.024
-  o.focus.rotation.x=-.082
-  o.focus.scale.setScalar(max(.001,take*(.72+t*.64)))
+  // At handoff the loose wedge and its presentation copy have identical
+  // world transforms. Only then can the rest of the cake recede.
+  const t=ease((cut-handoff)/.83),away=ease((cut-handoff)/.72)
+  o.model.scale.setScalar(max(.0001,1-away))
+  o.model.position.y=-1.19*(1-away)-.43*away
+  o.model.visible=away<.997
+  o.focus.visible=cut>=handoff
+  if(!o.focus.visible)return
+  const {tuck,float}=presentation(s)
+  const a=.125,b=.47+.29*Math.cos(a)+.69*sin(a),z=1.105+.69*Math.cos(a)-.29*sin(a)
+  o.focus.position.set(b*(1-t),.23*sin(t*PI)-.075*(1-t)+.85*t+float+.70*tuck,z*(1-t)+1.75*t)
+  o.focus.rotation.y=(1-t)*(a-.78)+.024*t+float*1.37
+  o.focus.rotation.x=-.082*t
+  o.focus.scale.setScalar(1+.36*t-.33*tuck)
+  const catchPlate=ease((cut-handoff)/.52)
+  o.giftPlate.position.y=-.39*(1-catchPlate)
+  o.giftPlate.scale.set(.68*catchPlate,.94+.06*catchPlate,.68*catchPlate)
+  o.giftPlate.visible=catchPlate>.005
 }

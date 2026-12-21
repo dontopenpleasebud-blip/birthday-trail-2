@@ -1,3 +1,6 @@
+import {freshAir,sweep,updateWind,candleEffects} from './breath.js'
+import {lastBite} from './sharing.js'
+import {dragStroke,drawing,firstCut} from './carving.js'
 import {oven} from './oven.js'
 import {impacts,ignition,flight,readyAt} from './patisserie.js'
 import {curtain} from './photography.js'
@@ -330,10 +333,18 @@ const flames=wicks.map(([x,y],i)=>{
   f.style.animationDelay=(-i*.13)+'s'
   $('#flames').append(f);return f
 })
+const breathe=candleEffects($('#flames'),flames,wicks)
+const drawCut=drawing(cake)
+const meter=$('#breathLevel'),breath=$('.breath')
+s.air=freshAir()
 let cancelListening, listening=false, disableMic=false, announced=false
 function releaseMic(){
   cancelListening?.()
   cancelListening=null;listening=false
+  s.air.mic=0
+  breath.hidden=true
+  meter.value=0
+  mic.setAttribute('aria-pressed','false')
   mic.querySelector('span').textContent='Blow with mic'
 }
 function phase(p){
@@ -345,15 +356,23 @@ function phase(p){
   mic.hidden=tap.hidden||disableMic
   cut.hidden=!['ready','dragging'].includes(p)
   $('#slice').hidden=p!=='served'
-  if(p==='ready'){s.trayAt??=s.elapsed;cake.style.setProperty('--progress','0%')}
+  if(p==='ready'){
+    s.trayAt??=s.elapsed
+    if(!cake.classList.contains('live')){
+      for(const name of ['cake-open','cake-bite','cake-gift','mochi-tasting','cocoa-tasting']){
+        const art=el('img')
+        art.src=asset('stills/'+name+'.webp')
+      }
+    }
+  }
   $('#replayCake').hidden=p!=='served'
   $('#cake h2').textContent=p==='served'?'The first slice is yours':['ready','cutting','dragging'].includes(p)?'Time to cut the cake':'Make a wish'
   status.textContent=({
     assembling:'A little something sweet for you…',
-    lit:disableMic?'Tap a flame or use the button below.':'Use your mic to blow, or swipe across the flames.',
+    lit:disableMic?'Swipe across the flames or use the button below.':'Blow with your mic or swipe across the flames.',
     blowing:'May it come true, Bhargavi.',
-    ready:'Swipe down through the cake to cut your slice.',
-    dragging:'A little further…',
+    ready:'Slide your finger down through the cake.',
+    dragging:'Keep sliding down…',
     cutting:'Just a little more…',
     served:'Happy birthday, Bhargavi. You get the first bite, always.'
   })[p]
@@ -362,8 +381,12 @@ function phase(p){
 function startCake(){
   releaseMic()
   s.age=0;s.trayAt=null;s.cutTime=s.blowTime=0;announced=false;pressed=null
+  s.air=freshAir();s.shareTime=null;s.tool=null;s.resumeSharing=0
+  disableMic=false
+  s.friends.cream=s.friends.mochiCream=s.friends.wiped=false
   flames.forEach(f=>f.classList.remove('ignited'))
   phase('assembling')
+  breathe(s)
   sound.quietCake(false)
   paintCake(s)
 }
@@ -374,37 +397,45 @@ function blow(){
   s.blowTime=0
   s.pulse(8)
   sound.fx('puff')
-  flames.forEach((f,i)=>{
-    const extinguish=()=>{
-      f.classList.remove('ignited');particles(f,6,'smoke')
-      anim(f,[{opacity:1,transform:'rotate(0)'},{opacity:.7,transform:'skewX(-34deg) scaleY(.78)'},{opacity:0,transform:'skewX(-50deg) scaleY(.08)'}],245)
-    }
-    later(extinguish,i*74)
-  })
+  pressed=null
+  s.air.level=1
   s.cheer=s.elapsed+1.72
 }
 mic.onclick=()=>{
+  if(s.phase!=='lit')return
   if(listening){releaseMic();phase('lit');return}
+  s.air=freshAir()
+  mic.setAttribute('aria-pressed','true')
   listening=true;status.textContent='Allow your mic for this wish, or tap below.'
   mic.querySelector('span').textContent='Cancel mic'
   cancelListening=sound.listen({
     ready(){
       mic.querySelector('span').textContent='Listening · stop'
+      breath.hidden=false
       status.textContent='Take a breath, then gently blow towards your phone.'
+    },
+    level(value,calibrating){
+      if(!listening)return
+      s.air.mic=value
+      const label=breath.querySelector('span')
+      const hint=calibrating?'Listening…':'Your breath'
+      if(label.textContent!==hint)label.textContent=hint
     },
     blown:blow,
     failed(){
       releaseMic();disableMic=true;phase('lit')
-      status.textContent='Mic unavailable. Tap a flame or use the button below.'
+      status.textContent='Mic unavailable. Swipe across the flames or tap below.'
       tap.focus({preventScroll:true})
     }
   })
 }
 let pressed
-function releaseKnife(){
+function releaseKnife(e){
+  if(e?.pointerId!=null&&pressed&&e.pointerId!==pressed.id)return
   pressed=null
+  s.air.swipe=0
   if(s.phase==='dragging'){
-    s.cutTime=0
+    s.cutTime=0;s.tool=null
     phase('ready')
   }
 }
@@ -415,38 +446,52 @@ function cutCake(){
   sound.fx('cut')
   phase('cutting')
 }
-tap.onclick=blow
+tap.onclick=()=>{s.air.dir=1;blow()}
 cut.onclick=e=>{if(e.detail===0)cutCake()}
 $('#replayCake').onclick=startCake
 cake.onpointerdown=e=>{
-  if(e.isPrimary===false||e.button>0||!['lit','ready'].includes(s.phase))return
+  if(pressed||e.isPrimary===false||e.button>0||!['lit','ready'].includes(s.phase))return
   const area=cake.getBoundingClientRect(),size=Math.max(1,area.width)
   const u=(e.clientX-area.left)/size,v=(e.clientY-area.top)/size
-  if(s.phase==='lit'&&!nearFlames(u,v,size,wicks))return
-  if(s.phase==='ready'&&(u<.145||u>.855||v<.06||v>.78))return
-  pressed={x:e.clientX,y:e.clientY,id:e.pointerId,length:Math.max(45,size*.225)}
+  const hit=nearFlames(u,v,size,wicks)
+  if(s.phase==='lit'&&!hit&&(u<.095||u>.905||v<.07||v>.24))return
+  if(s.phase==='ready'&&(u<.145||u>.855||v<.206||v>.755))return
+  pressed={x:e.clientX,y:e.clientY,u,v,id:e.pointerId,hit,size,length:Math.max(40,size*.273),pass:0,farthest:0}
   cake.setPointerCapture?.(e.pointerId)
 }
 cake.onpointermove=e=>{
   if(!pressed||e.pointerId!==pressed.id)return
   const dx=e.clientX-pressed.x,dy=e.clientY-pressed.y
+  pressed.farthest=Math.max(pressed.farthest,Math.hypot(dx,dy))
   if(s.phase==='lit'){
-    if(Math.abs(dy)>20&&Math.abs(dy)>Math.abs(dx)){releaseKnife();return}
-    if(Math.abs(dx)>30&&Math.abs(dx)>Math.abs(dy)*1.3){blow();pressed=null}
+    const pass=sweep(pressed,{x:e.clientX,y:e.clientY},pressed.size)
+    if(pass.cancel){releaseKnife();return}
+    s.air.dir=pass.dir;s.air.x=pass.x;s.air.swipe=pass.level
+    if(pass.done)blow()
     return
   }
-  if(s.phase==='ready'&&dy>6)phase('dragging')
+  const stroke=dragStroke(pressed,e.clientX,e.clientY)
+  if(stroke.across||dy< -14){releaseKnife();return}
+  if(s.phase==='ready'&&dy>5)phase('dragging')
   if(s.phase==='dragging'){
-    const filled=clamp(dy/pressed.length)
-    s.cutTime=.404*filled
-    cake.style.setProperty('--progress',filled*100+'%')
-    if(filled>=1&&Math.abs(dx)<dy*1.55)cutCake()
+    s.tool=stroke
+    s.cutTime=firstCut*stroke.depth
+    cake.style.setProperty('--tool-x',stroke.x*100+'%')
+    cake.style.setProperty('--tool-y',stroke.y*100+'%')
+    const pass=Math.floor(stroke.depth*3)
+    if(pass>pressed.pass&&pass<3)s.pulse(6)
+    pressed.pass=Math.max(pass,pressed.pass)
+    if(stroke.done){
+      // Preserve a visible plunge even on a single-frame flick.
+      s.cutTime=Math.min(s.cutTime,(s.lastDepth||0)+.079)
+      cutCake()
+    }
   }
 }
 cake.onpointercancel=cake.onlostpointercapture=releaseKnife
 cake.onpointerup=e=>{
   if(!pressed||pressed.id!==e.pointerId)return
-  if(s.phase==='lit'&&Math.hypot(e.clientX-pressed.x,e.clientY-pressed.y)<=12)blow()
+  if(s.phase==='lit'&&pressed.hit&&pressed.farthest<=10&&Math.hypot(e.clientX-pressed.x,e.clientY-pressed.y)<=10)blow()
   else cake.onpointermove(e)
   releaseKnife()
 }
@@ -469,15 +514,21 @@ function progressCake(dt){
     if(s.age>=readyAt)phase('lit')
   }else if(s.phase==='blowing'){
     s.blowTime+=dt
-    if(s.blowTime>=1.44||reduced){phase('ready');sound.fx('chime')}
+    if(s.blowTime>=1.49||reduced){
+      flames.forEach(f=>f.classList.remove('ignited'))
+      phase('ready');sound.fx('chime')
+    }
   }else if(s.phase==='cutting'){
     s.cutTime+=dt
     if(s.cutTime>=3.53||reduced){
       s.cutTime=3.65
+      s.shareTime=reduced?lastBite:0
       phase('served');particles(cake,35,'petal')
-      sound.fx('sparkle');s.cheer=s.elapsed+2
-
+      sound.fx('sparkle')
     }
+  }else if(s.phase==='served'&&s.shareTime<lastBite&&s.elapsed>=(s.resumeSharing||0)&&
+    !(s.crossing?.weight>.05)&&Math.abs(s.walk)<.1){
+    s.shareTime=Math.min(lastBite,s.shareTime+dt)
   }
 }
 // A single clock keeps the 3D seal, water contact, spray and final
@@ -730,6 +781,7 @@ function selectChapter(forced){
   if(name==='balloons'&&s.flightStart===null)balloons.launch()
   if(name==='portrait'&&!reduced)particles($('#butterfly'),15,'petal')
   if(name==='cake'&&s.phase==='idle')startCake()
+  if(name==='cake'&&s.phase==='served')s.resumeSharing=s.elapsed+1.23
   if(name==='wish'&&!reduced)passage.warm()
   if(name==='finale'&&firstArrival&&!leaving)reveal()
 }
@@ -757,7 +809,7 @@ const flying=castButtons.map(b=>{
   const saucer=el('span','saucer')
   const bite=el('span','tiny-slice')
   b.append(saucer,bite,el('i','bear-target'))
-  if(b.dataset.art==='cocoa')b.append(el('i','icing-dot'))
+  b.append(el('i','icing-dot'))
   return bite
 })
 function performStory(dt){
@@ -770,8 +822,15 @@ function performStory(dt){
   }
   if(s.chapter!=='cake')return
   const r=cake.getBoundingClientRect()
-  const fly=ease((s.cutTime-1.87)/1.03)
-  cake.style.setProperty('--serve',String(fly))
+  if(s.phase==='served'){
+    if(s.friends.wiped&&!s.reduced&&s.cast.mochi.action==='taste'){
+      const a=s.cast.mochi,j=s.shareTime
+      pair.dataset.mood='sharing'
+      pair.style.setProperty('--lovers',(a.y-a.width*(.17+.15*ease((j-4.93)/1.34)))+'px')
+      pair.style.setProperty('--bashful',String(ease((j-4.97)/.52)*(1-ease((j-6.03)/.58))))
+    }
+    return
+  }
   for(const [i,bite] of flying.entries()){
     const actor=s.cast[i?'cocoa':'mochi']
     const f=ease((s.cutTime-(i?2.59:2.25))/.88)
@@ -793,7 +852,7 @@ function tick(now){
   // Coalesce idle frames before doing layout, rigging or updating the GPU.
   const busy=intro<introEnd||opening||leaving||Math.abs(s.walk)>.04||drag||s.elapsed<(s.cheer||0)||
     s.elapsed-s.friends.cue?.at<2.36||s.sceneAge<2.55||s.chapter==='portrait'&&(s.sceneAge<10||roses.flying())||s.chapter==='snapshot'&&(s.camera.prep<3||s.camera.step!=='idle'&&s.camera.t<curtain)||
-    s.chapter==='cake'&&['assembling','blowing','dragging','cutting'].includes(s.phase)||
+    s.chapter==='cake'&&(['assembling','blowing','dragging','cutting'].includes(s.phase)||listening||pressed||s.phase==='served'&&s.shareTime<lastBite)||
     s.chapter==='balloons'&&balloons.busy()
   s.frameInterval=reduced?100:busy&&!s.limited?15.8:s.limited&&!busy?41:32
   if(!needsScene&&scrollY===oldY&&now-prev<s.frameInterval)return
@@ -825,12 +884,16 @@ function tick(now){
     sound.quietCake(assembling&&s.age>=3.18)
     sound.kindle(assembling&&!paused?s.age-ignition[0]+flight:-1)
     paintCake(s)
-  }
-  if(s.chapter==='cake'&&!cake.classList.contains('live')&&['dragging','cutting'].includes(s.phase)){
-    const depth=s.cutTime/.81
-    layers.style.setProperty('--press',Math.abs(Math.sin(depth*Math.PI))*29+'%')
-    layers.style.setProperty('--angle',depth>1?'20deg':'0deg')
-    layers.style.setProperty('--knife-opacity',depth>2?'0':'1')
+    s.lastDepth=s.phase==='dragging'?s.cutTime:0
+    if(s.phase==='lit'||s.phase==='blowing'||s.phase==='ready'){
+      updateWind(s,dt)
+      if(!breath.hidden){
+        meter.value=s.air.level
+        breath.style.setProperty('--air',s.air.level.toFixed(3))
+      }
+      breathe(s)
+    }
+    if(!cake.classList.contains('live'))drawCut(s)
   }
   if(s.albumUnlocked&&(s.chapter==='finale'||s.crossing?.index===scenes.length-2)){
     if(!drag&&!reduced&&!(cosmos.contains(document.activeElement)&&document.activeElement?.matches(':focus-visible'))){

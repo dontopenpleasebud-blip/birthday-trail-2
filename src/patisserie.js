@@ -1,3 +1,4 @@
+import {fireShape} from './breath.js'
 // Model units, seconds, and the same paused clock for WebGL and the cutouts.
 const {sin,cos,PI,max,min,exp}=Math
 const clamp=x=>min(1,max(0,x))
@@ -15,15 +16,15 @@ export function flamePosition(i){
 }
 export function candlelight(s,i){
   const strike=release((s.age-ignition[i])/.135)
-  const snuff=s.phase==='blowing'?ease((s.blowTime-i*.074)/.235):0
+  const {strength}=fireShape(s,i)
   if(!['assembling','lit','blowing'].includes(s.phase))return 0
-  if(s.reduced)return 1-snuff
+  if(s.reduced)return strength
   const t=s.age
-  return strike*(1-snuff)*(1+.055*sin(16*t+i*3.25)+.041*cos(23*t-i)+.45*exp(-max(0,t-ignition[i])*9))
+  return strike*strength*(1+.055*sin(16*t+i*3.25)+.041*cos(23*t-i)+.45*exp(-max(0,t-ignition[i])*9))
 }
 export function mood(s){
   if(s.chapter!=='cake'||!['assembling','lit','blowing'].includes(s.phase))return {shade:0,warmth:0}
-  const shade=ease((s.age-3.18)/1.35)*(s.phase==='blowing'?1-ease(s.blowTime/.95):1)
+  const shade=ease((s.age-3.18)/1.35)*(s.phase==='blowing'?1-ease((s.blowTime-.16)/1.22):1)
   let warmth=0
   for(let i=0;i<4;i++)warmth+=candlelight(s,i)*.25
   return {shade,warmth}

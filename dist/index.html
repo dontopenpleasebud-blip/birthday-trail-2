@@ -129,10 +129,11 @@
   <section id="cake">
     <h2>Make a wish</h2>
     <p id="cakeText" aria-live="polite">A little something sweet for you…</p>
-    <div class="cake art" data-art="cake" role="group" aria-label="Birthday cake" aria-describedby="cakeText"><div id="flames"></div><div class="cut-guide" aria-hidden="true"></div></div>
+    <div class="cake art" data-art="cake" role="group" aria-label="Birthday cake" aria-describedby="cakeText"><div id="flames" aria-hidden="true"></div>
+      <div class="breath" hidden><span>Listening</span><meter id="breathLevel" min="0" max="1" value="0" aria-label="Breath strength"></meter><i aria-hidden="true"></i></div><div class="cut-guide" aria-hidden="true"></div><div class="cut-zone" aria-hidden="true"></div></div>
     <div class="actions">
       <button class="primary" id="mic" hidden><svg><use href="#mic-icon"/></svg><span>Blow with mic</span></button>
-      <button class="secondary" id="tap" hidden>Tap to blow out</button>
+      <button class="secondary" id="tap" hidden>Blow out candles</button>
       <button class="accessible-cut" id="cut" hidden>Cut with keyboard</button>
       <button class="primary" id="slice" data-next="wish" hidden>Continue <svg><use href="#down"/></svg></button>
     </div>

@@ -64,7 +64,7 @@ const wait=t=>{
   const actions=[]
   for(let j=0;j<Math.round(t/dt);j++){
     s.elapsed+=dt;play(dt)
-    for(const {action,u} of Object.values(s.cast))assert(action in poses&&u>=0&&u<=1)
+    for(const {action,u} of Object.values(s.cast))assert((action in poses||action==='taste')&&u>=0&&u<=1)
     const act=s.cast.mochi.action
     if(actions.at(-1)!==act)actions.push(act)
   }
@@ -86,7 +86,10 @@ const sleepy=wait(21)
 for(const act of ['sit','yawn','stretch'])assert(sleepy.includes(act))
 wake(s);wait(.2)
 assert.notEqual(s.cast.mochi.action,'sit')
-s.chapter='cake';s.phase='served';wait(.2)
+s.chapter='cake';s.phase='served';s.shareTime=.36;wait(.2)
+assert(!s.friends.cream)
+s.shareTime=1.46;wait(.2)
+assert(s.friends.mochiCream)
 assert(s.friends.cream)
 s.chapter='wish'
 const first=wait(3)

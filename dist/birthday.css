@@ -170,7 +170,9 @@ nav [aria-current=true]:after{opacity:.9;width:21px}
 .cake{width:min(101vw,54svh,530px);max-width:560px;touch-action:pan-y;transition:filter .4s}
 .cake:after{width:80%;left:10%;bottom:5%}
 .cake.lit,.cake.ready{cursor:pointer}
-.cake.ready{touch-action:none}
+.cake.ready{touch-action:pan-y}
+.cut-zone{display:none;position:absolute;inset:20.6% 14.5% 24.5%;z-index:3;touch-action:none}
+.cake.ready .cut-zone,.cake.dragging .cut-zone{display:block}
 .actions{display:flex;flex-direction:column;min-height:94px;align-items:center}
 #replayCake{flex-direction:row}
 #replayCake svg{animation:none}
@@ -432,9 +434,9 @@ body:not(.locked) .toys{opacity:0}
 #cake h2{max-width:96vw}
 #cake .fire{width:3.2%;height:7.6%;border-radius:58% 42% 46% 54%/82% 82% 18% 18%;background:radial-gradient(ellipse at 50% 91%,#8474f4 0%,#ffbc42 10%,white 20%,#fffeb4 37%,#ffc348 62%,#ff8c12 80%);box-shadow:0 0 5px 1px #ffe297,0 0 20px 7px #ff8e2196,0 0 2.8em 1.25em #ff963056}
 #cake .fire.ignited:before{content:'';position:absolute;inset:30% 24% 3%;border-radius:100% 45% 60% 42%;background:#fff9cf;filter:blur(2px)}
-.cake.lit{touch-action:pan-y}
+.cake.lit{touch-action:pan-y pinch-zoom}
 #cake .fire{animation:none;scale:0;transition:scale .18s cubic-bezier(.26,.86,.45,1.5)}
-#cake .fire.ignited{scale:1;animation:flicker .37s ease-in-out infinite alternate}
+#cake .fire.ignited{scale:var(--thin,1) var(--bend,1);rotate:var(--lean,0deg);opacity:var(--heat,1);animation:flicker .37s ease-in-out infinite alternate}
 #cake .fire:nth-child(2n).ignited{animation-duration:.29s}
 #cake .fire:nth-child(3).ignited{animation-duration:.44s}
 #cake .fire.ignited:after{content:"";position:absolute;inset:7% -285% -210%;background:radial-gradient(ellipse,#ffb83d38,transparent 68%);mix-blend-mode:screen}
@@ -468,22 +470,22 @@ body:not(.locked) .toys{opacity:0}
 .baked,.part{position:absolute;inset:0;pointer-events:none}
 .cake.live .baked,.cake.served .baked,.cake.lit .baked,.cake.blowing .baked,.cake.ready .baked{display:none}
 .cake.idle:before,.cake.idle:after,.cake.assembling:before{visibility:hidden}
-.cake:is(.ready,.dragging,.cutting){--still:url(stills/cake-bare.webp);touch-action:none}
+.cake:is(.ready,.dragging,.cutting){--still:url(stills/cake-bare.webp)}
 .baked{z-index:1}
 .part{display:none;background:center/contain no-repeat}
-.assembling .part:not(.knife){display:block;opacity:0}
+.assembling .part:not(.loose-piece){display:block;opacity:0}
 .part.plate{background-image:url(stills/cake-plate.webp);transform-origin:50% 74%}
 .part.base{background-image:url(stills/cake-base.webp);transform-origin:50% 74%}
 .part.filling1{background-image:url(stills/cake-filling1.webp);transform-origin:50% 66%}
 .part.middle{background-image:url(stills/cake-middle.webp);transform-origin:50% 62%}
 .part.filling2{background-image:url(stills/cake-filling2.webp);transform-origin:50% 53%}
 .part.top{background-image:url(stills/cake-top.webp);transform-origin:50% 50%}
-.assembling .part.syrup:not(.knife){opacity:1;clip-path:ellipse(0 0);background-image:url(stills/cake-syrup.webp)}
+.assembling .part.syrup:not(.loose-piece){opacity:1;clip-path:ellipse(0 0);background-image:url(stills/cake-syrup.webp)}
 .part.orchard{background-image:url(stills/cake-orchard.webp)}
 .part.fruit{background-image:url(stills/cake-fruit.webp)}
 .part.wicks{background-image:url(stills/cake-wicks.webp)}
-.dragging .knife,.cutting .knife{display:block;background-image:url(stills/cake-knife.webp);transform-origin:50% 33%;translate:0 var(--press);rotate:var(--angle);opacity:var(--knife-opacity)}
 .cake #flames{z-index:2}
+#cake :is(.lit,.blowing) .fire.ignited{transition:none}
 @media(prefers-reduced-motion:reduce){#cake .fire.ignited{animation:none;transition:none}}
 /* The pool covers the page. The original envelope is the only model
    in front of it until the seal touches the water. */
@@ -544,10 +546,8 @@ body.over-pool #scene{z-index:24}
 .accessible-cut:not(:focus-visible){position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap;pointer-events:none}
 .accessible-cut:focus-visible{padding:10px 18px;background:#972449;color:white;border-radius:32px}
 .cake.ready,.cake.dragging{cursor:ns-resize;user-select:none;-webkit-touch-callout:none}
-.cake.dragging .cut-guide{display:block}
-.cake.dragging .cut-guide:before{animation:none;top:var(--progress)}
-.cake:is(.cutting,.served):not(.live):before{scale:calc(1 - var(--serve,0));opacity:calc(1 - var(--serve,0))}
-.cake:is(.cutting,.served):not(.live):after{display:block;content:'';position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 8px 7px #460c412e);background:url(stills/cake-gift.webp) center/contain no-repeat;scale:var(--serve);opacity:var(--serve)}
+.cake.dragging .cut-guide{display:none}
+
 @media(max-height:730px){
  #finale .primary{min-height:42px}
  #finale #cosmos{width:min(97vw,66svh);height:min(30svh,370px)}
@@ -930,3 +930,35 @@ body:has(dialog[open]) #portrait:before,#story #portrait:not(.near):before{anima
 #balloons:not(.near) #balloonStar span{animation-play-state:paused}
 .ball[data-airborne=false]:after{pointer-events:none}
 .ball:focus-visible{opacity:1!important}
+
+/* The meter and smoke stay relative to the same square as the four wicks. */
+.wisps{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;fill:none;stroke:#fffae8;stroke-linecap:round;filter:blur(.9px);display:none}
+.blowing .wisps{display:block}
+.breath{position:absolute;z-index:3;left:50%;bottom:0;transform:translateX(-50%);pointer-events:none;display:flex;align-items:center;gap:9px;white-space:nowrap;padding:4px 12px;border-radius:20px;background:#371637c9;color:#fff8db;border:1px solid #ffcb975e;font:14px/1.2 Itim,serif;box-shadow:0 3px 11px #33062630}
+.breath meter{position:absolute;clip-path:inset(50%);width:1px;height:1px}
+.breath i{display:block;width:clamp(70px,22vw,114px);height:6px;border-radius:6px;background:#fff0cc40}
+.breath i:before{content:'';display:block;height:100%;border-radius:inherit;transform-origin:left;scale:var(--air,0) 1;background:linear-gradient(90deg,#ff9988,#ffcc71,#fff6df);box-shadow:0 0 6px #ffc46c}
+#cake .actions .secondary{min-height:44px;padding:0 14px}
+#cake .actions #mic[hidden]+#tap:not([hidden]){background:#ffe8ce;color:#822345;text-shadow:none;border:1px solid #fff6ce;border-radius:30px;padding:0 23px;font-family:Itim,serif}
+#cake .cake.dragging:after{display:block;z-index:4;left:var(--tool-x);top:var(--tool-y);translate:-50% -50%;width:26px;height:26px;filter:none;box-shadow:0 0 13px #ffd264a8;border:1px solid #fff7d3d6;pointer-events:none;background:radial-gradient(circle,#ffffffab,#ffc55226 55%,transparent)}
+.cut-art{position:absolute;inset:0;z-index:2;pointer-events:none}
+.cut-art svg{width:100%;height:100%;stroke:none;overflow:visible;filter:drop-shadow(0 1.5px 1px #55201445)}
+.cake.live .cut-art,.cake:not(.cutting,.dragging) .cut-art{display:none}
+.cake:is(.cutting,.served):not(.live):before{scale:calc(1 - var(--retire,0));opacity:calc(1 - var(--retire,0))}
+.cake.cutting.open-slice:not(.live){--still:url(stills/cake-open.webp)}
+.cake.cutting.open-slice:not(.live) .loose-piece{display:block;background-image:url(stills/cake-bite.webp);translate:var(--slice-x) var(--slice-y);scale:.745;opacity:calc(1 - var(--retire,0))}
+#cake .cake:is(.cutting,.served):not(.live):after{display:block;content:'';position:absolute;z-index:1;inset:0;border-radius:0;pointer-events:none;width:100%;height:100%;filter:drop-shadow(0 8px 7px #460c412e);background:url(stills/cake-gift.webp) center/contain no-repeat;translate:0 var(--rise);scale:calc((.74 + .26*var(--retire,0))*var(--gift-size,1));opacity:var(--retire,0)}
+#companions .bear[data-act=taste][data-art=mochi]{--still:url(stills/mochi-tasting.webp)}
+#companions .bear[data-act=taste][data-art=cocoa]{--still:url(stills/cocoa-tasting.webp)}
+#companions .bear[data-act=taste]:before{background-size:800% 600%}
+#companions .bear[data-act=taste] .icing-dot{display:none}
+#companions .bear:not(.live)[data-cream=yes]:not([data-act=taste]) .icing-dot{display:block}
+.bear[data-art=mochi] .icing-dot{left:53%}
+@media(max-height:540px){
+ #cake .breath{bottom:-7%;font-size:12px;padding:3px 8px}
+ #cake .actions{margin-top:12px}
+}
+
+[data-mood=sharing] .whisper-love{opacity:var(--bashful,0);scale:calc(.55 + .45*var(--bashful,0));color:#f94571;text-shadow:0 0 2px white,0 0 10px #ffcf94}
+#story #cake h2{font-size:clamp(35px,min(11.7vw,8.6svh),84px)}
+#story #cakeText{max-width:min(86vw,460px)}
