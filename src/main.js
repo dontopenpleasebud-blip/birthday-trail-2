@@ -5,7 +5,7 @@ import {installCamera,zoomGallery} from './camera.js'
 import {dialogue} from './dialogue.js'
 import {choreography,ease} from './acting.js'
 import {crossings} from './bridges.js'
-import {garden} from './garden.js'
+import {garden} from './portrait.js'
 import {orbitPoint,fan,orbitThread} from './orbit.js'
 import {pool,letterPath,impact,arrival,duration} from './pool.js'
 import {asset} from './resource.js'
@@ -113,18 +113,29 @@ const roses=garden(s,$('#portrait'),$$('.bouquet'))
 for(const button of $$('.bouquet')){
   button.onclick=()=>{
     notice(s,'flower')
-    roses.open();particles(button,12,'petal');sound.fx('sparkle')
+    roses.open(+button.dataset.flower);particles(button,12,'petal');sound.fx('sparkle')
   }
 }
-$('#butterfly').onclick=()=>{
+for(const x of $$('.visitor'))x.onclick=()=>{
   notice(s,'butterfly')
-  roses.open()
-  const x=$('#butterfly'),w=$('.portrait').offsetWidth
-  const curve=[[0,0],[-.3,-.23],[-.76,-.14],[-1.06,.27],[-.81,.85],[-.3,.98],[.18,.58],[0,0]]
-  anim(x,curve.map(([a,b])=>({translate:(a*w)+'px '+(b*w)+'px'})),2850,'ease-in-out')
+  roses.fly(+x.dataset.fly)
   particles(x,10,'petal');sound.fx('sparkle')
   speech.say(0,'Look who came to wish you!')
 }
+const starNote=$('#constellation')
+const discoveries=new Set()
+function discover(button,id,words){
+  discoveries.add(id)
+  button.dataset.found='yes'
+  button.setAttribute('aria-label','Read your golden star again')
+  $('#reason').textContent=words
+  $('#starTrail').textContent='★'.repeat(discoveries.size)+'☆'.repeat(5-discoveries.size)
+  $('#starCount').textContent=discoveries.size+' of 5 stars found'
+  speech.close()
+  starNote.showModal();starNote.scrollTop=0
+  sound.fx('sparkle');s.pulse(12)
+}
+$('#gardenStar').onclick=e=>discover(e.currentTarget,'garden',birthday.gardenReason)
 castButtons.forEach((bear,i)=>{
   bear.onclick=()=>{
     if(opening||leaving)return
@@ -258,7 +269,6 @@ function finishLock(){
     selectChapter('portrait')
     window.scrollTo({top:0,behavior:'instant'})
     $('#portrait h2').focus({preventScroll:true})
-    $('#portrait h2').animate([{clipPath:'inset(0 100% -30% 0)'},{clipPath:'inset(0 0 -30% 0)'}],{duration:reduced?1:1740,easing:'ease-out'})
     anim($('.portrait'),[{scale:'.5',opacity:0},{scale:'1',opacity:1}],1260)
     particles($('.portrait'),32,'petal')
 }
@@ -814,7 +824,7 @@ document.addEventListener('visibilitychange',()=>{
 function followFinger(e){
   if(e.isPrimary===false)return
   wake(s)
-  if(reduced||leaving||gallery.open||letter.open||keepsake.open)return
+  if(reduced||leaving||gallery.open||letter.open||keepsake.open||starNote.open)return
   s.attention={x:e.clientX,y:e.clientY,at:s.elapsed}
 }
 document.addEventListener('pointerdown',followFinger,{passive:true})
@@ -825,7 +835,7 @@ document.addEventListener('pointermove',e=>{
 },{passive:true})
 const pair=$('#companions')
 const bridge=crossings(s,$('#bloom'),chapters)
-const perform=choreography(s,castButtons,{pair,booth:$('.booth'),secret:$('#secret'),embrace:$('#embrace'),lock:$('.lock'),cake})
+const perform=choreography(s,castButtons,{pair,garden:$('#gardenStage'),booth:$('.booth'),secret:$('#secret'),embrace:$('#embrace'),lock:$('.lock'),cake})
 const flying=castButtons.map(b=>{
   const saucer=el('span','saucer')
   const bite=el('span','tiny-slice')
@@ -836,7 +846,7 @@ const flying=castButtons.map(b=>{
 function performStory(dt){
   perform(dt)
   speech.frame()
-  roses.frame()
+  roses.frame(dt)
   if(['wish','finale'].includes(s.chapter)){
     const c=s.cast.mochi
     pair.style.setProperty('--lovers',(c.y-c.width*.41)+'px')
@@ -862,10 +872,10 @@ window.addEventListener('scroll',paint,{passive:true})
 window.addEventListener('resize',paint)
 function tick(now){
   requestAnimationFrame(tick)
-  if(document.hidden||gallery.open||letter.open||keepsake.open){prev=now;return}
+  if(document.hidden||gallery.open||letter.open||keepsake.open||starNote.open){prev=now;return}
   // Coalesce idle frames before doing layout, rigging or updating the GPU.
   const busy=intro<introEnd||opening||leaving||Math.abs(s.walk)>.04||drag||s.elapsed<(s.cheer||0)||
-    s.elapsed-s.friends.cue?.at<2.36||s.sceneAge<2.55||s.chapter==='snapshot'&&['focus','printing'].includes(s.camera.step)||
+    s.elapsed-s.friends.cue?.at<2.36||s.sceneAge<2.55||s.chapter==='portrait'&&(s.sceneAge<10||roses.flying())||s.chapter==='snapshot'&&['focus','printing'].includes(s.camera.step)||
     s.chapter==='cake'&&['assembling','blowing','dragging','cutting'].includes(s.phase)||
     s.chapter==='balloons'&&(s.elapsed-s.flightStart<3.9||s.elapsed-s.popTime<1.2)
   s.frameInterval=reduced?100:busy&&!s.limited?15.8:s.limited&&!busy?41:32

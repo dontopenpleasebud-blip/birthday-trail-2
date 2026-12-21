@@ -114,21 +114,3 @@ export function blossom(ctx,open,time=0,peach=false,stage=null){
     ctx.restore()
   }
 }
-export function garden(s,scene,buttons){
-  let time=-10,active=false,last=-1
-  const flowers=buttons.map(button=>button.querySelector('canvas').getContext('2d'))
-  const open=()=>{time=s.elapsed;last=-1}
-  const frame=()=>{
-    if(s.chapter!=='portrait'){active=false;return}
-    if(!active){active=true;open()}
-    if(last>=0&&(s.reduced||s.elapsed-last<(s.elapsed-time>3?.10:.036)))return
-    last=s.elapsed
-    const leaving=ease((-scene.getBoundingClientRect().top/innerHeight-.07)/.52)
-    flowers.forEach((ctx,i)=>{
-      if(!ctx)return
-      const amount=s.reduced?1:ease((s.elapsed-time-i*.33)/2.56)*(1-.89*leaving)
-      blossom(ctx,amount,s.reduced?0:s.elapsed+i*3,!!i)
-    })
-  }
-  return {frame,open}
-}

@@ -66,7 +66,6 @@ export const assets=[
   "stills/cake-knife.webp",
   "stills/cake-middle.webp",
   "stills/cake-plate.webp",
-  "stills/cake-slice.webp",
   "stills/cake-top.webp",
   "stills/cake-wicks.webp",
   "stills/cake.webp",

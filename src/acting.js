@@ -137,6 +137,15 @@ export function poseBear(o,action,u,clock=0,look=still){
     headY=-.16;headZ=-.13*cos(phase-.31)
     lift-=.022
   }
+  if(action==='offer'){
+    yaw=side*(.43+.30*u)
+    headX=.154-.312*u
+    headY=side*.16
+    headZ=-side*(.055+.149*u)
+    lean=.06*u
+    lift+=.044*u
+    sway=-side*.064*u
+  }
   if(peeking){
     yaw=.33+.61*u;headY=.44*u
     headX=-.04-.19*u;headZ=-.24*u
@@ -253,6 +262,10 @@ export function poseBear(o,action,u,clock=0,look=still){
       if(inside)reach(arm,d,.49-.035*u,.597+.713*u,.255+.092*u)
       else reach(arm,d,-.49-.206*u,.588+.269*u,.164)
       if(!inside){leg.rotation.x=.72*u;leg.position.y+=.07*u}
+    }
+    if(action==='offer'){
+      if(inside)reach(arm,d,d*(.39+.213*u),.728+.217*u,.391)
+      else reach(arm,d,d*(.25-.156*u),.706+.146*u,.508)
     }
     if(turning)reach(arm,d,d*(.32-.14*u),.824+(.226-.129*d)*u,.485+.074*u)
     if(together&&inside)reach(arm,d,d*.765,.81-lift+.026*cos(2*phase),.235)
@@ -459,6 +472,11 @@ export function choreography(s,buttons,dom){
     const pair=wish||final
     const anchor=pair?box(wish?dom.secret:dom.embrace):lock?box(dom.lock):null
     const rect=['portrait','snapshot','balloons'].includes(sc)?dom.booth?.getBoundingClientRect():null
+    const garden=sc==='portrait'&&dom.garden?.getBoundingClientRect()
+    const give=garden&&(s.reduced||age>3.06&&age<10.65)&&blend<.23
+    const walkIn=ease((age-3.08)/2.96)
+    const handOver=s.reduced?.74:ease((age-6.07)/1.72)
+    const effort=sin(PI*walkIn)*sin(walkIn*PI*7)
     const booth=sc==='snapshot'&&rect?boothMark(rect,w,h):null
     const resting=booth&&age>1.2&&blend<.03&&abs(s.walk)<.09
     settled=s.reduced?Number(!!resting):clamp(settled+dt*(resting?2.45:-4.6))
@@ -472,7 +490,7 @@ export function choreography(s,buttons,dom){
     const walking=age<walkTime&&(!final||age>.29)
     for(const a of actors){
       let {el,side,name}=a
-      const size=booth?booth.size:pair?min(w*.34,h*(wish?.18:.165),185):mobile?min(w*(lock?.286:cake?.303:.266),h*(lock?.16:.154)):min(w*.195,h*(cake?.255:.236),262)
+      const size=garden?min(w*.294,garden.height*1.08,168):booth?booth.size:pair?min(w*.34,h*(wish?.18:.165),185):mobile?min(w*(lock?.286:cake?.303:.266),h*(lock?.16:.154)):min(w*.195,h*(cake?.255:.236),262)
       let width=size,x,y
       if(changed){a.routine=null;a.movingUntil=0}
       const margin=mobile?size*.471:clamp((w-620)/1100)*w*.14+size*.63
@@ -509,6 +527,13 @@ export function choreography(s,buttons,dom){
         else if(rescue||!friends.stumbles&&!finishing&&!s.reduced)gap=.305
         stageX=anchor[0]-side*size*gap
         stageY=anchor[1]+(wish?.148:0)*size
+      }
+      if(garden){
+        const approach=side<0?walkIn:ease((age-4.52)/1.67)
+        const start=min(w*.5-size*.46,size*(side<0?1.51:.82))
+        const space=mix(start,size*.417,approach)+size*.18*ease((age-10.65)/1.1)
+        stageX=w*.5-side*space
+        stageY=garden.top+garden.height*.49+(side<0?size*.048*effort:0)
       }
       if(lock&&changed)a.from={x:side===1?-size*.13:w+size*.13,y:stageY+size*.085,width:size}
       if(final&&changed&&!crossing)a.from={x:anchor[0]-side*size*.84,y:anchor[1],width:size*.95}
@@ -604,6 +629,15 @@ export function choreography(s,buttons,dom){
           u=focusing?mix(.14,.8,ease(camera.t/.35)):phaseFor(a,now)
         }
         a.lastShot=camera.shot
+      }else if(give&&side<0&&age<6.04){
+        action='haul';u=(walkIn*3.5)%1
+      }else if(give&&side>0&&age<6.22){
+        action='watch';u=ease((age-3.12)/1.3)*(.87+.13*cos(clock*4))
+      }else if(give&&side<0&&age>=8.16&&!s.reduced){
+        action='rosy';u=ease((age-8.16)/.73)*(1-ease((age-10.13)/.52))
+      }else if(give){
+        action='offer'
+        u=side<0?ease((age-6.04)/.86)*(1-ease((age-7.6)/.56)):ease((age-6.22)/1.11)*(1-.71*ease((age-7.67)/.86))
       }else if(takingSteps||settling||lock&&walking&&a.end){
         action='walk'
       }else if(sc==='portrait'&&age<3.06&&!cheer){
@@ -615,7 +649,7 @@ export function choreography(s,buttons,dom){
         action=a.gesture
         u=phaseFor(a,now)
       }
-      const available=!s.reduced&&!success&&sad>=2.05&&!finishing&&!focusing&&!rescue&&
+      const available=!give&&!s.reduced&&!success&&sad>=2.05&&!finishing&&!focusing&&!rescue&&
         !(cake&&s.phase!=='lit')&&!(booth&&camera.step==='printing')&&
         action!=='ears'&&action!=='walk'&&action!=='together'&&action!=='dive'
       if(available&&(!lock||s.lockCue?.ready===1)){
@@ -682,6 +716,11 @@ export function choreography(s,buttons,dom){
       el.style.transform='translate3d('+(x-width/2)+'px,'+(y-width/2)+'px,0)'
       if(el.dataset.act!==action)el.dataset.act=action
     }
+    s.gift=null
+    if(give){
+      // Track the two actual paws even when scroll damping moves the actors.
+      s.gift=giftMark(cast,age,handOver,effort,blend,s.reduced)
+    }
     linkPaws(cast,stumble)
     // A square hit area from one bear must never steal taps on the other's face.
     for(const a of actors){
@@ -692,6 +731,15 @@ export function choreography(s,buttons,dom){
     if(sc==='portrait'&&age>1)s.unlockFlight=false
     if(sc!=='portrait'&&!lock)s.unlockFlight=false
   }
+}
+
+export function giftMark(cast,age,handOver,effort,blend,reduced){
+  const {cocoa:c,mochi:m}=cast
+  const size=c.width,arc=sin(handOver*PI)
+  const amount=reduced?1:ease((age-3.06)/.53)*(1-ease((age-9.88)/.77))*(1-ease(blend/.23))
+  return {size:size*.525*amount,x:mix(c.x-size*.264,m.x+size*.264,handOver),
+    y:mix(c.y,m.y,handOver)+size*(.165-.079*arc-.02*effort),
+    angle:-.49+.97*handOver+.153*effort}
 }
 
 export function linkPaws(cast,stumble){

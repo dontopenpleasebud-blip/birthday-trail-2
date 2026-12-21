@@ -68,7 +68,8 @@ export function dialogue(s,note,buttons){
     if(!custom)counts[id]=n+1
     const m=s.friends
     let remembered
-    if(m&&n>0&&n%3===2){
+    if(key==='portrait'&&s.gift)remembered=i?'I picked these for you.':'For me? They’re beautiful!'
+    else if(m&&n>0&&n%3===2){
       if(key==='portrait'&&m.petals)remembered=i?'She’s still watching those petals.':'Can we make it bloom again?'
       if(key==='printed'&&m.prints>1)remembered=i?'One more for the scrapbook?':'Did you catch my new pose?'
       if(key==='wish'&&m.cream&&i)remembered='Shh… and don’t tell her about the icing!'

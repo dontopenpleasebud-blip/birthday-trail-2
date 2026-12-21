@@ -1,3 +1,5 @@
+import {giftMark} from './acting.js'
+import {bouquet} from './portrait.js'
 // The studio uses the story rigs and falls back to the same baked frames
 // on devices without WebGL. Time controls never advance the birthday story.
 import * as T from 'three'
@@ -14,6 +16,7 @@ const actions={
   help:['A little favour','Mochi ducks down so Cocoa can straighten her ribbon.'],
   tidy:['Bow check','Mochi adjusts her ribbon. Cocoa checks his bow tie.'],
   idle:['Eye contact','Move a finger or mouse over the bears to catch their eye.'],
+  offer:['Garden bouquet','Cocoa carries an armful of flowers to Mochi.'],
   watch:['Butterfly','Mochi spots a butterfly. Cocoa follows her gaze.'],
   proud:['Showing off','Cocoa puffs out his chest to impress Mochi.'],
   rosy:['Feeling shy','An awkward glance, warm cheeks and a little smile.'],
@@ -67,14 +70,24 @@ async function loadRigs(){
   live=true
   paint()
 }
+let posy
 function stage(t){
   const {sin,cos,PI,min}=Math
   const width=354
+  const age=3.06+t%7.59
+  const walk=ease((age-3.08)/2.96)
   const trip=min(1,t%4.25/2.94)
   for(const [i,o] of rigs.entries()){
     let action=current,u=t%1,gap=.426,y=200,x=430
     const stagger=Math.max(0,t-i*.32)
     switch(action){
+      case 'offer':
+        gap=.417+(i?.28:.1)*(1-walk)
+        if(i&&age<6.04){action='haul';u=(walk*3.5)%1}
+        else if(!i&&age<6.22){action='watch';u=ease((age-3.12)/1.3)*.83}
+        else if(i&&age>=8.16){action='rosy';u=ease((age-8.16)/.73)}
+        else u=i?ease((age-6.04)/.86)*(1-ease((age-7.6)/.56)):ease((age-6.22)/1.11)*(1-.71*ease((age-7.67)/.86))
+        break
       case 'together':gap=.308;u=(t*1.12+i*.39)%1;break
       case 'help':u=min(1,t%3.65/2.87);gap=.315;break
       case 'rescue':u=trip;gap=.305;break
@@ -104,6 +117,7 @@ function stage(t){
     const state=s.cast[o.name]={action,u,width,x:x-o.side*gap*width,y,depth:current==='help'?0:-i*.025}
     state.look=expression(s,o,state,Math.max(.001,s.dt))
   }
+  if(current==='offer')s.gift=giftMark(s.cast,age,ease((age-6.07)/1.72),sin(PI*walk)*sin(walk*PI*7),0,false)
   linkPaws(s.cast,trip)
 }
 function paint(){
@@ -139,6 +153,16 @@ function paint(){
     ctx.drawImage(images[i],k%columns*frame,Math.floor(k/columns)*frame,frame,frame,-width/2,-width/2,width,width)
     ctx.restore()
   }
+  if(current==='offer'){
+    if(!posy){
+      posy=document.createElement('canvas')
+      posy.width=360;posy.height=400
+      bouquet(posy.getContext('2d'))
+    }
+    const {x,y,size,angle}=s.gift
+    ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(size/360,size/360)
+    ctx.drawImage(posy,-180,-292);ctx.restore()
+  }
   if(current==='carry')for(const o of rigs){
     const x=s.cast[o.name].x+o.side*24
     ctx.fillStyle='#d89b61';ctx.beginPath();ctx.ellipse(x,256,72,15,0,0,2*Math.PI);ctx.fill()
@@ -166,7 +190,7 @@ function refresh(){
 }
 function select(action){
   current=action
-  time=playing?0:({rescue:1.25,ears:.79,yawn:2.1,jump:.51,together:.19}[action]??1.43)
+  time=playing?0:({offer:3.85,rescue:1.25,ears:.79,yawn:2.1,jump:.51,together:.19}[action]??1.43)
   for(const o of rigs){o.lastAct=o.transition=null;o.tick=null}
   for(const b of buttons)b.setAttribute('aria-pressed',String(b.dataset.pose===current))
   canvas.setAttribute('aria-label','Mochi and Cocoa · '+actions[action][0])

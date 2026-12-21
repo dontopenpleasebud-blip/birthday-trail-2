@@ -99,6 +99,7 @@ function hydrate(data){
   $('#greeting').value=config.portraitMessage
   $('#letter').value=config.letter.join('\n\n')
   $('#signature').value=config.signature
+  $('#gardenReason').value=config.gardenReason||birthday.gardenReason
   $('#bearNote').value=config.bearNote||birthday.bearNote
   $('#wishes').replaceChildren()
   config.wishes.forEach((wish,i)=>{
@@ -128,7 +129,7 @@ function snapshot(){
     }
     return initial+text.slice(1)
   })
-  return {pictures,recording,content:{birthYear:year||null,portraitMessage,letter,signature,bearNote:$('#bearNote').value.trim()||birthday.bearNote,wishes}}
+  return {pictures,recording,content:{birthYear:year||null,portraitMessage,letter,signature,gardenReason:$('#gardenReason').value.trim()||birthday.gardenReason,bearNote:$('#bearNote').value.trim()||birthday.bearNote,wishes}}
 }
 $('#edit').onsubmit=async e=>{
   e.preventDefault()

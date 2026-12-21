@@ -35,6 +35,7 @@ function batch(group){
  }
 }
 const save=async(object,name,animations=[])=>{
+ if(process.argv.includes('--wings-only')&&name!=='butterfly')return
  object.traverse(x=>{
    if(!x.geometry)return
    const g=x.geometry
@@ -42,6 +43,7 @@ const save=async(object,name,animations=[])=>{
    if(!g.index)x.geometry=mergeVertices(g)
  })
  object.traverse(o=>{
+   if(name==='butterfly'&&o.name!=='Butterfly')return
    if(['Case','West','East','Key','Bow','Shackle','Left','Right','Butterfly','Seal','Envelope'].includes(o.name))batch(o)
  })
  const data=await new GLTFExporter().parseAsync(object,{binary:true,animations})
@@ -291,20 +293,77 @@ for(const [x,y,z,r,count,col] of [[-.155,.01,0,.494,8,0],[.337,-.221,.119,.30,7,
 }
 petals.forEach((geo,i)=>mesh(garden,mergeGeometries(geo),bloom[i]))
 await save(garden,'posy')
+// Veins are the negative spaces between the scalloped scale patches.
+// The curved membrane of each wing folds about a separate thorax pivot.
 const fly=group(null,'Butterfly')
-const lilac=mat(0xf3a2ec,.25,.28)
-for(let dir of [-1,1]){
-  let wing=group(fly,dir<0?'Left':'Right')
-  wing.scale.x=dir
-  for(let j=0;j<2;j++){
-    const l=j?.319:.42,h=j?-.217:.284,scale=j?.305:.484
-    for(let [m,v,z] of [[gold,1.07,0],[j?rose:lilac,1,.022]]){
-      oval(wing,m,l,h,z,scale*v,.256*v,.067,j?-.692:.686)
-    }
-    for(let i=0;i<3;i++)oval(wing,pearl,j?.41+.079*i:.56+.084*i,j?-.394+.066*i:.517-.066*i,.079,.027)
-  }
-  line(fly,[vec(0,.182,.08),vec(dir*.08,.38,.12),vec(dir*.164,.454,.162)],.014,gold)
-  oval(fly,pearl,dir*.164,.454,.162,.039)
+const ink=mat(0x241933,.09,.36),cream=mat(0xfff2bd,.1,.29)
+const satin=new T.MeshStandardMaterial({name:'Iridescent scales',side:T.DoubleSide,vertexColors:true,roughness:.33,metalness:.19})
+function pairWing(rear){
+ const parts=[]
+ const shape=(path,z,color)=>{
+   const g=new T.ShapeGeometry(path,6)
+   const v=g.attributes.position,colors=[]
+   for(let i=0;i<v.count;i++){
+     const x=v.getX(i),y=v.getY(i)
+     v.setZ(i,z+.126*x*x+.034*y*y+.015*sin(y*12)*x)
+     const col=color?new T.Color(color):new T.Color(0x663acd).lerp(new T.Color(0x198adf),Math.min(1,x*1.9))
+       .lerp(new T.Color(0x71fff1),Math.pow(sin(x*4.1+y*.64),4)*.72)
+     colors.push(col.r,col.g,col.b)
+   }
+   g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+   g.computeVertexNormals();parts.push(g)
+ }
+ const end=rear?[[.87,-.008],[.87,-.198],[.765,-.401],[.579,-.535],[.419,-.584],[.274,-.556],[.093,-.465]]:
+   [[.247,.59],[.542,.744],[.879,.788],[1.055,.66],[1.015,.401],[.963,.204],[.91,.052],[.819,-.057]]
+ const root=rear?[.029,.012]:[.022,.097]
+ const outline=new T.Shape()
+ outline.moveTo(...root)
+ outline.quadraticCurveTo(...(rear?[.55,.098]:[.11,.448]),...end[0])
+ for(let j=1;j<end.length;j++){
+   const [x,y]=end[j],[a,b]=end[j-1]
+   outline.quadraticCurveTo((a+x)*.5+(b-y)*.25,(b+y)*.5+(x-a)*.25,x,y)
+ }
+ outline.quadraticCurveTo(...(rear?[.046,-.351]:[.14,-.141]),...root)
+ shape(outline,0,0x201731)
+ for(let j=1;j<end.length;j++){
+   const [x,y]=end[j],[a,b]=end[j-1]
+   function polar(r,f){
+     return [root[0]+r*(a+(x-a)*f-root[0]),root[1]+r*(b+(y-b)*f-root[1])]
+   }
+   const L=rear?.84:j===1?.89:j<4?.71:.825
+   const cell=new T.Shape()
+   cell.moveTo(...polar(.076,.5))
+   cell.quadraticCurveTo(...polar(.39,-.023),...polar(L-.08,.083))
+   cell.bezierCurveTo(...polar(L+.03,.13),...polar(L+.057,.76),...polar(L-.024,.9))
+   cell.quadraticCurveTo(...polar(.46,.87),...polar(.076,.5))
+   shape(cell,.014)
+   for(let m=0;m<2;m++){
+     const dot=new T.Shape()
+     dot.absellipse(...polar(.934,m?.73:.28),m?.014:.023,m?.017:.032,0,tau,false,Math.atan2(b,a))
+     shape(dot,.017,m?0xffdc9e:0xfff5d9)
+   }
+   if(!rear&&j<=3){
+     const dot=new T.Shape()
+     dot.absellipse(...polar(.823,.5),.05,.028,0,tau,false,Math.atan2(b,a))
+     shape(dot,.017,0xf3f5ff)
+   }
+ }
+ const g=mergeGeometries(parts)
+ g.rotateX(.06)
+ return g
 }
-oval(fly,gold,0,0,.07,.067,.326,.078)
+const front=pairWing(false),back=pairWing(true)
+for(const dir of [-1,1]){
+ const side=dir<0?'Left':'Right'
+ const wing=group(fly,side);wing.scale.x=dir
+ mesh(wing,front,satin,0,0,.025)
+ mesh(wing,back,satin,0,0,-.009,'Lower'+side)
+ line(fly,[vec(0,.19,.084),vec(dir*.043,.34,.13),vec(dir*.199,.487,.133)],.009,ink,false,12,5)
+ oval(fly,ink,dir*.199,.487,.133,.018,.031,.017)
+ for(let j=0;j<3;j++)line(fly,[vec(0,.11-j*.068,0),vec(dir*.095,.119-j*.079,-.062),vec(dir*.16,.18-j*.152,-.133)],.008,ink,false,6,4)
+}
+oval(fly,ink,0,-.162,.063,.044,.247,.043)
+oval(fly,ink,0,.087,.061,.068,.135,.068)
+oval(fly,ink,0,.22,.082,.06)
+for(let j=0;j<4;j++)oval(fly,cream,0,-.076-.068*j,.106,.024,.009,.007)
 await save(fly,'butterfly')

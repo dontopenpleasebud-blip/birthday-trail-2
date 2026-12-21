@@ -490,7 +490,7 @@ body.over-pool #scene{z-index:24}
 
 /* The two actors share stage marks with their accessible buttons. */
 #companions .bear,#companions .bear:nth-child(2){position:absolute;left:0;top:0;right:auto;bottom:auto;transition:none;max-width:none;will-change:transform;touch-action:pan-y}
-#companions .bear:before{animation:none;scale:var(--face,1) 1;background-size:1200% calc(100% * var(--rows,23));background-position:var(--poseX,0%) var(--poseY,0%);filter:drop-shadow(0 3px 4px #5b1b332a)}
+#companions .bear:before{animation:none;scale:var(--face,1) 1;background-size:1200% calc(100% * var(--rows,24));background-position:var(--poseX,0%) var(--poseY,0%);filter:drop-shadow(0 3px 4px #5b1b332a)}
 .bear[data-art=mochi]{--still:url(stills/mochi-poses.webp);z-index:1}
 .bear[data-art=cocoa]{--still:url(stills/cocoa-poses.webp)}
 .bear[data-act=dive]:after{opacity:0}
@@ -595,7 +595,7 @@ body.over-pool #scene{z-index:24}
 .bear[data-art=mochi] .bear-target{right:max(4%,var(--overlap,0%))}
 .bear[data-art=cocoa] .bear-target{left:max(4%,var(--overlap,0%))}
 #bloom{pointer-events:none;position:fixed;top:0;left:50%;z-index:-2}
-#story{padding-top:4dvh}
+#story{padding-top:0}
 #story section:not(#finale){min-height:92svh;min-height:92dvh;scroll-snap-align:center;padding-top:max(clamp(58px,7.5svh,84px),calc(env(safe-area-inset-top) + 46px))}
 #story #portrait,#story #balloons,#story #cake{padding-bottom:max(100px,11svh,calc(98px + env(safe-area-inset-bottom)))}
 #story .next{bottom:max(46px,5.8svh,calc(44px + env(safe-area-inset-bottom)))}
@@ -775,4 +775,63 @@ body:has(dialog[open]) .skies:after{animation-play-state:paused}
   .locked .skies:after{mask-image:radial-gradient(ellipse 54% 60% at 96% 51%,#000 32%,transparent);animation:driftRight 17s ease-in-out infinite alternate}
   @keyframes driftLeft{from{transform:translate3d(-8%,2%,0) scale(1.23)}to{transform:translate3d(0,-3%,0) scale(1.04)}}
   @keyframes driftRight{from{transform:translate3d(9%,1%,0) scale(1.31)}to{transform:translate3d(0,-1%,0) scale(1.02)}}
+}
+
+/* The garden keeps an in-flow place for both actors, even with a long greeting. */
+#story section#portrait{min-height:100svh;min-height:100dvh;padding-bottom:max(44px,calc(42px + env(safe-area-inset-bottom)))}
+#story #portrait .next{position:relative;inset:auto}
+#portrait h2.inked{width:min(84vw,36svh,434px);position:relative;aspect-ratio:48/17;margin:0}
+#portrait h2 canvas{display:none}
+#portrait h2.inked span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#portrait h2.inked canvas{display:block;width:100%;height:auto;filter:drop-shadow(0 2px 3px #fff8d8)}
+#gardenStage{height:clamp(72px,13.3svh,159px);margin-top:.45svh;width:100%;pointer-events:none}
+#flowersForYou{position:fixed;left:0;top:0;transform-origin:50% 73%;z-index:4;pointer-events:none;filter:drop-shadow(1px 3px 3px #64172f37)}
+#drift,#portrait:before{position:absolute;inset:0;pointer-events:none;width:100%;height:100%;z-index:-1}
+#portrait:before{content:"";background:radial-gradient(ellipse 42% 57% at 19% 0%,#fffbe1b3,transparent),
+  conic-gradient(from 107deg at 4% -8%,transparent 4deg,#fff8cb83 11deg,transparent 17deg,#fffef657 22deg,transparent 26deg,#fffaff87 41deg,transparent 51deg);
+  mask-image:linear-gradient(#000 0%,transparent 85%);animation:daylight 7s ease-in-out infinite alternate}
+@keyframes daylight{from{transform:translateX(-4%);opacity:.76}to{transform:translateX(4%);opacity:1}}
+#portrait .garden-frame{margin:1.2svh 0 3.9svh;perspective:870px}
+#portrait .garden-frame:after{display:none}
+#story #portrait .portrait{width:min(60vw,30svh,348px);transform:rotateY(var(--tiltY,0deg)) rotateX(var(--tiltX,0deg));
+  padding:clamp(6px,1svh,11px);outline:1px solid #fff9d9;outline-offset:-4px;
+  background:linear-gradient(131deg,#ac592a 3%,#f7bd58 13%,#fffde2 26%,#ea922c 37%,#a6511e 45%,#ffd574 60%,#fffbcc 81%,#bc6523);
+  box-shadow:0 0 0 1px #b06732,0 0 0 4px #fff5d0b0,0 4px 1px #9d5835,0 11px 33px #a7375d45}
+#portrait .portrait:before,#portrait .portrait:after{content:"";position:absolute;pointer-events:none;border-radius:inherit}
+#portrait .portrait:before{inset:-8px;border:1px solid #c88138a6;box-shadow:0 0 0 3px #fffadc66}
+#portrait .portrait:after{inset:2.8%;box-shadow:inset 0 3px 9px #5f1d3747,inset 0 -2px 2px #fff8; background:linear-gradient(114deg,#fff4,transparent 12%,#fff3 var(--gloss,22%),transparent calc(var(--gloss,22%) + 12%),transparent 76%,#fff3);mix-blend-mode:screen}
+#portrait .portrait img:last-child{z-index:1}
+body[data-chapter=portrait] #scene{z-index:1}
+#story #portrait .portrait:focus-visible{outline:3px solid #a92860;outline-offset:9px}
+body:has(dialog[open]) #portrait:before,#story #portrait:not(.near):before{animation-play-state:paused}
+#portrait .bouquet{rotate:none;left:-22%;bottom:-9%;width:53%;min-width:46px}
+#portrait .bouquet.second{left:-23%;bottom:21%;width:36%}
+#portrait .bouquet.violet{left:87%;bottom:13%;width:34%}
+#portrait .bouquet:before{display:none}
+#portrait .bouquet.live canvas{visibility:hidden}
+#portrait .visitor{position:absolute;left:0;top:0;right:auto;display:block;min-width:48px;width:31%;z-index:2;animation:none;--still:url(stills/butterfly.webp)}
+#portrait .visitor.amber{width:26%}
+#portrait .visitor:before{rotate:var(--bank,0rad);transform:scaleX(var(--fold,1))}
+#portrait .visitor.amber:before{filter:hue-rotate(193deg) saturate(1.55) drop-shadow(0 5px 6px #84283f44)}
+#gardenStar{position:absolute;left:14%;top:9%;translate:-50% -50%;width:46px;height:46px;z-index:2;border-radius:50%;filter:drop-shadow(0 1px 1px #b5681d) drop-shadow(0 0 7px #fff9a9)}
+#gardenStar span{width:55%;aspect-ratio:1;rotate:-13deg;background:linear-gradient(135deg,#fff9b0 26%,#ffbd24 48%,#e99b13 59%,#fff9ac 86%);
+  clip-path:polygon(50% 0,64% 33%,100% 38%,73% 63%,80% 100%,50% 81%,20% 100%,27% 63%,0 38%,36% 33%);animation:spark 2.5s infinite alternate}
+#gardenStar[data-found] span{animation:none;scale:1.1}
+#story #portrait .copy{font-size:clamp(16px,2.27svh,21px);line-height:1.41;text-shadow:0 1px 5px #fffaef}
+#constellation{border:1px solid #ffe78d;border-radius:33px 33px 15px 15px;background:radial-gradient(ellipse at 62% -8%,#78385c,#301c45 72%);color:#fff7e1;
+  text-align:center;width:min(90vw,410px);max-height:84dvh;padding:48px 25px 32px;overflow-wrap:anywhere}
+#constellation[open]{animation:unfoldNote .52s ease-out}
+#constellation h2{color:#ffdf91;font-size:clamp(38px,12vw,57px);margin:13px 0}
+#starTrail{letter-spacing:.21em;color:#ffde82;font-size:24px;text-shadow:0 0 8px #faac43b0}
+#starCount{font:600 14px DM;letter-spacing:.09em;color:#ffdb90;margin-top:21px}
+#constellation .close{color:#68203f;background:#fff2de}
+@media(max-height:660px){
+ #story #portrait .portrait{width:min(55vw,24.6svh);min-width:130px}
+ #portrait h2.inked{width:min(78vw,32svh)}
+ #portrait .garden-frame{margin:1svh 0 3.5svh}
+ #gardenStage{height:12.65svh;min-height:71px}
+ #story #portrait .copy{line-height:1.32}
+}
+@media(prefers-reduced-motion:reduce){
+ #portrait:before,#gardenStar span,#constellation[open]{animation:none}
 }

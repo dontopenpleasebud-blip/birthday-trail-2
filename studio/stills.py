@@ -91,6 +91,7 @@ def show(name):
         cam.data.ortho_scale=3.22*836/632
         if name=='lock-key':
             sc.render.resolution_x=432;sc.render.resolution_y=216;cam.data.ortho_scale=1.32
+    if item=='butterfly':sc.render.resolution_x=sc.render.resolution_y=360
     if item=='cake' and mode not in ['cake','slice']:
         sc.render.resolution_x=sc.render.resolution_y=710
     sc.render.resolution_percentage=100

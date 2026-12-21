@@ -1,3 +1,4 @@
+import {flower} from './botany.js'
 import {lockCue} from './lock.js'
 import {qualityBudget,regulator} from './layout.js'
 import {bear} from './acting.js'
@@ -12,7 +13,7 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
 const {PI,sin,cos,max,min,abs}=Math
 export const clamp=x=>max(0,min(1,x))
 const out=x=>1-(1-clamp(x))**3
-const dims={camera:[3.8,0],butterfly:[2.42,0],posy:[2.42,0],cake:[4.1,1.19],lock:[3.22,.41],heart:[2.4,-.046],star:[2.1,0],balloon:[4.2,-.758],mochi:[2.42,1],cocoa:[2.42,1],envelope:[2.42,0]}
+const dims={flower:[2,0],camera:[3.8,0],butterfly:[2.42,0],posy:[2.42,0],cake:[4.1,1.19],lock:[3.22,.41],heart:[2.4,-.046],star:[2.1,0],balloon:[4.2,-.758],mochi:[2.42,1],cocoa:[2.42,1],envelope:[2.42,0]}
 const candleX=[-.51,-.17,.17,.51],candleZ=[-.01,-.11,-.11,-.01]
 const angle=.345
 function cake(o,s,t){
@@ -128,10 +129,17 @@ export function drawObject(o,s,t){
       o.goldKey.rotation.set(k.twist,k.pitch,-k.angle,'ZYX')
       o.goldKey.scale.setScalar(k.length*k.opacity)
     }else node.Key.visible=false
+  }else if(name==='flower'){
+    o.model.grow(s.blooms?.[o.el.dataset.flower])
   }else if(name==='butterfly'){
-    root.rotation.set(-.09,.18,-.62+.14*sin(t*1.8))
-    node.Left.rotation.y=.63+.55*sin(t*9)
-    node.Right.rotation.y=-node.Left.rotation.y
+    const {bank=-.47,flap=.46,lag=.04,lift=0}=s.wings?.[o.el.dataset.fly]||{}
+    root.rotation.set(-.16-lift*.39,.15*cos(bank*3),-bank)
+    root.position.z=120+lift*48
+    root.scale.multiplyScalar(1+.19*lift)
+    // The left and right frames are mirrored at the hinge.
+    node.Left.rotation.y=flap
+    node.Right.rotation.y=-flap
+    node.LowerLeft.rotation.y=node.LowerRight.rotation.y=-lag
   }else if(name==='posy'){
     root.rotation.set(.04,.1*cos(t),.35*sin(t*.65+o.index))
   }else if(name==='camera'){
@@ -212,8 +220,8 @@ export function world(s){
   async function attach(el,index){
     const name=el.dataset.art
     if(name==='balloon')index=[...document.querySelectorAll('.ball span')].indexOf(el)
-    const original=await load(name==='balloon'?varieties[index]:name)
-    const model=original.clone()
+    const original=name==='flower'?null:await load(name==='balloon'?varieties[index]:name)
+    const model=name==='flower'?flower(+el.dataset.flower,s.limited):original.clone()
     const root=new T.Group(),node={}
     const [size,center]=dims[name]
     const tilt=parseFloat(getComputedStyle(el).getPropertyValue('--tilt')||0)*PI/180
@@ -230,6 +238,13 @@ export function world(s){
           x.material=new T.MeshPhysicalMaterial({color:0xff3b75,metalness:.48,roughness:.14,
             emissive:0x9b052e,emissiveIntensity:.52,clearcoat:1,clearcoatRoughness:.07,iridescence:.32,
             iridescenceThicknessRange:[200,480]})
+        }
+        if(name==='butterfly'&&el.dataset.fly==='1'&&x.geometry.attributes.color){
+          const g=x.geometry=x.geometry.clone(),c=g.attributes.color
+          for(let i=0;i<c.count;i++){
+            const r=c.getX(i),b=c.getZ(i)
+            if(b>r*1.6)c.setXYZ(i,min(1,b*1.32),c.getY(i)*.87,r+.018)
+          }
         }
         if(x.material?.metalness>.6)x.material.envMapIntensity=1.86
         if(name==='lock'&&['Enamel','Lacquer'].includes(x.material.name)){

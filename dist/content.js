@@ -4,6 +4,7 @@ export const birthday = {
   birthYear: null, // Preview accepts any four-digit year between 1900 and today. Set e.g. "2001" for a specific year.
   printPhoto: 2, // Photo number for the first print, starting at 1.
   voiceNote: "", // Optional path to your own recording, e.g. "audio/from-me.mp3".
+  gardenReason: "I love that just seeing your name on my screen makes me smile, even before I read what you wrote.",
   portraitMessage: "If I could give you one thing today, it would be a moment to see yourself through my eyes.",
   photos: [
     ["01.webp", "This smile deserves its own constellation."],

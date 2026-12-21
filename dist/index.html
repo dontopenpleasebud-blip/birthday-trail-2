@@ -70,14 +70,19 @@
 <div id="story" hidden>
   <section id="portrait">
     <div class="eyebrow">Happy Birthday</div>
-    <h2 tabindex="-1">Bhargavi</h2>
+    <canvas id="drift" aria-hidden="true"></canvas>
+    <h2 tabindex="-1" aria-label="Bhargavi"><span>Bhargavi</span><canvas width="1440" height="510" aria-hidden="true"></canvas></h2>
     <div class="garden-frame">
-      <button class="bouquet" aria-label="Make the pink flower bloom again"><canvas width="340" height="340"></canvas></button>
-      <button class="bouquet second" aria-label="Make the peach flower bloom again"><canvas width="248" height="248"></canvas></button>
+      <button class="bouquet" data-art="flower" data-flower="0" aria-label="Make the pink flower bloom again"><canvas width="340" height="340"></canvas></button>
+      <button class="bouquet second" data-art="flower" data-flower="1" aria-label="Make the peach flower bloom again"><canvas width="248" height="248"></canvas></button>
       <button class="portrait" aria-label="See your photo"></button>
-      <button id="butterfly" data-art="butterfly" aria-label="Let the butterfly fly"></button>
+      <button class="bouquet violet" data-art="flower" data-flower="2" aria-label="Make the violet flower bloom again"><canvas width="240" height="240"></canvas></button>
+      <button id="butterfly" class="visitor" data-art="butterfly" data-fly="0" aria-label="Let the blue butterfly fly"></button>
+      <button class="visitor amber" data-art="butterfly" data-fly="1" aria-label="Let the amber butterfly fly"></button>
+      <button id="gardenStar" aria-label="Discover the hidden golden star" aria-haspopup="dialog"><span></span></button>
     </div>
     <p class="copy"></p>
+    <div id="gardenStage" aria-hidden="true"></div>
     <button class="next" data-next="snapshot">A little keepsake<svg><use href="#down"/></svg></button>
   </section>
   <section id="snapshot" data-step="idle">
@@ -148,6 +153,14 @@
 </div>
 </main>
 <nav aria-label="Birthday chapters" hidden></nav>
+<canvas id="flowersForYou" width="360" height="400" hidden aria-hidden="true"></canvas>
+<dialog id="constellation" aria-labelledby="reasonHeading" aria-describedby="reason starCount">
+  <button class="close" aria-label="Close golden star"><svg><use href="#x"/></svg></button>
+  <div id="starTrail" aria-hidden="true"></div>
+  <h2 id="reasonHeading">One thing I love</h2>
+  <p id="reason"></p>
+  <div id="starCount"></div>
+</dialog>
 <dialog id="pocketNote" aria-labelledby="pocketTitle" aria-describedby="pocketWords">
   <button class="close" aria-label="Close hidden note"><svg><use href="#x"/></svg></button>
   <div class="seal" aria-hidden="true">♥</div>
