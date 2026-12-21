@@ -66,7 +66,17 @@ export function dialogue(s,note,buttons){
     const id=key+i,n=counts[id]||0
     speaker=i;until=s.elapsed+2.85
     if(!custom)counts[id]=n+1
-    note.textContent=custom||choices[n%choices.length]
+    const m=s.friends
+    let remembered
+    if(m&&n>0&&n%3===2){
+      if(key==='portrait'&&m.petals)remembered=i?'She’s still watching those petals.':'Can we make it bloom again?'
+      if(key==='printed'&&m.prints>1)remembered=i?'One more for the scrapbook?':'Did you catch my new pose?'
+      if(key==='wish'&&m.cream&&i)remembered='Shh… and don’t tell her about the icing!'
+      if(key==='finale'&&m.secret)remembered=i?'Our little note found you. ♡':'We kept it between our paws. ♡'
+      if(key==='finale'&&!m.secret)remembered=i?'Three taps each, just between us.':'There’s something between our paws…'
+      if(key==='lock'&&m.visits.lock)remembered=i?'I think she likes my bow tie.':'Is my bow straight?'
+    }
+    note.textContent=custom||remembered||choices[n%choices.length]
     note.dataset.speaker=buttons[i].dataset.art
     note.setAttribute('aria-label',(i?'Cocoa':'Mochi')+' says '+note.textContent)
     animation?.cancel?.()

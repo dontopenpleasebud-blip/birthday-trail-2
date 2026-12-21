@@ -1,71 +1,196 @@
-// A quick way to review the rendered poses without replaying the full story.
-import {poses,ease} from './poses.js'
-const canvas=document.querySelector('#actors'),ctx=canvas.getContext('2d')
+// The studio uses the story rigs and falls back to the same baked frames
+// on devices without WebGL. Time controls never advance the birthday story.
+import * as T from 'three'
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
+import {poses,ease,columns} from './poses.js'
+import {bear,linkPaws} from './acting.js'
+import {expression,memory,downtime} from './personality.js'
+const $=sel=>document.querySelector(sel)
+const canvas=$('#actors'),ctx=canvas.getContext('2d')
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
-const actions={walk:'Walk',sad:'Pout',jump:'Jump',clap:'Clap',shoot:'Photo shoot',ears:'Balloon pop',carry:'Share cake',whisper:'Whisper',hug:'Hug'}
-let current='whisper',start=0,onScreen=false,request,last=-1,ready=false
+const actions={
+  together:['Holding paws','They match their steps on the way to the cake.'],
+  rescue:['A helping paw','Cocoa trips. Mochi steadies him until he finds his feet.'],
+  help:['A little favour','Mochi ducks down so Cocoa can straighten her ribbon.'],
+  tidy:['Bow check','Mochi adjusts her ribbon. Cocoa checks his bow tie.'],
+  idle:['Eye contact','Move a finger or mouse over the bears to catch their eye.'],
+  watch:['Butterfly','Mochi spots a butterfly. Cocoa follows her gaze.'],
+  proud:['Showing off','Cocoa puffs out his chest to impress Mochi.'],
+  rosy:['Feeling shy','An awkward glance, warm cheeks and a little smile.'],
+  sit:['Sit down','Their feet swing forward as they settle in.'],
+  yawn:['Sleepyheads','One yawn is catching. They stretch their paws.'],
+  nestle:['Side by side','A quiet moment under the stars.'],
+  walk:['Walk','Watch their weight shift from paw to paw.'],
+  sad:['Pout','Maybe try the lock one more time?'],
+  jump:['Jump','The lock is open!'],
+  clap:['Applause','A birthday welcome for Bhargavi.'],
+  shoot:['Photo shoot','Mochi strikes a pose while Cocoa frames the shot.'],
+  ears:['Balloon pop','A little warning next time!'],
+  carry:['Share cake','A slice for each of them.'],
+  whisper:['Whisper','Between them and the stars.'],
+  hug:['Hug','Just a little longer.']
+}
+const s={cast:{},elapsed:0,friends:memory(),reduced:false}
+const rigs=['mochi','cocoa'].map((name,i)=>({name,side:i?-1:1}))
+let scene,camera,renderer,live=false,ready=false
+let current='together',time=reduced?.8:0,playing=!reduced,visible=false,frame,previous
 const buttons=[],offset={}
-let cursor=0
-for(const [name,count] of Object.entries(poses)){offset[name]=cursor;cursor+=count}
+let idx=0
+for(const [key,count] of Object.entries(poses)){offset[key]=idx;idx+=count}
 const images=['mochi-poses','cocoa-poses','cake-bite'].map(name=>{
   const img=new Image()
   img.src='stills/'+name+'.webp'
   return img
 })
-function paint(now){
-  if(!ready||!onScreen)return
-  if(!reduced)request=requestAnimationFrame(paint)
-  if(last>=0&&now-last<45)return
-  last=now
+async function loadRigs(){
+  if(!globalThis.WebGL2RenderingContext)return
+  renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-power'})
+  renderer.setSize(canvas.width,canvas.height,false)
+  renderer.domElement.addEventListener('webglcontextlost',()=>{live=false;paint()})
+  camera=new T.OrthographicCamera(-430,430,202,-202,1,3000)
+  camera.position.z=1300
+  scene=new T.Scene()
+  const key=new T.DirectionalLight(0xfff1e8,1.75),rim=new T.DirectionalLight(0xffe5cc,1.54)
+  key.position.set(-4,6,5);rim.position.set(4,2,-4)
+  scene.add(key,rim,new T.HemisphereLight(0xfffaf7,0xffdbdb,1.89))
+  const loader=new GLTFLoader()
+  await Promise.all(rigs.map(async o=>{
+    o.model=(await loader.loadAsync('models/'+o.name+'.glb')).scene
+    o.node={}
+    o.model.traverse(n=>{o.node[n.name]=n})
+    o.root=new T.Group();o.root.add(o.model);scene.add(o.root)
+    if(o.name==='cocoa'){
+      o.mini=(await loader.loadAsync('models/camera.glb')).scene
+      o.node.Bear.add(o.mini)
+    }
+  }))
+  live=true
+  paint()
+}
+function stage(t){
+  const {sin,cos,PI,min}=Math
+  const width=354
+  const trip=min(1,t%4.25/2.94)
+  for(const [i,o] of rigs.entries()){
+    let action=current,u=t%1,gap=.426,y=200,x=430
+    const stagger=Math.max(0,t-i*.32)
+    switch(action){
+      case 'together':gap=.308;u=(t*1.12+i*.39)%1;break
+      case 'help':u=min(1,t%3.65/2.87);gap=.315;break
+      case 'rescue':u=trip;gap=.305;break
+      case 'rosy':case 'tidy':u=min(1,stagger%3.3/2.45);break
+      case 'watch':case 'proud':
+        if(action==='proud'&&!i)action='cheeks'
+        u=stagger%2.98/2.98;break
+      case 'sit':u=ease(stagger/.96);break
+      case 'yawn':({action,u}=downtime(12.4+t%9,i,false));break
+      case 'nestle':gap=.266;u=ease(stagger/1.5);break
+      case 'hug':u=ease(t/1.1);gap=.209+.256*(1-u);break
+      case 'sad':u=ease(t/.96);break
+      case 'walk':u=(t*1.21+i*.4)%1;gap=.51-.096*sin(t*1.9);break
+      case 'jump':u=min(1,stagger%1.88);y=227;break
+      case 'whisper':gap=.268;break
+      case 'clap':u=stagger*(i?1.8:2.11)%1;break
+      case 'shoot':
+        gap=.49
+        if(i)u=.5-.5*cos(t*PI/1.2)
+        else action=['cheeks','star','shy','kiss'][Math.floor(t/2.4)%4]
+        break
+      case 'ears':{
+        const pop=t%2.38-.46-i*.05
+        u=ease(pop/.145)*(1-ease((pop-.59)/.46));break
+      }
+    }
+    const state=s.cast[o.name]={action,u,width,x:x-o.side*gap*width,y,depth:current==='help'?0:-i*.025}
+    state.look=expression(s,o,state,Math.max(.001,s.dt))
+  }
+  linkPaws(s.cast,trip)
+}
+function paint(){
+  if(!visible||!ready)return
+  const t=time
+  stage(t)
   ctx.clearRect(0,0,860,404)
-  const t=reduced?1:(now-start)*.001
-  let u=t%1,gap=.41,y=37,x=430
-  if(current==='hug'||current==='sad'){
-    u=ease(t/.96)
-    if(current==='hug')gap=.209+.256*(1-u)
-  }else if(current==='walk'){u=(t*1.21)%1;gap=.56-.13*Math.sin(t*2.2)}
-  else if(current==='jump'){u=Math.min(1,t%1.65);y-=36*Math.sin(Math.PI*u)}
-  else if(current==='whisper'){gap=.268}
-  else if(current==='clap')u=(t*1.96)%1
-  if(reduced&&current!=='hug'&&current!=='sad')u=.5
-  for(const i of [1,0]){
-    let action=current,phase=u
-    if(current==='shoot'){
-      gap=.54
-      if(i)phase=.5-.5*Math.cos(t*Math.PI/1.2)
-      else action=['cheeks','star','shy','kiss'][Math.floor(t/2.4)%4]
-    }else if(current==='ears'){
-      const pop=t%2.38-.46-i*.05
-      phase=ease(pop/.145)*(1-ease((pop-.59)/.46))
-    }
-    const idx=offset[action]+Math.round(phase*(poses[action]-1))
-    const dir=i?1:-1,cx=x+dir*350*gap
-    ctx.drawImage(images[i],idx%8*188,Math.floor(idx/8)*188,188,188,cx-175,y,350,350)
-    if(current==='carry'){
-      const saucer=cx-dir*24
-      ctx.fillStyle='#d89b61';ctx.beginPath();ctx.ellipse(saucer,y+232,72,15,0,0,2*Math.PI);ctx.fill()
-      ctx.fillStyle='#fffcf1';ctx.beginPath();ctx.ellipse(saucer,y+228,72,14,0,0,2*Math.PI);ctx.fill()
-      ctx.drawImage(images[2],saucer-65,y+122,130,130)
+  for(const o of rigs){
+    const p=s.cast[o.name]
+    const shade=ctx.createRadialGradient(0,0,0,0,0,107)
+    shade.addColorStop(0,'#9a4f4855');shade.addColorStop(1,'#b1726400')
+    ctx.save();ctx.translate(p.x,p.y+147);ctx.scale(1,.165);ctx.fillStyle=shade
+    ctx.fillRect(-107,-108,214,216);ctx.restore()
+    if(live){
+      o.width=p.width
+      o.root.position.set(p.x-430,202-p.y,0)
+      o.root.scale.setScalar(p.width/2.42)
+      bear(o,s,s.elapsed)
     }
   }
-  if(current==='whisper'||current==='hug'&&u>.74){
-    ctx.fillStyle='#ee4d7f';ctx.font='40px Georgia';ctx.textAlign='center'
-    ctx.fillText('♥',430,51+Math.sin(t*3)*7)
+  if(live){
+    try{renderer.render(scene,camera);ctx.drawImage(renderer.domElement,0,0)}
+    catch{live=false}
+  }
+  if(!live)for(const i of [1,0]){
+    const {x,y,width,action,u,look}=s.cast[rigs[i].name]
+    const frame=(images[i].naturalWidth||images[i].width)/columns
+    const blink=action==='idle'&&look.blink>.45
+    const k=blink?offset.blink+2:offset[action]+Math.round(u*(poses[action]-1))
+    ctx.save()
+    ctx.translate(x,y-(action==='jump'?52*Math.sin(Math.PI*u):0))
+    if(action==='idle')ctx.rotate(-look.hx*.073)
+    ctx.drawImage(images[i],k%columns*frame,Math.floor(k/columns)*frame,frame,frame,-width/2,-width/2,width,width)
+    ctx.restore()
+  }
+  if(current==='carry')for(const o of rigs){
+    const x=s.cast[o.name].x+o.side*24
+    ctx.fillStyle='#d89b61';ctx.beginPath();ctx.ellipse(x,256,72,15,0,0,2*Math.PI);ctx.fill()
+    ctx.fillStyle='#fffcf1';ctx.beginPath();ctx.ellipse(x,252,72,14,0,0,2*Math.PI);ctx.fill()
+    ctx.drawImage(images[2],x-65,144,130,130)
+  }
+  if(['whisper','hug','nestle'].includes(current)&&t>.8){
+    ctx.fillStyle='#dc457a';ctx.font='36px Georgia';ctx.textAlign='center'
+    ctx.fillText('♥',430,42+Math.sin(t*3)*6)
   }
 }
-function play(){
-  cancelAnimationFrame(request)
-  last=-1;start=performance.now()
-  buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.pose===current)))
-  canvas.setAttribute('aria-label','Mochi and Cocoa · '+actions[current])
-  paint(start)
+function tick(now){
+  if(!visible||!playing||!ready||document.hidden)return
+  frame=requestAnimationFrame(tick)
+  const dt=Math.min(.09,(now-previous)/1000)
+  if(dt<.03)return
+  previous=now;s.dt=dt;time+=dt;s.elapsed+=dt;paint()
 }
-for(const [action,label] of Object.entries(actions)){
+function refresh(){
+  cancelAnimationFrame(frame)
+  previous=performance.now();s.dt=.04
+  $('#playPose').textContent=playing?'Pause':'Play'
+  paint()
+  if(visible&&playing&&ready)frame=requestAnimationFrame(tick)
+}
+function select(action){
+  current=action
+  time=playing?0:({rescue:1.25,ears:.79,yawn:2.1,jump:.51,together:.19}[action]??1.43)
+  for(const o of rigs){o.lastAct=o.transition=null;o.tick=null}
+  for(const b of buttons)b.setAttribute('aria-pressed',String(b.dataset.pose===current))
+  canvas.setAttribute('aria-label','Mochi and Cocoa · '+actions[action][0])
+  $('#sceneLine').textContent=actions[action][1]
+  refresh()
+}
+for(const [action,[label]] of Object.entries(actions)){
   const b=document.createElement('button')
   b.textContent=label;b.dataset.pose=action
-  b.onclick=()=>{current=action;play()}
-  document.querySelector('#poses').append(b)
-  buttons.push(b)
+  b.onclick=()=>select(action)
+  $('#poses').append(b);buttons.push(b)
 }
-new IntersectionObserver(([entry])=>{onScreen=entry.isIntersecting;play()}).observe(canvas)
-Promise.all(images.map(i=>i.decode())).then(()=>{ready=true;play()})
+canvas.onpointerdown=canvas.onpointermove=e=>{
+  const r=canvas.getBoundingClientRect()
+  s.attention={x:(e.clientX-r.left)*860/r.width,y:(e.clientY-r.top)*404/r.height,at:s.elapsed}
+}
+$('#playPose').onclick=()=>{playing=!playing;refresh()}
+$('#againPose').onclick=()=>select(current)
+select(current)
+let started=false
+new IntersectionObserver(([entry])=>{
+  visible=entry.isIntersecting
+  if(visible&&!started){started=true;loadRigs().catch(()=>{live=false})}
+  refresh()
+}).observe(canvas)
+document.addEventListener('visibilitychange',refresh)
+Promise.all(images.map(i=>i.decode())).then(()=>{ready=true;refresh()})

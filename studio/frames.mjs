@@ -24,7 +24,7 @@ for(const name of ['mochi','cocoa']){
     if(act==='jump')model.position.y=-1
     root.updateMatrixWorld(true)
     const all={}
-    for(let key of ['Bear','Head','Smile','Pout','Lids','BrowR','BrowL','EyeR','EyeL','ArmL','ArmR','LegL','LegR']){
+    for(let key of ['Bear','Head','EarL','EarR','Flush','Ribbon','Smile','Pout','Lids','BrowR','BrowL','EyeR','EyeL','ArmL','ArmR','LegL','LegR']){
       const m=node[key]
       all[key]=[key==='Bear'?m.matrixWorld.elements.slice():m.matrix.elements.slice(),m.visible]
     }

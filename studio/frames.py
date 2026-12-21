@@ -27,7 +27,7 @@ for name,rows in frames.items():
     sc.world.color=(.59,.57,.54)
     sc.render.engine='CYCLES';sc.cycles.samples=8;sc.cycles.max_bounces=2;sc.cycles.use_denoising=False
     sc.render.film_transparent=True;sc.view_settings.view_transform='Standard';sc.view_settings.exposure=-.38
-    sc.render.resolution_x=sc.render.resolution_y=188
+    sc.render.resolution_x=sc.render.resolution_y=152
     sc.render.resolution_percentage=100
     sc.render.image_settings.file_format='PNG';sc.render.image_settings.color_mode='RGBA'
     files=[]
@@ -42,4 +42,4 @@ for name,rows in frames.items():
         sc.render.filepath=str(filename)
         bpy.ops.render.render(write_still=True)
         files.append(str(filename))
-    subprocess.run(['magick','montage',*files,'-background','none','-tile','8x','-geometry','188x188+0+0','-quality','72',str(root/'dist/stills'/(name+'-poses.webp'))],check=True)
+    subprocess.run(['magick','montage',*files,'-background','none','-tile','12x','-geometry','152x152+0+0','-quality','64',str(root/'dist/stills'/(name+'-poses.webp'))],check=True)

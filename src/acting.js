@@ -1,6 +1,7 @@
+import {memory,remember,reaction,downtime,expression} from './personality.js'
 import {boothMark,skirtBooth} from './layout.js'
 import * as T from 'three'
-import {poses,ease} from './poses.js'
+import {poses,ease,columns} from './poses.js'
 export {poses,ease}
 const {sin,cos,PI,abs,max,min}=Math
 const clamp=x=>max(0,min(1,x))
@@ -14,10 +15,11 @@ function reach(arm,dir,x,y,z){
   arm.scale.setScalar(min(1.58,max(.91,length/.36)))
   arm.quaternion.setFromUnitVectors(src.normalize(),dst.normalize())
 }
-export function poseBear(o,action,u,clock=0){
+const still={hx:0,hy:0,x:0,y:0,left:0,right:0}
+export function poseBear(o,action,u,clock=0,look=still){
   const n=o.node,side=o.name==='mochi'?1:-1
   if(!n.Head)return
-  const phase=u*2*PI,b=sin(phase),breath=sin(clock*2+side)
+  const phase=u*2*PI,b=sin(phase),breath=sin(clock*(side>0?2.26:1.83)+side+.18*sin(clock*.71+side))
   const sad=action==='sad'?u:0
   const hug=action==='hug'?ease(u):0
   const whisper=action==='whisper'?1:action==='secret'?1-ease(u):0
@@ -33,11 +35,99 @@ export function poseBear(o,action,u,clock=0){
   const clap=action==='clap'?(.5-.5*cos(phase)):0
   let yaw=.28*side+.046*breath,lean=0,sway=-.029*breath
   let lift=.014*breath,headX=-.082+.026*breath,headY=.041*side,headZ=-.078*side+.038*breath
-  if(go){
-    yaw=side*.68+.10*b
-    lift=.021*cos(phase*2);sway=.058*cos(phase)
-    headZ=-.043*cos(phase-.28);headY=-side*.12-.041*b
-    headX+=.037*sin(phase*2-.49)
+  // Larger gestures have a preparation, contact, hold and release. In
+  // particular, the catching paw stays in contact as Cocoa finds his feet.
+  const together=action==='together',rescue=action==='rescue'
+  const dip=rescue?ease((u-.09)/.2)*(1-ease((u-.49)/.35)):0
+  const reachOut=rescue?ease((u-.13)/.17)*(1-ease((u-.74)/.23)):0
+  const late=rescue?ease((u-.67)/.22):0
+  const sit=action==='sit'?ease(u):['yawn','stretch','nestle'].includes(action)?1:0
+  const arc=sin(PI*u)**2
+  const yawn=action==='yawn'?arc:0, stretch=action==='stretch'?arc:0
+  const nest=action==='nestle'?ease(u):0
+  const blush=action==='rosy'?ease(u/.41)*(1-ease((u-.71)/.29)):side<0?late:0
+  const tidy=action==='tidy'?ease(u/.36)*(1-ease((u-.67)/.33)):0
+  const watch=action==='watch'?sin(PI*u):0,brag=action==='proud'?sin(PI*u):0
+  // Mochi ducks her head while Cocoa lifts a paw to straighten the
+  // outside loop. They share a glance after the ribbon springs back.
+  const helping=action==='help'
+  const duck=helping?ease(u/.29)*(1-ease((u-.68)/.32)):0
+  const fix=helping?ease((u-.16)/.25)*(1-ease((u-.61)/.21)):0
+  const step=go||together
+  if(helping){
+    yaw=side*.145
+    if(side>0){
+      lift-=.145*duck
+      headX+=.38*duck
+      headZ=-.157-.22*duck
+      headY=-.21*duck
+      sway=.027*duck
+    }else{
+      headX-=.21*fix
+      headY=-.29
+      headZ=.13+.072*fix
+      sway=.046*fix
+    }
+  }
+  const weight=cos(phase-.13)
+  if(step){
+    // Press down just after each heel strike, rotate the pelvis into
+    // the next step, and let the head counterbalance a beat behind it.
+    yaw=side*(together?.09:.55)+.113*b
+    sway=.072*weight
+    lift=.033*cos(phase*2-.42)-.012
+    headZ=-.057*cos(phase-.36)
+    headY=-.069*b+side*(together?.27:-.093)
+    headX+=.034*sin(phase*2-.62)
+  }
+  if(rescue){
+    yaw=side*(.19+.21*reachOut)
+    if(side<0){
+      lift-=.26*dip
+      lean=.39*dip
+      sway=.27*dip-.09*late
+      headX+=.23*dip-.14*reachOut
+      headY=-.25*reachOut+.43*late
+      headZ=.18*dip-.23*late
+    }else{
+      lift-=.088*reachOut
+      lean=.08*reachOut
+      sway=-.149*reachOut+.06*dip
+      headX+=.18*reachOut
+      headY+=.37*reachOut
+      headZ-=.12*reachOut
+    }
+  }
+  if(sit){
+    lift-=.218*sit
+    lean=-.09*sit
+    yaw=side*(.25-.17*nest)
+    headX+=.146*sit-.46*yawn-.36*stretch+.068*nest
+    headY+=side*(.18*sit-.11*nest)
+    headZ+=side*(.13*yawn-.21*nest)
+    sway+=side*(.074*yawn-.085*nest)
+  }
+  if(action==='rosy'){
+    headY-=side*.72*blush;headZ+=side*.3*blush
+    headX+=.28*blush;sway+=side*.108*blush
+    lift-=.064*blush
+  }
+  if(tidy){
+    headX+=(side>0?.366:.214)*tidy
+    headZ+=side*.27*tidy+.051*tidy*sin(6*phase)
+    yaw-=side*.13*tidy
+  }
+  if(watch){
+    headY+=side*.42*sin(phase-.3)*watch
+    headX-=.391*watch
+    sway-=side*.116*watch
+    lift+=.062*watch
+  }
+  if(brag){
+    headX-=.215*brag
+    headZ+=.17*side*brag
+    yaw+=side*.22*brag
+    lift+=.082*brag
   }
   if(sad){headX+=.48*sad;headZ+=.15*side*sad;lean=.11*sad;lift-=.10*sad}
   if(action==='jump'){lift=.36*up;headX-=.16*up;sway=side*.115*b}
@@ -91,25 +181,47 @@ export function poseBear(o,action,u,clock=0){
   o.root.rotation.set(lean,yaw,sway,'ZXY')
   o.model.position.y=-1+lift
   n.Head.rotation.set(headX,headY,headZ,'YXZ')
-  const blink=clamp(1-abs((clock+.34*side+4.1)%4.1-2.05)*13)
-  n.EyeL.scale.y=n.EyeR.scale.y=max(.08,1-blink)
-  n.EyeL.visible=n.EyeR.visible=!close
+  const resting=helping&&side>0&&fix>.4||nest>.62||yawn>.34||stretch>.6||blush>.74
+  const shut=close||resting||action==='blink'&&u>.49||look.blink>.86
+  const attention=look.focus??0
+  n.Head.rotation.y+=attention*.298*look.hx
+  n.Head.rotation.x+=attention*.224*look.hy
+  for(const d of [-1,1]){
+    const eye=d<0?n.EyeL:n.EyeR
+    const dx=attention*(.037*look.x-d*.003)
+    eye.position.set(d*.279+dx,.422-.028*attention*look.y,.482-.38*d*dx)
+    eye.scale.y=max(.08,1-(look.blink||0))
+    eye.visible=!shut
+    const ear=d<0?n.EarL:n.EarR
+    if(ear)ear.rotation.z=d*(.045*breath+(.17*tidy-.23*sad)-.23*(d<0?look.left:look.right))
+  }
+  if(n.Ribbon){
+    n.Ribbon.rotation.z=(side>0?duck*.32-fix*.33+.18*fix*sin(phase*3):0)+tidy*(side*.26*sin(phase*3-.9)+.154)+.033*breath+(step?.073*sin(phase-.43):0)
+    n.Ribbon.rotation.x=tidy*.24
+  }
+  if(n.Flush){
+    const heat=max(blush,shy?.68:0,look.heat||0)
+    n.Flush.scale.setScalar(1)
+    n.Flush.position.z=.352+.055*heat
+    n.Flush.visible=heat>.09
+  }
   if(n.Smile){
     n.Smile.visible=sad<.36
-    n.Smile.scale.y=talk?1+.32*b:.98
+    n.Smile.scale.y=talk?1+.32*b:.98+.41*yawn
     n.Pout.visible=sad>=.36;n.Pout.scale.setScalar(1)
-    n.Lids.visible=close;n.Lids.scale.setScalar(1)
-    n.BrowL.rotation.z=.52*sad;n.BrowR.rotation.z=-.52*sad
+    n.Lids.visible=shut;n.Lids.scale.setScalar(1)
+    n.BrowL.rotation.z=.52*sad-.17*watch+.25*dip;n.BrowR.rotation.z=-.52*sad+.12*brag-.25*dip
   }
   for(const d of [-1,1]){
     const arm=n[d===1?'ArmR':'ArmL'],leg=n[d===1?'LegR':'LegL']
     const inside=d===side
     arm.scale.setScalar(1)
+    arm.position.z=0
     arm.position.y=.906+.19*cover+.085*raise
-    const stride=d*.699*b
-    leg.rotation.set(go?stride:up*(.32+d*.33)-.42*dive,.04*d,go?0:d*(.02+.22*up))
+    const stride=d*(side===1?.621:.58)*b
+    leg.rotation.set(step?stride:up*(.32+d*.33)-.42*dive,.04*d,step?0:d*(.02+.22*up))
     leg.position.y=.464-.036*sad
-    if(go){
+    if(step){
       // Fit the bottom of the rotated paw ellipsoid to the floor on
       // the supporting side. Only the swinging paw clears the ground.
       const c=cos(stride),f=sin(stride)
@@ -117,7 +229,43 @@ export function poseBear(o,action,u,clock=0){
       const swing=max(0,-d*cos(phase))
       leg.position.y=sole-lift-.232*d*sin(sway)+.109*swing*swing
     }
-    arm.rotation.set(go?-.12-d*.744*sin(phase-.18):-.195+.051*breath,0,d*(.13+.058*breath))
+    arm.rotation.set(step?-.12-d*.64*sin(phase-.18):-.195+.051*breath,0,d*(.13+.058*breath))
+    if(together&&inside)reach(arm,d,d*.765,.81-lift+.026*cos(2*phase),.235)
+    if(rescue){
+      leg.position.y+=side>0?.083*reachOut:.125*dip
+      if(inside)reach(arm,d,d*(.489+.221*reachOut),.633+(.26-.19*dip)*reachOut-lift,.268)
+      else if(side<0){
+        reach(arm,d,.573+.14*dip,.617+.582*dip,.245)
+        leg.rotation.x=.81*dip;leg.position.y+=.086*dip
+      }else arm.rotation.z-=.77*reachOut
+    }
+    if(sit){
+      leg.rotation.x=-1.29*sit
+      leg.rotation.y=d*.354*sit
+      leg.position.y-=.043*sit
+      reach(arm,d,d*(.542+.086*stretch),.612+.811*stretch,.302-.135*stretch)
+      if(yawn&&inside)reach(arm,d,d*(.542-.413*yawn),.612+.481*yawn,.302+.261*yawn)
+      if(nest&&inside)reach(arm,d,d*.568,.625+nest*.166,.443)
+    }
+    if(action==='rosy')reach(arm,d,d*(.489-.193*blush),.632+.507*blush,.23+.235*blush)
+    if(action==='tidy'&&inside){
+      if(side>0){
+        // Tilt her forehead down to meet the paw. Slide the plush shoulder
+        // forward while reaching so the paw clears the cheek.
+        arm.position.y+=.256*tidy
+        arm.position.z+=.298*tidy
+        reach(arm,d,.496-.041*tidy,.607+(.83+.037*sin(phase*3))*tidy,.168+.139*tidy)
+      }else reach(arm,d,-.504+.38*tidy,.632+.328*tidy,.17+.334*tidy)
+    }
+    if(helping&&inside){
+      if(side<0){
+        arm.position.y+=.086*fix
+        arm.position.z+=.392*fix
+        reach(arm,d,-.535-.184*fix,.653+.664*fix,.225+.122*fix)
+      }else reach(arm,d,.524-.29*duck,.631+.416*duck,.175+.29*duck)
+    }
+    if(watch&&inside)reach(arm,d,d*(.497+.153*watch),.621+.727*watch,.201+.1*watch)
+    if(brag)reach(arm,d,d*(.498+.115*brag),.628+brag*(inside?.443:.161),.217+.164*brag)
     if(idle)arm.rotation.x-=.066*b
     if(sad)arm.rotation.set(.09*sad,0,-d*.32*sad)
     if(action==='wave'&&inside)arm.rotation.set(-.45,0,d*(2.02+.46*b))
@@ -156,36 +304,41 @@ export function poseBear(o,action,u,clock=0){
     o.hat.visible=o.kitchen
     o.hat.scale.setScalar(ease(o.hatAge/.59))
     o.hat.position.y=.932+.78*(1-ease(o.hatAge/.59))
-    if(o.icing)o.icing.visible=plate&&o.fed
+    if(o.icing)o.icing.visible=o.fed
   }
   if(o.dish)o.dish.visible=plate
 }
 export function bear(o,s,t){
   const state=s.cast?.[o.name]||{action:'idle',u:0}
   o.kitchen=s.chapter==='cake'
-  o.hatAge=s.age;o.fed=s.phase==='served'
-  const previous=o.root.quaternion.clone()
+  o.hatAge=s.age;o.fed=s.friends?.cream??(s.phase==='served')
+  o.inverse??=new T.Quaternion()
+  const previous=o.inverse.copy(o.root.quaternion)
   // Carry the last pose across a change of gesture, then release the joints
   // into the live rig. Keep the legs planted during a walking stride.
   if(o.lastAct!==state.action){
     o.transition=null
-    if(o.lastAct&&!s.reduced&&state.action!=='walk'&&state.action!=='dive'){
+    if(o.lastAct&&!s.reduced&&state.action!=='dive'){
       const parts=['Head','ArmL','ArmR','LegL','LegR'].map(key=>{
         const joint=o.node[key]
-        return {joint,q:joint.quaternion.clone(),y:joint.position.y,size:joint.scale.x}
+        return {joint,q:joint.quaternion.clone(),y:joint.position.y,z:joint.position.z,size:joint.scale.x}
       })
-      o.transition={parts,start:t,duration:state.action==='ears'?.065:state.action==='shoot'?.14:.235}
+      o.transition={parts,start:t,lift:o.model.position.y,
+        duration:state.action==='ears'?.065:['shoot','walk','together'].includes(state.action)?.14:
+          ['sit','nestle','yawn','stretch'].includes(o.lastAct)?.43:.26}
     }
     o.lastAct=state.action
   }
-  poseBear(o,state.action,state.u,t)
+  poseBear(o,state.action,state.u,t,state.look)
   if(o.transition){
     const {parts,start,duration}=o.transition
     const blend=ease((t-start)/duration)
+    o.model.position.y=mix(o.transition.lift,o.model.position.y,blend)
     if(blend>=1)o.transition=null
-    else for(const {joint,q,y,size} of parts){
+    else for(const {joint,q,y,z,size} of parts){
       joint.quaternion.slerp(q,1-blend)
       joint.position.y=mix(y,joint.position.y,blend)
+      joint.position.z=mix(z,joint.position.z,blend)
       joint.scale.setScalar(mix(size,joint.scale.x,blend))
     }
   }
@@ -196,6 +349,21 @@ export function bear(o,s,t){
   }
   o.tick=t
   if(state.depth)o.root.position.z=state.depth*o.width
+  // IK after the torso has settled, so the inside paws still meet when
+  // the heads and shoulders are counter-rotating on opposite steps.
+  if(state.contact){
+    const d=o.name==='mochi'?1:-1
+    const {dx,dy,amount}=state.contact
+    const arm=d===1?o.node.ArmR:o.node.ArmL
+    const start=o.holdQ??=new T.Quaternion()
+    start.copy(arm.quaternion)
+    const size=arm.scale.x
+    const local=o.holdV??=new T.Vector3()
+    local.set(dx,dy,.282-(state.depth||0)*2.42).applyQuaternion(o.inverse.copy(o.root.quaternion).invert())
+    reach(arm,d,local.x,local.y-o.model.position.y,local.z)
+    arm.quaternion.slerp(start,1-amount)
+    arm.scale.setScalar(mix(size,arm.scale.x,amount))
+  }
   if(o.dish)o.dish.scale.setScalar(state.tray??1)
 }
 
@@ -212,7 +380,8 @@ const routines={
 function nextGesture(a,scene,now,other){
   if(a.routine!==scene||!a.bag.length){
     a.routine=scene
-    a.bag=routines[scene].slice()
+    const extra=scene==='snapshot'?[]:a.side===1?['tidy','watch','rosy']:['proud','listen','tidy']
+    a.bag=[...new Set([...routines[scene],...extra])]
   }
   let choices=a.bag.filter(g=>g!==a.gesture&&g!==other)
   if(!choices.length)choices=a.bag.filter(g=>g!==a.gesture)
@@ -225,6 +394,7 @@ function nextGesture(a,scene,now,other){
 }
 function phaseFor(a,now){
   const elapsed=now-a.since
+  if(['watch','rosy','tidy','proud'].includes(a.gesture))return clamp(elapsed/a.span)
   if(a.gesture==='kiss')return ease(elapsed/.96)
   if(a.gesture==='shy')return ease(elapsed/.76)
   return elapsed*(a.gesture==='clap'?2.16:a.gesture==='wave'?1.35:.61)%1
@@ -235,11 +405,12 @@ function phaseFor(a,now){
 export function choreography(s,buttons,dom){
   const actors=buttons.map((el,i)=>({el,side:i?-1:1,name:el.dataset.art,travel:i*.39}))
   const cast=s.cast={}
+  const friends=s.friends??=memory()
   let chapter='',enter=0,settled=0
   const offset={}
   let k=0
   for(const [name,count] of Object.entries(poses)){offset[name]=k;k+=count}
-  const rows=Math.ceil(k/8)
+  const rows=Math.ceil(k/columns)
   const box=(el)=>{let a=el.getBoundingClientRect();return [a.left+a.width/2,a.top+a.height/2]}
   return dt=>{
     const w=innerWidth,h=innerHeight,mobile=w<650||w/h<.93
@@ -252,6 +423,13 @@ export function choreography(s,buttons,dom){
     }
     const age=s.reduced?99:now-enter
     s.sceneAge=age
+    const stumble=remember(s,changed)
+    const rescue=stumble>=0&&stumble<=1
+    const stillFor=now-friends.lastInput
+    const help=(now-(friends.helpAt??-100))/2.87
+    const helping=help>=0&&help<1
+    const space=ease(help/.24)*(1-ease((help-.82)/.18))
+    const crossingTogether=crossing&&crossing.index>=2
     const lock=sc==='lock',wish=sc==='wish',final=sc==='finale',cake=sc==='cake'
     const pair=wish||final
     const anchor=pair?box(wish?dom.secret:dom.embrace):lock?box(dom.lock):null
@@ -265,7 +443,7 @@ export function choreography(s,buttons,dom){
     const finishing=s.farewell??0
     const meeting=final?ease((age-1.12)/1.27):ease((age-.15)/1.26)
     const walkTime=final?1.82:wish?1.37:1.04
-    const slide=ease(age/walkTime)
+    const slide=ease(age/(wish&&(!friends.stumbles||rescue)?.91:walkTime))
     const walking=age<walkTime&&(!final||age>.29)
     for(const a of actors){
       let {el,side,name}=a
@@ -300,7 +478,10 @@ export function choreography(s,buttons,dom){
         stageY=mobile?min(floor-4,cakeCenter[1]+dom.cake.offsetWidth*.45):min(floor-9,cakeCenter[1]+h*.122)
       }
       if(pair){
-        const gap=final?mix(.47,.209,meeting):mix(.816,.268,meeting)+.037*finishing
+        const embrace=mix(mix(.47,.209,meeting),.266,ease((stillFor-10.9)/1.45))
+        let gap=mix(.816,.268,meeting)+.037*finishing
+        if(final)gap=mix(embrace,.315,space)
+        else if(rescue||!friends.stumbles&&!finishing&&!s.reduced)gap=.305
         stageX=anchor[0]-side*size*gap
         stageY=anchor[1]+(wish?.148:0)*size
       }
@@ -320,11 +501,11 @@ export function choreography(s,buttons,dom){
       let action='idle',u=clock*.32%1
       let tray=0
       const sad=now-(s.sadAt??-99),success=s.opening
-      const cheer=now<s.cheer||now<(s.waves[name]??0)
+      const cheer=now<s.cheer
       if(crossing){
         const scale=min(w*.254,h*.158,170)
         const dx=min(w*.365,scale*.93+crossing.size*.42)
-        const target=w*.5-side*dx
+        const target=w*.5-side*(crossingTogether?scale*.308:dx)
         x=mix(x,target,blend)
         y=mix(y,crossing.y+scale*(.07+.106*sin(PI*crossing.progress*2)),blend)
         width=mix(width,scale,blend)
@@ -342,17 +523,21 @@ export function choreography(s,buttons,dom){
       }else if(lock&&sad<2.05){
         action='sad';u=ease(sad/.29)*(1-ease((sad-1.56)/.49))
       }else if(blend>.23&&!finishing){
-        if(takingSteps||settling)action='walk'
+        if(takingSteps||settling)action=crossingTogether&&blend>.86?'together':'walk'
         else{
           // When scrolling pauses, alternate a little wave and a listening pose.
           const beat=(now+(side<0?2.1:0))%4.2
           action=beat<1.22?'wave':'listen'
           u=beat<1.22?beat/1.22*2%1:clock*.62%1
         }
+      }else if(rescue){
+        action='rescue';u=stumble
       }else if(wish&&age>1.21){
         action=finishing?'secret':'whisper'
         u=finishing||((clock*.945)%1)
         if(finishing>.65) y-=sin((finishing-.65)/.35*PI)*size*.07
+      }else if(helping){
+        action='help';u=help
       }else if(final&&age>1.77){
         action='hug';u=ease((age-1.77)/.866)
       }else if(cake&&['ready','dragging','cutting','served'].includes(s.phase)){
@@ -396,10 +581,21 @@ export function choreography(s,buttons,dom){
         action=a.gesture
         u=phaseFor(a,now)
       }
+      const available=!s.reduced&&!success&&sad>=2.05&&!finishing&&!focusing&&!rescue&&
+        !(cake&&s.phase!=='lit')&&!(booth&&camera.step==='printing')&&
+        action!=='ears'&&action!=='walk'&&action!=='together'&&action!=='dive'
+      if(available){
+        const i=side===1?0:1
+        const cue=!pair&&!booth&&!crossing?reaction(s,i):null
+        const rest=!wish&&!cheer?downtime(stillFor,i,final&&!crossing):null
+        if(cue||rest)({action,u}=cue||rest)
+      }
       if(action==='walk'||lock&&action==='idle'){
-        const pace=lock?sin(clock*1.17+side*.86)*slide:sin(PI*travel)
+        const pace=lock?sin(clock*1.17+side*.86)*slide*(1-ease((stillFor-6)/2)):sin(PI*travel)
         x+=side*pace*size*(lock?(mobile?.074:.143):(1-blend)*(pair?.048:.165))
-        if(lock&&age>1.04&&abs(cos(clock*1.17+side*.86))>.73&&!s.reduced){action='walk';u=(clock*1.13)%1}
+        if(lock&&age>1.04&&!s.reduced){
+          if(abs(cos(clock*1.17+side*.86))>.73&&stillFor<7){action='walk';u=(clock*1.13)%1}
+        }
       }
       if(!pair&&!lock&&!s.reduced)y+=size*.19*s.walk*(1-blend)
       if(!lock&&!s.unlockFlight&&!s.reduced&&a.end&&!finishing){
@@ -424,10 +620,10 @@ export function choreography(s,buttons,dom){
         const route=skirtBooth(rect,w,h,side,x,y,width,ease(settled))
         x=route.x;y=route.y;width=route.width
       }
-      if(action==='walk'&&!lock){
+      if((action==='walk'||action==='together')&&!lock){
         // Drive step length with screen distance, easing onto both feet at rest.
         const distance=a.end?Math.hypot(x-a.end.x,y-a.end.y):0
-        if(takingSteps)a.travel+=min(.14,dt*.81+distance/max(width,1)*.83)
+        if(takingSteps)a.travel+=min(dt*(side===1?2.06:1.98),dt*.34+distance/max(width,1)*1.32)
         else a.travel+=((Math.ceil(a.travel*2-.5)+.5)/2-a.travel)*min(1,dt*21)
         u=a.travel%1
       }else if(action==='walk')u=clock*1.21%1
@@ -436,10 +632,19 @@ export function choreography(s,buttons,dom){
       else if(a.end&&abs(x-a.end.x)>.36)a.face=(x-a.end.x)*side<0?-1:1
       const face=a.face||1
       a.end={x,y,width}
-      cast[name]={action,u,face,tray,x,y,width,depth:pair?(side===1?.03:-.03):lock?.34:0}
-      const index=offset[action]+Math.round(u*(poses[action]-1))
-      el.style.setProperty('--poseX',((index%8)/7*100)+'%')
-      el.style.setProperty('--poseY',(Math.floor(index/8)/(rows-1)*100)+'%')
+      cast[name]={action,u,face,tray,x,y,width,depth:pair?(side===1?.03:-.03)*(1-space):lock?.34:0}
+      const view=expression(s,a,cast[name],dt)
+      cast[name].look=view
+      const blink=view.blink>.38&&action==='idle'
+      const sprite=blink?'blink':action
+      const index=offset[sprite]+Math.round((blink?view.blink:u)*(poses[sprite]-1))
+      if(name==='cocoa'&&el.dataset.cream!==(friends.cream?'yes':'no'))el.dataset.cream=friends.cream?'yes':'no'
+      if(!el.classList?.contains('live')){
+        const lean=action==='idle'||action==='sit'?view.hx*view.focus*-4:0
+        el.style.setProperty('--tiltHead',lean+'deg')
+      }
+      el.style.setProperty('--poseX',((index%columns)/(columns-1)*100)+'%')
+      el.style.setProperty('--poseY',(Math.floor(index/columns)/(rows-1)*100)+'%')
       el.style.setProperty('--rows',rows)
       el.style.setProperty('--face',String(face))
       el.style.setProperty('--tray',String(tray))
@@ -447,13 +652,28 @@ export function choreography(s,buttons,dom){
       el.style.transform='translate3d('+(x-width/2)+'px,'+(y-width/2)+'px,0)'
       if(el.dataset.act!==action)el.dataset.act=action
     }
+    linkPaws(cast,stumble)
     // A square hit area from one bear must never steal taps on the other's face.
     for(const a of actors){
       const edge=a.side===1?w*.5-a.end.x:a.end.x-w*.5
       a.el.style.setProperty('--overlap',100*clamp(.5-edge/max(1,a.end.width))+'%')
     }
-    dom.pair.dataset.mood=blend>.23?'':wish&&age>1.22&&!finishing?'whisper':final&&age>2.23?'hug':''
+    dom.pair.dataset.mood=blend>.23?'':wish&&!rescue&&age>1.22&&!finishing?'whisper':final&&age>2.23?'hug':''
     if(sc==='portrait'&&age>1)s.unlockFlight=false
     if(sc!=='portrait'&&!lock)s.unlockFlight=false
+  }
+}
+
+export function linkPaws(cast,stumble){
+  const rescue=cast.mochi.action==='rescue'
+  const left=cast.mochi,right=cast.cocoa
+  if(left.action===right.action&&['together','rescue'].includes(left.action)){
+    const contact=left.action==='together'?1:ease((stumble-.14)/.2)*(1-ease((stumble-.74)/.21))
+    const mx=(left.x+right.x)/2,my=(left.y+right.y)/2+left.width*(.072+(rescue?.069*sin(PI*stumble):.017*cos(left.u*4*PI)))
+    for(const actor of [left,right]){
+      const dx=(mx-actor.x)*2.42/actor.width
+      const dy=(actor.y-my)*2.42/actor.width
+      actor.contact={dx,dy,amount:contact*ease((.95-abs(dx))/.14)}
+    }
   }
 }

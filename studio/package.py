@@ -10,7 +10,7 @@ with ZipFile(root/'dist'/'birthday-kit.zip','w',compression=ZIP_DEFLATED,compres
         archive.write(root/filename,filename)
     for folder in ['dist','src','studio']:
         for item in sorted((root/folder).rglob('*')):
-            if not item.is_file() or item.name=='birthday-kit.zip' or '__pycache__' in item.parts:
+            if not item.is_file() or item.suffix=='.zip' or '__pycache__' in item.parts:
                 continue
             if item.name=='studio.html':
                 import re

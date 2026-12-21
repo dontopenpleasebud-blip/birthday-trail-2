@@ -1,5 +1,5 @@
 import {build} from 'esbuild'
-import {readdirSync,writeFileSync} from 'node:fs'
+import {readdirSync,writeFileSync,readFileSync} from 'node:fs'
 const common={loader:{'.glsl':'text'},bundle:true,format:'esm',minify:true}
 await build({...common,entryPoints:['src/main.js'],external:['./content.js'],outfile:'dist/story.js'})
 const assets=readdirSync('dist',{recursive:true,withFileTypes:true})
@@ -11,3 +11,7 @@ if(!assets.includes('story.js')||!assets.includes('models/lock.glb'))throw Error
 writeFileSync('src/assets.js','export const assets='+JSON.stringify(assets,null,2)+'\n')
 await build({...common,entryPoints:['src/package.js'],external:['./personal.js'],outfile:'dist/gift-zip.js'})
 await build({...common,entryPoints:['src/rehearsal.js'],outfile:'dist/rehearsal.js'})
+
+// Drop trailing shader whitespace from the studio's generated Three.js bundle.
+const studio='dist/rehearsal.js'
+writeFileSync(studio,readFileSync(studio,'utf8').replace(/[ \t]+$/gm,''))

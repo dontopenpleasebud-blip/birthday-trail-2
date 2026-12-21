@@ -19,6 +19,13 @@ export function drawVine(c,stage,t,w,h){
   c.setTransform(unit,0,0,unit,0,0)
   c.clearRect(0,0,w,h)
   c.translate(w/2,h/2)
+  // Make room for the joined paws. Keep the bloom beside them on the
+  // late crossings, inside the same canvas on narrow screens.
+  if(index>=2){
+    c.translate((index===3?-1:1)*w*.318,0)
+    const shrink=min(.81,w*.278/size)
+    c.scale(shrink,shrink)
+  }
   c.save()
   c.globalAlpha=stage.weight*(1-.95*scatter)
   const span=min(w*.435,size*2.06)

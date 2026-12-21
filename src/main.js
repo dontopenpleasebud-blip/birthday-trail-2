@@ -1,3 +1,4 @@
+import {memory,wake,touchBear,notice} from './personality.js'
 import {nearFlames,nearestMemory} from './layout.js'
 import {installCamera,zoomGallery} from './camera.js'
 import {dialogue} from './dialogue.js'
@@ -27,7 +28,7 @@ const go=id=>{
   }
   target.scrollIntoView({behavior:reduced?'instant':'smooth',block:'center'})
 }
-const s={reduced,flightStart:null,popAt:[],chapter:'lock',elapsed:0,opening:0,px:0,py:0,cheer:0,waves:{},walk:0,steps:0,age:0,phase:'idle',cutTime:0,blowTime:0,wishTime:0,charmScale:1}
+const s={friends:memory(),reduced,flightStart:null,popAt:[],chapter:'lock',elapsed:0,opening:0,px:0,py:0,cheer:0,walk:0,steps:0,age:0,phase:'idle',cutTime:0,blowTime:0,wishTime:0,charmScale:1}
 const body=document.body
 const buzz=$('.haptics')
 let vibration=false
@@ -103,14 +104,19 @@ function flyStar(from,to,duration=1080,delay=0){
   star.animate([{transform:'scale(.2)'},{transform:translate(dx*.42+68,dy*.5-98)+' scale(1.25)',offset:.48},{transform:translate(dx,dy)+' scale(.47)'}],{duration,delay,easing:'ease-in-out',fill:'both'}).onfinish=()=>star.remove()
 }
 const castButtons=$$('.bear')
+const keepsake=$('#pocketNote')
+$('#pocketWords').textContent=birthday.bearNote
+$('#pocketSign').textContent=birthday.signature
 const speech=dialogue(s,$('.speech'),castButtons)
 const roses=garden(s,$('#portrait'),$$('.bouquet'))
 for(const button of $$('.bouquet')){
   button.onclick=()=>{
+    notice(s,'flower')
     roses.open();particles(button,12,'petal');sound.fx('sparkle')
   }
 }
 $('#butterfly').onclick=()=>{
+  notice(s,'butterfly')
   roses.open()
   const x=$('#butterfly'),w=$('.portrait').offsetWidth
   const curve=[[0,0],[-.3,-.23],[-.76,-.14],[-1.06,.27],[-.81,.85],[-.3,.98],[.18,.58],[0,0]]
@@ -121,12 +127,15 @@ $('#butterfly').onclick=()=>{
 castButtons.forEach((bear,i)=>{
   bear.onclick=()=>{
     if(opening||leaving)return
-    const together=s.chapter==='wish'||s.chapter==='finale'
-    if(!together){
-      s.waves[bear.dataset.art]=s.elapsed+1.55
-      if(!s.crossing)particles(bear,7)
-      anim(bear,[{translate:'0 0'},{translate:'0 -8px'},{translate:'0 0'}],510)
+    if(touchBear(s,i)){
+      speech.close()
+      keepsake.showModal()
+      keepsake.scrollTop=0
+      sound.fx('sparkle')
+      s.pulse?.(16)
+      return
     }
+    if(!s.crossing&&s.chapter!=='wish'&&s.chapter!=='finale')particles(bear,5)
     sound.fx('chime',i?.92:1.1)
     speech.say(i)
   }
@@ -745,7 +754,16 @@ document.addEventListener('visibilitychange',()=>{
   if(document.hidden&&listening){releaseMic();phase('lit')}
   if(!document.hidden){prev=performance.now();paint()}
 })
+function followFinger(e){
+  if(e.isPrimary===false)return
+  wake(s)
+  if(reduced||leaving||gallery.open||letter.open||keepsake.open)return
+  s.attention={x:e.clientX,y:e.clientY,at:s.elapsed}
+}
+document.addEventListener('pointerdown',followFinger,{passive:true})
+document.addEventListener('keydown',()=>wake(s))
 document.addEventListener('pointermove',e=>{
+  followFinger(e)
   if(e.pointerType==='mouse'){s.px=e.clientX/innerWidth*2-1;s.py=e.clientY/innerHeight*2-1}
 },{passive:true})
 const pair=$('#companions')
@@ -755,6 +773,7 @@ const flying=castButtons.map(b=>{
   const saucer=el('span','saucer')
   const bite=el('span','tiny-slice')
   b.append(saucer,bite,el('i','bear-target'))
+  if(b.dataset.art==='cocoa')b.append(el('i','icing-dot'))
   return bite
 })
 function performStory(dt){
@@ -786,10 +805,10 @@ window.addEventListener('scroll',paint,{passive:true})
 window.addEventListener('resize',paint)
 function tick(now){
   requestAnimationFrame(tick)
-  if(document.hidden||gallery.open||letter.open){prev=now;return}
+  if(document.hidden||gallery.open||letter.open||keepsake.open){prev=now;return}
   // Coalesce idle frames before doing layout, rigging or updating the GPU.
   const busy=opening||leaving||Math.abs(s.walk)>.04||drag||s.elapsed<(s.cheer||0)||
-    s.sceneAge<2.55||s.chapter==='snapshot'&&['focus','printing'].includes(s.camera.step)||
+    s.elapsed-s.friends.cue?.at<2.36||s.sceneAge<2.55||s.chapter==='snapshot'&&['focus','printing'].includes(s.camera.step)||
     s.chapter==='cake'&&['assembling','blowing','dragging','cutting'].includes(s.phase)||
     s.chapter==='balloons'&&(s.elapsed-s.flightStart<3.9||s.elapsed-s.popTime<1.2)
   s.frameInterval=reduced?100:busy&&!s.limited?15.8:s.limited&&!busy?41:32
@@ -801,6 +820,7 @@ function tick(now){
   if(leaving)s.crossing=null
   else if(unlocked&&moving)bridge.measure()
   s.elapsed+=dt
+  if(diff)wake(s)
   advancePrint(dt)
   if(diff&&!reduced)body.style.setProperty('--wind',String(Math.sin(scrollY/Math.max(1,innerHeight)*1.71)))
   const charms=s.chapter==='lock'?1:0

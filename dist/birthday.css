@@ -490,7 +490,7 @@ body.over-pool #scene{z-index:24}
 
 /* The two actors share stage marks with their accessible buttons. */
 #companions .bear,#companions .bear:nth-child(2){position:absolute;left:0;top:0;right:auto;bottom:auto;transition:none;max-width:none;will-change:transform;touch-action:pan-y}
-#companions .bear:before{animation:none;scale:var(--face,1) 1;background-size:800% calc(100% * var(--rows,9));background-position:var(--poseX,0%) var(--poseY,0%);filter:drop-shadow(0 3px 4px #5b1b332a)}
+#companions .bear:before{animation:none;scale:var(--face,1) 1;background-size:1200% calc(100% * var(--rows,20));background-position:var(--poseX,0%) var(--poseY,0%);filter:drop-shadow(0 3px 4px #5b1b332a)}
 .bear[data-art=mochi]{--still:url(stills/mochi-poses.webp);z-index:1}
 .bear[data-art=cocoa]{--still:url(stills/cocoa-poses.webp)}
 .bear[data-act=dive]:after{opacity:0}
@@ -729,3 +729,19 @@ body:has(dialog[open]) .skies:after{animation-play-state:paused}
 #companions.arriving .bear[data-art=mochi]{--still:url(stills/mochi.webp)}
 #companions.arriving .bear[data-art=cocoa]{--still:url(stills/cocoa.webp)}
 #companions .bear.live:before{background-image:none}
+
+/* A folded corner and a wax heart on the bears' private note. */
+#pocketNote{width:min(89vw,408px);max-height:84dvh;padding:54px clamp(22px,7vw,41px) 34px;
+  color:#672741;--wine:#942447;background:linear-gradient(-45deg,#efc9ad 0 23px,#ffe4ca 24px,transparent 25px),
+  repeating-linear-gradient(#fff7e9 0 29px,#b383711a 29px 30px),#fff6e4;border-radius:9px;overflow-wrap:anywhere}
+#pocketNote[open]{animation:unfoldNote .56s cubic-bezier(.19,.83,.3,1)}
+#pocketNote h2{font:700 clamp(44px,8svh,60px)/1 var(--flourish);text-align:left}
+#pocketNote p{font:400 clamp(18px,4.6vw,21px)/30px Delius,serif;white-space:pre-line;margin:10px 0 20px;text-align:left}
+#pocketSign{font:700 clamp(31px,6svh,41px)/1.05 var(--flourish);text-align:right;color:#99294e}
+#pocketNote .seal{position:absolute;left:50%;top:10px;transform:translateX(-50%) rotate(-12deg);border-radius:50% 47% 54% 49%;width:46px;line-height:40px;text-align:center;background:#b7244e;color:#ffceba;border:3px double #fb9f8d;box-shadow:0 3px 4px #6b262033,inset 0 0 6px #870d3a}
+@keyframes unfoldNote{from{opacity:0;transform:perspective(720px) rotateX(-37deg) rotate(-7deg) scale(.52) translateY(15%)}}
+.bear .icing-dot{display:none;pointer-events:none;position:absolute;width:5.2%;height:4.8%;border-radius:55% 64% 52% 80%;left:41%;top:31%;background:#fff8ea;box-shadow:0 2px 2px #781e263d}
+.bear:not(.live)[data-cream=yes]:is([data-act=carry],[data-act=whisper],[data-act=sit]) .icing-dot{display:block}
+.bear:not(.live)[data-act=whisper] .icing-dot{left:48%;top:33%}
+@media(prefers-reduced-motion:reduce){#pocketNote[open]{animation:none}}
+#companions .bear:not(.live):before{rotate:var(--tiltHead,0deg);transform-origin:50% 86%}

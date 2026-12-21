@@ -2,6 +2,16 @@
 
 The complete static site is in dist. It includes a birthday story, 14 original GLB models, 10 fictional placeholder portraits, 6 skies and garden scenes, fallback renders, 6 original instrumental loops, and 10 original sound effects. Open the optional studio page to preview Mochi and Cocoa’s poses without going through the entire story, or to review the models and audio.
 
+## Mochi and Cocoa · Phase 2
+
+Move your finger or mouse near the bears. With 3D enabled their eyes lead their heads, and each one blinks and twitches independently. Tap the flowers, butterfly or either bear for different reactions. Pause for about 11 seconds on the portrait to see them sit, yawn and stretch. On the later scroll transitions they walk paw in paw. Look for Mochi steadying Cocoa on the first visit to the wish. In the finale, let them hug, wait for Cocoa to fix her bow, and stay a little longer to see them rest their heads together.
+
+**A hidden note** opens when you tap each bear three times in the whisper or hug scene. Either order works. Leave less than eight seconds between taps. Tab to each bear and use Enter or Space for the keyboard version. Close with the × or Escape. Edit the message in **Personalise → Your letter → Hidden note from the bears**, or change `bearNote` in dist/content.js. This text is part of the gift. It never reads the visitor’s wish.
+
+The bears remember their cues for this visit only. Reload or use **Start again** to reset their memories. The camera and cake routines still take priority while you interact. Reduced motion skips the stumble and idle performances but keeps the note accessible. With WebGL disabled, pre-rendered poses stand in for the live rigs, so gaze and ear details are simplified.
+
+To review all 20 animations, start the local site as described below and open **/studio.html**. Use **Pause**, **Play** or **Replay**. The preview pauses offscreen. The studio and editing tools are for you and are left out of the personalized gift.
+
 ## Play offline
 
 Extract the ZIP. Open **START HERE.html** in a recent desktop browser. This standalone copy has everything embedded, including the GLB animations, music, fonts and photographs. There is no installation. Use any four-digit year from 1900 through the current year to try the sample. The demo photos are fictional.
@@ -44,13 +54,13 @@ No rebuild is needed for these edits. The wish field only clears locally. Microp
 
 ## Source and art
 
-Run `npm ci` with Node 22 or newer, then `npm run build` to rebuild dist/story.js and dist/gift-zip.js from src. Content, HTML and CSS are kept directly in dist. The custom Three.js renderer uses one transparent canvas, a camera aligned with the layout, and GLB objects with named pivots. Shaders and lights are handled by Three.js. The microinteractions use native browser animation.
+Run `npm ci` with Node 22 or newer, then `npm run build` to rebuild dist/story.js, dist/rehearsal.js and dist/gift-zip.js from src. Content, HTML and CSS are kept directly in dist. The custom Three.js renderer uses one transparent canvas, a camera aligned with the layout, and GLB objects with named pivots. Shaders and lights are handled by Three.js. The microinteractions use native browser animation.
 
 - `npm test` checks movement in both directions across five viewport sizes, paused transitions, speech bubble placement and photo depth. It also checks all GLBs and animation poses, synthetic microphone signals and track cleanup, and content paths.
-- `node studio/gifts.mjs` creates the winged lock, heart, star, envelope, posy and butterfly. It also runs studio/balloons.mjs to generate the four balloon models. Each GLB contains Rise, Float and Pop animation clips. Run Rise once with Float looping, then trigger Pop on contact. The bear rig and movement are in src/acting.js. The cake and plates use src/world.js and src/serving.js. The portrait flowers use projected, curved petal layers in src/garden.js. The photos use src/orbit.js to share depth with the crystal heart.
+- `node studio/gifts.mjs` creates the winged lock, heart, star, envelope, posy and butterfly. It also runs studio/balloons.mjs to generate the four balloon models. Each GLB contains Rise, Float and Pop animation clips. Run Rise once with Float looping, then trigger Pop on contact. The bear rig and movement are in src/acting.js. Per-visit memories, individual expressions and idle reactions live in src/personality.js. The cake and plates use src/world.js and src/serving.js. The portrait flowers use projected, curved petal layers in src/garden.js. The photos use src/orbit.js to share depth with the crystal heart.
 - `blender -b -P studio/camera.py` creates the instant camera and its moving controls. Cocoa uses a miniature instance of this model.
 - `blender -b -P studio/bears.py` creates both bears in Blender 4.3.
-- `blender -b -t 4 -P studio/frames.py` uses Node, Three.js, Blender and ImageMagick 7 to render the 129 poses per bear for browsers without WebGL 2.
+- `blender -b -t 4 -P studio/frames.py` uses Node, Three.js, Blender and ImageMagick 7 to render the 238 frames per bear for browsers without WebGL 2.
 - `blender -b -P studio/cake.py` creates the procedural cake. Knife, candles, layer groups, removable slice and cream morphs are part of that file.
 - `blender -b -P studio/stills.py -- camera lock lock-open star heart mochi cocoa butterfly posy balloon lilac honey mint envelope cake cake-slice cake-plate cake-base cake-middle cake-top cake-filling1 cake-filling2 cake-wicks cake-knife cake-bare cake-gift cake-bite` generates fallback art.
 - After a rebuild, `node studio/portable.mjs > birthday.html` creates an updated offline file in a shell with binary-safe redirection. `python studio/package.py` rebuilds the complete project ZIP, including a fresh offline copy. Only bundle a copy you are happy to keep private. The full ZIP includes the source, editor, studio and every asset under dist.

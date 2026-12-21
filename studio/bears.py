@@ -231,8 +231,9 @@ def character(white):
     for side in [-1,1]:
         which='L' if side<0 else 'R'
         # Petal shaped ears with dark piping and recessed rosy centres.
-        head.ball((side*.477,1.78,-.036),(.236,.241,.163),coat,25,17,fuzz=.013)
-        head.ball((side*.493,1.785,.014),(.167,.166,.124),lambda x,y,z:mix(ear,shadow,.47*abs(y)**3+.40*sat(-side*x)),20,13,fuzz=.009)
+        pinna=Part("Ear"+which,(side*.386,1.655,-.034),head)
+        pinna.ball((side*.477,1.78,-.036),(.236,.241,.163),coat,25,17,fuzz=.013)
+        pinna.ball((side*.493,1.785,.014),(.167,.166,.124),lambda x,y,z:mix(ear,shadow,.47*abs(y)**3+.40*sat(-side*x)),20,13,fuzz=.009)
         # Each embroidered eye including the highlight and lashes blinks as one piece.
         ex=side*.279
         eye=Part('Eye'+which,(ex,1.437,.482),head)
@@ -284,11 +285,19 @@ def character(white):
         h=.099 if abs(x)<.02 else .082
         tuft=lambda a,b,c:(a*(1-.25*b)+.28*b*b,b,c*(1-.25*b))
         head.ball((x,1.921,.076),(.057,h,.063),coat,13,9,rotate=t,shape=tuft,fuzz=.015)
-    if white: bow(head,(.446,1.775,.316),1.08,-.39,'ff8baa','ac285b')
-    else: bow(root,(0,.943,.389),.95,.02,'ffc34f','a7490f')
+    # Flush marks sit on the rounded surface and fade by sinking into the pile.
+    flush=Part("Flush",(0,1.30,.40),head)
+    for sign in [-1,1]:
+        for i in range(3):
+            x=.34+.045*i
+            y=1.306+.018*i
+            z=.018+.507*sqrt(1-(x/.686)**2-((y-1.422)/.541)**2)
+            flush.ball((sign*x,y,z+.008),(.013,.035,.014),'f04669' if white else 'fe6a6a',10,7,1,-.38)
+    if white: bow(Part("Ribbon",(.446,1.775,.316),head),(.446,1.775,.316),1.08,-.39,'ff8baa','ac285b')
+    else: bow(Part("Ribbon",(0,.943,.389),root),(0,.943,.389),.95,.02,'ffc34f','a7490f')
     for obj in pieces:
         obj.build()
-        if obj.name in ['Pout','Lids']:obj.obj.scale=(.0001,)*3
+        if obj.name in ['Pout','Lids','Flush']:obj.obj.scale=(.0001,)*3
     name='mochi' if white else 'cocoa'
     bpy.ops.export_scene.gltf(filepath=str(OUT/(name+'.glb')),export_format='GLB',export_vertex_color='ACTIVE',export_animations=False,export_yup=True,export_image_format='AUTO')
     if CHECK: render(name)

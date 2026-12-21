@@ -56,7 +56,7 @@ export function checkMovement(w,h){
     for(let i=0;i<scenes.length-1;i++){
       const start=direction===1?i:scenes.length-1-i,mid=start+direction*.5
       for(let f=1;f<=45;f++)tick(start+direction*f/90)
-      assert.equal(state.cast.mochi.action,'walk')
+      assert.equal(state.cast.mochi.action,Math.floor(mid)>=2?'together':'walk')
       const still=pause(mid,92)
       assert(['wave','listen'].includes(still.action))
       assert(Math.abs(still.y-h/2)<h*.08)

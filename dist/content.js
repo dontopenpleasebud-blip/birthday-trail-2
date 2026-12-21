@@ -23,6 +23,7 @@ export const birthday = {
     "Victories for every dream you’ve been quietly working towards.",
     "Endless little reasons to fall in love with life."
   ],
+  bearNote: "You found the little note I tucked between their paws. Someday, I’d love to walk beside you and take the long way home, just so we could talk a little longer.",
   letter: [
     "I sat down to write a birthday message and kept getting distracted thinking about your smile. Somewhere along the way, a little message became a whole universe.",
     "So here it is. A place where the stars carry your wishes, and even two little bears get excited about your birthday.",
