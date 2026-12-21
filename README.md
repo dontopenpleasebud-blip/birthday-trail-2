@@ -2,6 +2,14 @@
 
 The complete static site is in dist. It includes a birthday story, 14 original GLB models, 10 fictional placeholder portraits, 6 skies and garden scenes, fallback renders, 6 original instrumental loops, and 10 original sound effects. Open the optional studio page to preview Mochi and Cocoa’s poses without going through the entire story, or to review the models and audio.
 
+## The birthday cake · Phase 7
+
+After the balloons, choose **On to the cake** or **Skip to the cake**. Watch the three sponges settle onto the gold-rimmed plate, the cream spread and the berries bounce. The syrup coats the edge first, then runs down the icing. Each of the four golden wishes lights one wick. The score dips during the ignition and returns when all four candles are lit. The sound switch still controls the whole scene.
+
+Scroll away while the cake is building and return to resume it. With reduced motion enabled the lit cake appears immediately. On devices without WebGL, separately rendered layers and berries follow the same cues, with simpler shadows and candlelight. The existing **Replay the cake** control appears after the slice is served.
+
+The cake timing lives in `src/patisserie.js`. The live model and lights are in `src/cake.js`, the sparks and lightweight artwork are in `src/oven.js`, and the score controls are in `src/audio.js`. Run `node studio/cake-tests.mjs` to check this scene.
+
 ## The four magical balloons · Phase 6
 
 Tap a balloon or focus it and press Enter or Space. A sideways swipe nudges it into its neighbours. Pop them in any order to reveal LOVE. Tap a letter to reread its wish. The main cake button appears after all four wishes. **Skip to the cake** is available beforehand. **Fly them again** starts a new round without clearing the stars you found.
@@ -89,8 +97,8 @@ Run `npm ci` with Node 22 or newer, then `npm run build` to rebuild dist/story.j
 - `blender -b -P studio/camera.py` creates the instant camera and its moving controls. Cocoa uses a miniature instance of this model.
 - `blender -b -P studio/bears.py` creates both bears in Blender 4.3.
 - `blender -b -t 4 -P studio/frames.py` uses Node, Three.js, Blender and ImageMagick 7 to render the 324 frames per bear for browsers without WebGL 2.
-- `blender -b -P studio/cake.py` creates the procedural cake. Knife, candles, layer groups, removable slice and cream morphs are part of that file.
-- `blender -b -P studio/stills.py -- camera lock lock-open lock-key star heart mochi cocoa butterfly posy balloon lilac honey mint envelope cake cake-slice cake-plate cake-base cake-middle cake-top cake-filling1 cake-filling2 cake-wicks cake-knife cake-bare cake-gift cake-bite` generates fallback art.
+- `blender -b -P studio/cake.py` creates the procedural cake. Knife, candles, layer groups, eight linked strawberries, removable slice, cream compression and two glaze morphs are part of that file.
+- `blender -b -P studio/stills.py -- camera lock lock-open lock-key star heart mochi cocoa butterfly posy balloon lilac honey mint envelope cake cake-slice cake-plate cake-base cake-middle cake-top cake-filling1 cake-filling2 cake-fruit cake-orchard cake-syrup cake-wicks cake-knife cake-bare cake-gift cake-bite` generates fallback art.
 - After a rebuild, `node studio/portable.mjs > birthday.html` creates an updated offline file in a shell with binary-safe redirection. `python studio/package.py` rebuilds the complete project ZIP, including a fresh offline copy. Only bundle a copy you are happy to keep private. The full ZIP includes the source, editor, studio and every asset under dist.
 - The starlit pool uses src/tide.glsl and the camera, spray and stars in src/pool.js. Run `python studio/tide.py` to re-render dist/tide.mp4 for devices without WebGL 2. The renderer requires ModernGL, EGL, Pillow, NumPy and FFmpeg with libx264. The video is silent. The site plays the shared dive.mp3 cue when sound is on.
 - `python studio/score.py` requires NumPy, SciPy and FFmpeg with libmp3lame to regenerate the original score and effects.

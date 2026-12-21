@@ -1,6 +1,7 @@
 import {asset} from './resource.js'
 // Local decoded music and effects. Only a tap starts sound.
 let ctx, master, music, theme, seq=0, enabled=false, ducked=false
+let hushed=false,kindling
 const cache=new Map()
 export function context(){
   if(!ctx){
@@ -27,11 +28,13 @@ export async function fx(name,rate=1){
 }
 export async function chapter(name){
   if(name==='snapshot'){if(enabled)get('shutter');name='portrait'}
+  if(name!=='cake')quietCake(false)
   if(theme===name&&music)return
   theme=name
   let id=++seq
   if(!enabled)return
   if(name==='balloons')get('pop')
+  if(name==='cake'){get('fire');get('thump')}
   if(name==='wish'){get('dive');get('finale')}
   const buf=await get(name)
   if(!buf||id!==seq||!enabled)return
@@ -40,7 +43,44 @@ export async function chapter(name){
     music.node.stop(ctx.currentTime+1)
   }
   music=track(buf,0,true)
-  music.level.setTargetAtTime(.31,ctx.currentTime,.31)
+  music.theme=name
+  music.level.setTargetAtTime(hushed&&name==='cake'?.087:.31,ctx.currentTime,.31)
+}
+// Dip only the score, leaving the master mute and mic ducking untouched.
+export function quietCake(on){
+  if(hushed===on)return
+  hushed=on
+  if(music?.theme==='cake')music.level.setTargetAtTime(on?.087:.31,ctx.currentTime,on?.35:.57)
+}
+// The fire recording is cued to scene time. Suppress late decodes and
+// continue at the correct offset if the visitor scrolls away mid-flight.
+export function kindle(offset){
+  if(!enabled||ducked||offset<0||offset>=1.69){
+    if(kindling?.track){
+      kindling.track.level.setTargetAtTime(0,ctx.currentTime,.025)
+      kindling.track.node.stop(ctx.currentTime+.13)
+    }
+    kindling=null
+    return
+  }
+  if(!kindling){
+    const cue=kindling={offset}
+    get('fire').then(buf=>{
+      if(kindling===cue&&enabled&&buf&&cue.offset<buf.duration)
+        cue.track=track(buf,.47,false,cue.offset)
+    })
+  }else kindling.offset=offset
+}
+export function wickTone(i){
+  if(!enabled||ducked||!ctx?.createOscillator)return
+  const t=ctx.currentTime,osc=ctx.createOscillator(),env=ctx.createGain()
+  osc.frequency.value=[587.33,659.25,880,1046.5][i]
+  env.gain.setValueAtTime(0,t)
+  env.gain.linearRampToValueAtTime(.042,t+.009)
+  env.gain.exponentialRampToValueAtTime(.0001,t+.62)
+  osc.connect(env);env.connect(master)
+  osc.onended=()=>{osc.disconnect();env.disconnect()}
+  osc.start(t);osc.stop(t+.65)
 }
 // Fade the wish music under a synchronized one-shot. Skip also cancels
 // a late decode, so it can never play over the letter.
@@ -67,7 +107,7 @@ export function dive(){
 export function setSound(value){
   enabled=value
   if(enabled){try{context();chapter(theme||'lock');get('unlock')}catch{enabled=false;value=false}}
-  else {seq++;if(music){music.node.stop(ctx.currentTime+.18);music=null}}
+  else {seq++;kindle(-1);if(music){music.node.stop(ctx.currentTime+.18);music=null}}
   duck(ducked)
   const btn=document.querySelector('.audio')
   btn.setAttribute('aria-pressed',value)

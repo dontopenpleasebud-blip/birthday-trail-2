@@ -10,7 +10,18 @@ function portion(cake){
     m.position.y=part.userData.baseY
     m.scale.setScalar(1)
     m.rotation.set(0,0,0);m.visible=true
-    m.traverse(child=>{if(child.morphTargetInfluences)child.morphTargetInfluences[0]=1})
+    // A late-loading bear can arrive mid-bounce or before the syrup pours.
+    m.traverse(child=>{
+      if(child.morphTargetInfluences)child.morphTargetInfluences[0]=1
+      const rest=child.userData.ripe
+      if(rest){
+        child.position.y=rest.y
+        child.rotation.z=rest.z
+        child.scale.fromArray(rest.scale)
+        child.visible=true
+      }
+      if(child.name==='GlazePiece'){child.visible=true;child.morphTargetInfluences[1]=0}
+    })
     piece.add(m)
   }
   piece.rotation.y=.78

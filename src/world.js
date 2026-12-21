@@ -1,8 +1,10 @@
+import {cake,lightTable} from './cake.js'
+export {flamePosition} from './patisserie.js'
 import {flower} from './botany.js'
 import {lockCue} from './lock.js'
 import {qualityBudget,regulator} from './layout.js'
 import {bear} from './acting.js'
-import {setTable,passSlices,presentSlice} from './serving.js'
+import {setTable,passSlices} from './serving.js'
 import {orbitGallery} from './orbit.js'
 import {asset} from './resource.js'
 import {varieties,rigBalloon,balloonPose} from './flight.js'
@@ -10,67 +12,9 @@ import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
 
-const {PI,sin,cos,max,min,abs}=Math
+const {PI,sin,cos,max,min}=Math
 export const clamp=x=>max(0,min(1,x))
-const out=x=>1-(1-clamp(x))**3
 const dims={flower:[2,0],camera:[3.8,0],butterfly:[2.42,0],posy:[2.42,0],cake:[4.1,1.19],lock:[3.22,.41],heart:[2.4,-.046],star:[2.1,0],balloon:[4.2,-.758],mochi:[2.42,1],cocoa:[2.42,1],envelope:[2.42,0]}
-const candleX=[-.51,-.17,.17,.51],candleZ=[-.01,-.11,-.11,-.01]
-const angle=.345
-function cake(o,s,t){
-  const {age,phase}=s
-  const cut=phase==='cutting'||phase==='dragging'?s.cutTime:phase==='served'?3.65:0
-  const slide=out((cut-1.58)/.92)
-  o.root.rotation.x=angle+slide*.058
-  o.root.rotation.y=-.09*slide+sin(min(age/4,1)*PI)*.20
-  const node=o.node
-  const knife=node.Knife
-  knife.visible=cut>0&&cut<1.62
-  if(knife.visible){
-    const step=cut<.81?0:1,f=(cut-.81*step)/.81
-    knife.rotation.y=-PI/2+step*PI/4
-    knife.rotation.z=.04+.22*abs(f-.5)
-    knife.position.set(0,1.93-1.93*sin(f*PI),0)
-  }
-  node.Plate.position.y=-1.3*(1-out(age/.55))
-  for(let j=0;j<3;j++){
-    const delay=.35+j*.985,ratio=clamp((age-delay)/.56)
-    const landed=age-delay-.56
-    const y=.16+.52*j+3.85*(1-ratio*ratio)+(j>0?.061*max(0,1-max(0,landed)/.15):0)
-    const squish=landed<0?0:sin(landed*19)*Math.exp(-landed*7)
-    for(let half of ['','Slice']){
-      const l=node[half+'Layer'+(j+1)]
-      l.visible=ratio>0
-      l.position.y=y
-      l.scale.set(1+squish*.04,1-squish*.118,1+squish*.04)
-      if(j===2)continue
-      let c=node[half+'Cream'+(j+1)]
-      const spread=out((landed-.035)/.405)
-      c.visible=spread>.01
-      c.scale.set(spread,1-.23*(1-spread),spread)
-      c.traverse(m=>{if(m.morphTargetInfluences)m.morphTargetInfluences[0]=out((landed-.985)/.155)})
-    }
-  }
-  for(let part of o.slices){
-    part.position.x=.47*slide
-    part.position.z=1.105*slide
-    const base=part.name.includes('Cream')?part.userData.baseY:part.position.y
-    part.position.y=base+slide*.085+sin(slide*PI)*.16
-    part.rotation.y=slide*.125
-  }
-  for(let i=0;i<4;i++){
-    const candle=node['Candle'+(i+1)]
-    const entry=out((age-3.24-.115*i)/.52)
-    const lift=phase==='lit'||phase==='assembling'?0:phase==='blowing'?out((s.blowTime-.33)/.66):1
-    candle.visible=entry>0&&lift<1
-    candle.position.y=1.68+1.88*(1-entry)+lift*1.67
-    candle.scale.setScalar(1-lift)
-  }
-  presentSlice(o,cut)
-  const strength=phase==='assembling'?clamp((age-4.43)*1.62):phase==='lit'?1:phase==='blowing'?1-clamp(s.blowTime*2.5):0
-  const unit=o.width/4.1
-  o.light.distance=unit*3.4
-  o.light.intensity=(1.55+.115*sin(t*22))*strength*unit**1.5
-}
 // Costume pieces use local head coordinates so they follow the neck rig.
 function pastryCostume(a){
   const whites=new T.MeshStandardMaterial({color:0xfff8e7,roughness:.73})
@@ -194,7 +138,8 @@ export function world(s){
   const key=new T.DirectionalLight(0xfff1e8,1.55), edge=new T.DirectionalLight(0xffe5cc,1.54)
   key.position.set(-4,6,5)
   edge.position.set(4,2,-4)
-  scene.add(key,edge,new T.HemisphereLight(0xfffaf7,0xffdbdb,1.27))
+  const sky=new T.HemisphereLight(0xfffaf7,0xffdbdb,1.27)
+  scene.add(key,edge,sky)
   let w,h,ratio,adapt
   function resize(){
     w=innerWidth;h=innerHeight
@@ -273,11 +218,6 @@ export function world(s){
     }
     if(name==='balloon')rigBalloon(a)
     if(name==='mochi'||name==='cocoa')pastryCostume(a)
-    if(name==='cake'){
-      a.light=new T.PointLight(0xffb13f,0,3,1.5)
-      a.light.position.set(0,2.65,.41)
-      model.add(a.light)
-    }
     scene.add(root)
     actors.push(a)
     a.activate=true
@@ -338,11 +278,9 @@ export function world(s){
         root.scale.multiplyScalar(s.charmScale??1)
       }
     }
+    lightTable(scene,key,edge,sky,guests,s)
     if(dessert?.focus&&s.chapter==='cake')passSlices(dessert,guests,s)
     drawCards(w,h,actors.some(a=>a.name==='heart'&&a.el.classList.contains('crystal')&&a.root.visible))
     renderer.render(scene,camera)
   }
-}
-export function flamePosition(i){
-  return [50+candleX[i]/4.1*100,50-((2.47-1.19)*cos(angle)-candleZ[i]*sin(angle))/4.1*100]
 }

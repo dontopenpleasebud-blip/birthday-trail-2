@@ -54,15 +54,32 @@ def noise(h,w,k):
     fetch=lambda u,v:grid[(iy+u)%(h//k),(ix+v)%(w//k)]
     return (1-a)*((1-b)*fetch(0,0)+b*fetch(0,1))+a*((1-b)*fetch(1,0)+b*fetch(1,1))
 def sponge():
-    h,w=128,384
+    # Tileable crumb with larger air pockets and tiny toasted grains.
+    h,w=192,576
     y,x=np.mgrid[:h,:w]
-    pores = noise(h,w,3)*.7+noise(h,w,1)*.2+noise(h,w,2)*.7
-    cavity = np.clip(pores-1,.0,1.3)
-    tint = (noise(h,w,8)*6 + noise(h,w,2)*8 + noise(h,w,1)*5 - cavity*63 +
-            np.roll(cavity,2,axis=0)*13)
-    crust = np.clip((abs(y/h-.5)-.34)/.16,0,1)**1.7
-    return (np.array([251.,213,147]) + tint[:,:,None]*np.array([.67,1,1.12]) -
-            crust[:,:,None]*np.array([42,74,69]))
+    pores=noise(h,w,3)*.6+noise(h,w,2)*.52+noise(h,w,1)*.22
+    cavity=np.clip((pores-.73)*1.55,0,1)
+    for _ in range(355):
+        u,v=rng.integers(0,w),rng.integers(0,h)
+        r=rng.uniform(1.2,4.8)
+        dy,dx=np.mgrid[-6:7,-6:7]
+        d=((dx+.24*dy)/r)**2+(dy/(r*rng.uniform(.43,.91)))**2
+        idx=((v+dy)%h,(u+dx)%w)
+        cavity[idx]=np.maximum(cavity[idx],np.clip((1.1-d)*1.5,0,1))
+    edge=np.maximum(0,np.roll(cavity,-2,axis=0)-cavity)
+    tint=(noise(h,w,12)*8+noise(h,w,3)*11+noise(h,w,1)*7
+          -cavity*79+edge*38)
+    crust=np.clip((abs(y/h-.5)-.318+noise(h,w,6)*.019)/.18,0,1)**1.84
+    return (np.array([252.,208,137])+tint[:,:,None]*np.array([.85,1,.85])-
+            crust[:,:,None]*np.array([64,89,78]))
+def baked_top():
+    h=w=336
+    y,x=np.mgrid[:h,:w]
+    r=np.hypot(x-w/2,y-h/2)/(w/2)
+    toast=np.clip((r-.81)*5,0,1)*35 + 6*noise(h,w,24) + 9*noise(h,w,4)
+    pores=np.maximum(.0,noise(h,w,2)+.3*noise(h,w,1)-.58)*39
+    return np.array([236.,173,98])-(toast+pores)[:,:,None]*np.array([.84,1,.73])
+
 def berry_texture():
     h=w=192
     y,x=np.mgrid[:h,:w]
@@ -92,6 +109,7 @@ sponge_mat=material('Butter sponge','ffffff',.84,0,sponge())
 berry_mat=material('Wild strawberries','ffffff',.32,0,berry_texture())
 cream=material('Vanilla chantilly','ffffff',.56,0,gradient('dda98f','ffead2','fff3df','fffbef','fff8eb'))
 icing=material('Pearl icing','fff6e6',.49)
+glaze=material('Strawberry coulis','ce123c',.185)
 jam=material('Berry confit','cc2445',.24)
 strawberry=material('Strawberry pieces','fa3455',.48)
 mint=material('Pistachio','709644',.56)
@@ -100,6 +118,7 @@ plate_mat=material('Rose porcelain','ffe4e7',.26)
 pearl=material('China','fff6ec',.31)
 rose=material('Strawberry enamel','ee4a7c',.22,.11)
 wick=material('Wick','532a22',.82)
+top_mat=material('Toasted sponge','ffffff',.9,0,baked_top())
 
 class Builder:
     """All parts in one GLTF node share one mesh with named material slots."""
@@ -126,7 +145,20 @@ class Builder:
             uvdata=np.array(self.uv,dtype='float32')
             vertices=np.zeros(len(m.loops),dtype=np.int32)
             m.loops.foreach_get("vertex_index",vertices)
-            uvs.data.foreach_set('uv',uvdata[vertices].flatten())
+            coords=uvdata[vertices]
+            if sponge_mat in self.mats:
+                # Flat crumb on the exposed discs. Sharing rim UVs with
+                # the side wall pinches the texture into radial streaks.
+                pts=np.array(self.v)
+                m.materials.append(top_mat)
+                for poly in m.polygons:
+                    if self.mats[poly.material_index]!=sponge_mat:continue
+                    section=slice(poly.loop_start,poly.loop_start+poly.loop_total)
+                    face=pts[vertices[section]]
+                    if np.ptp(face[:,2])<1e-6:
+                        coords[section]=face[:,:2]*.393+.5
+                        poly.material_index=len(m.materials)-1
+            uvs.data.foreach_set('uv',coords.flatten())
         ob=bpy.data.objects.new(self.name,m)
         scene.collection.objects.link(ob)
         ob.location=self.origin
@@ -193,6 +225,10 @@ def plate():
     b.ring(gold,1.598,.19,.014,112)
     b.ring(gold,1.484,.18,.006,112)
     b.ring(gold,.872,.009,.009)
+    # Small gilded marquise inlays catch the light as the plate turns.
+    for j in range(32):
+        a=TAU*j/32
+        b.ball(gold,polar(a,1.542,.191),(.057,.019,.006),8,4,M.Rotation(a,3,'Z'))
     b.obj()
 
 def swirl(b,a,r,h,radius,base):
@@ -207,13 +243,13 @@ def swirl(b,a,r,h,radius,base):
 
 def berry(b,a):
     R=M.Rotation(a,3,'Z')@M.Rotation(.33,3,'X')
-    org=polar(a,.99,.573)
+    org=flat
     def fn(theta,j,t):
         w=sin(t*pi)**.59
         p=polar(theta,.16*w*(.68+.67*t),.326*t)
         p.y-=.03*t*t
         return org+R@p
-    b.surface(berry_mat,18,13,fn)
+    b.surface(berry_mat,24,17,fn)
     for i in range(6):
         phi=TAU*i/6
         def leaf(t,j,u):
@@ -227,7 +263,6 @@ def decorate(b,wedges):
     for k in wedges:
         a=(k+.5)*pi/4
         swirl(b,a-.095,1.015,.261,.224,.467)
-        berry(b,a+.07)
         swirl(b,a+.267,1.067,.172,.093,.47)
         b.ball(gold,polar(a+.267,1.064,.646),.037,10,6)
         b.ball(icing,polar(a-.25,.84,.524),.072)
@@ -235,6 +270,57 @@ def decorate(b,wedges):
         b.ball(rose,polar(a+.275,.826,.51),.034,9,5)
         for delta in (.03,-.041):
             b.ball(gold,polar(a+delta,1.19,.497),.019,8,5)
+
+def berries(parent,wedges):
+    # Linked fruit shares one seed-textured mesh. Its pivot is the tip
+    # touching the icing, so a bounce can compress without sliding.
+    for k in wedges:
+        a=(k+.5)*pi/4+.07
+        if 'Berry1' in bpy.data.objects:
+            ob=bpy.data.objects['Berry1'].copy()
+            ob.name=f'Berry{k}'
+            scene.collection.objects.link(ob)
+        else:
+            b=Builder(f'Berry{k}')
+            berry(b,0)
+            ob=b.obj()
+        ob.parent=parent
+        ob.location=polar(a,.99,.565)
+        ob.rotation_euler=(.085*sin(k*1.7),.086*cos(k*2.7),a+.19*sin(k*3.1))
+        size=1+.065*cos(k*2.2)
+        ob.scale=(size,size,1.06+.08*sin(k*2.3))
+
+def coulis(parent,start,end,n,sliced):
+    # The lip of the syrup follows the iced rim. Irregular rivulets end in
+    # rounded drops, with a meniscus on the crown and a closed cut edge.
+    b=Builder('GlazePiece' if sliced else 'Glaze')
+    def profile(a,r,z,j):
+        h=.018+.009*sin(a*9)+.007*cos(6*a)
+        for i in range(13):
+            phi=(i+.45+.18*sin(i*3.4))*TAU/13
+            width=.045+.025*(.5+.5*cos(3*i))
+            h+=(.064+.24*(.5+.5*cos(i*2.8+.74)))*np.exp((cos(a-phi)-1)/width**2)
+        stretch=[0,.52,1,1,1,.85,.18,.015,0,0,0,0,0][j]
+        return r+stretch*h*.032,z-h*stretch
+    curve=[(1.258,.389),(1.293,.373),(1.302,.36),(1.319,.354),(1.332,.369),
+           (1.333,.396),(1.322,.433),(1.29,.475),(1.246,.492),(1.17,.498),
+           (.86,.492),(.72,.465),(1.258,.389)]
+    b.wedge(glaze,curve,start,end,n*2,profile)
+    thin=Builder('Coat')
+    thin.wedge(glaze,curve,start,end,n*2)
+    assert len(thin.v)==len(b.v)
+    ob=b.obj()
+    ob.parent=parent
+    fresh=ob.shape_key_add(name='Fresh',from_mix=False)
+    poured=ob.shape_key_add(name='Pour',from_mix=False)
+    # Fully coat the rim before the drips elongate down the icing.
+    coat=ob.shape_key_add(name='Coat',from_mix=False)
+    for pt,v in zip(coat.data,thin.v):pt.co=v
+    for base,vert in zip(fresh.data,ob.data.vertices):
+        x,y,z=vert.co
+        base.co=vert.co=(x*.77,y*.77,.458+(z-.36)*.31)
+    poured.value=1
+    ob.data.update()
 
 def squeeze(ob, phase):
     # Freshly piped filling has a taller profile and a smaller footprint.
@@ -279,7 +365,10 @@ def build():
                     return r,z-drop*blend
                 b.wedge(icing,[(0,.36),(1.23,.36),(1.247,.347),(1.26,.31),(1.277,.275),(1.28,.245),(1.29,.24),(1.303,.255),(1.31,.293),(1.31,.374),(1.298,.428),(1.268,.464),(1.206,.48),(0,.48),(0,.36)],start,end,n*2,drips)
                 decorate(b,wedges)
-            b.obj()
+            piece=b.obj()
+            if i==2:
+                coulis(piece,start,end,n,sliced)
+                berries(piece,wedges)
             if i<2:
                 b=Builder(f'{prefix}Cream{i+1}',(0,0,y+.36))
                 def cream_edge(a,r,z,j):
@@ -386,7 +475,31 @@ build()
 candles()
 make_knife()
 out.parent.mkdir(parents=True,exist_ok=True)
-bpy.ops.export_scene.gltf(filepath=str(out),export_format='GLB',export_animations=False,export_morph=True,export_morph_normal=True,export_yup=True,export_extras=False,export_image_format='AUTO')
+bpy.ops.export_scene.gltf(filepath=str(out),export_format='GLB',export_animations=False,export_morph=True,export_morph_normal=True,export_yup=True,export_extras=False,export_image_format='JPEG',export_jpeg_quality=94)
+# Round below screen precision for better transfer and offline compression.
+# Retain standard float accessors so there is no decoder on the critical path.
+def pack_mesh(path):
+    import json,struct
+    raw=path.read_bytes()
+    end=20+int.from_bytes(raw[12:16],'little')
+    meta=json.loads(raw[20:end])
+    binary=bytearray(raw[end+8:])
+    for a in meta['accessors']:
+        if a['componentType']!=5126 or a['type'] not in ('VEC2','VEC3'):continue
+        view=meta['bufferViews'][a['bufferView']]
+        width=int(a['type'][-1])
+        assert view.get('byteStride',width*4)==width*4
+        offset=view.get('byteOffset',0)+a.get('byteOffset',0)
+        pts=np.frombuffer(binary,dtype='<f4',count=a['count']*width,offset=offset).reshape(-1,width)
+        scale=8192 if 'min' in a or width==2 else 2048
+        pts[:]=np.round(pts*scale)/scale
+        if 'min' in a:
+            a['min']=pts.min(axis=0).tolist()
+            a['max']=pts.max(axis=0).tolist()
+    js=json.dumps(meta,separators=(',',':')).encode()
+    js+=b' '*(-len(js)%4)
+    path.write_bytes(raw[:8]+struct.pack('<II',28+len(js)+len(binary),len(js))+b'JSON'+js+raw[end:end+8]+binary)
+pack_mesh(out)
 print('Cake bytes:',out.stat().st_size)
 if 'render' in sys.argv:
     camera_render('slice' in sys.argv)

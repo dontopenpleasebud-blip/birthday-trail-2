@@ -1,3 +1,5 @@
+import {oven} from './oven.js'
+import {impacts,ignition,flight,readyAt} from './patisserie.js'
 import {curtain} from './photography.js'
 import {lockPresentation,edits,introEnd,travelEnd} from './lock.js'
 import {memory,wake,touchBear,notice} from './personality.js'
@@ -318,9 +320,8 @@ const cake=$('.cake'),mic=$('#mic'),tap=$('#tap'),cut=$('#cut'),status=$('#cakeT
 // A second version of the same choreography for browsers with WebGL disabled.
 const layers=el('div','baked')
 layers.setAttribute('aria-hidden','true')
-for(const part of ['plate','base','filling1','middle','filling2','top','wicks','knife']){
-  layers.append(el('i','part '+part))
-}
+cake.classList.add('idle')
+const paintCake=oven(cake,layers)
 cake.prepend(layers)
 const wicks=Array.from({length:4},(_,i)=>flamePosition(i))
 const flames=wicks.map(([x,y],i)=>{
@@ -363,7 +364,8 @@ function startCake(){
   s.age=0;s.trayAt=null;s.cutTime=s.blowTime=0;announced=false;pressed=null
   flames.forEach(f=>f.classList.remove('ignited'))
   phase('assembling')
-
+  sound.quietCake(false)
+  paintCake(s)
 }
 function blow(){
   if(s.phase!=='lit')return
@@ -452,15 +454,19 @@ function progressCake(dt){
   const prev=s.age
   s.age+=dt
   if(s.phase==='assembling'){
-    if(reduced)s.age=5.55
-    for(const time of [.91,1.895,2.88])if(prev<time&&s.age>=time&&!reduced)sound.fx('thump')
-    if(s.age>3.9&&!announced){
+    if(reduced)s.age=readyAt
+    if(!reduced)impacts.forEach((time,j)=>{
+      if(prev<time&&s.age>=time)sound.fx('thump',[1.06,.96,.87][j])
+    })
+    if(s.age>=ignition[0]-flight&&!announced){
       announced=true;status.textContent='Four little lights, just for you.'
-      sound.fx('fire')
-      flames.forEach((f,i)=>flyStar($$('.fireflies i')[i],f,590,i*155))
     }
-    flames.forEach((f,i)=>{if(s.age>=4.49+i*.155)f.classList.add('ignited')})
-    if(s.age>=5.24)phase('lit')
+    flames.forEach((f,i)=>{
+      if(s.age<ignition[i])return
+      if(!reduced&&prev<ignition[i])sound.wickTone(i)
+      f.classList.add('ignited')
+    })
+    if(s.age>=readyAt)phase('lit')
   }else if(s.phase==='blowing'){
     s.blowTime+=dt
     if(s.blowTime>=1.44||reduced){phase('ready');sound.fx('chime')}
@@ -711,7 +717,9 @@ function selectChapter(forced){
   releaseKnife()
   speech.close()
   if(s.chapter==='finale'){drag=null;inertia=0;hoverPause=false}
+  const leftCake=s.chapter==='cake'&&name!=='cake'
   s.chapter=name
+  if(leftCake){paintCake(s);sound.kindle(-1)}
   if(backgrounds[name])$(backgrounds[name]).classList.add('loaded')
   dots.forEach((b,j)=>b.setAttribute('aria-current',scenes[j]===name))
   sound.chapter(name)
@@ -809,11 +817,15 @@ function tick(now){
   s.steps+=diff*.035
   s.walk+=(Math.sign(diff)*clamp(Math.abs(diff)*.18)-s.walk)*Math.min(1,dt*13)
   // Let the layers land where the visitor can see them.
-  if(s.phase==='assembling'){
-    const pause=s.chapter!=='cake'||cake.getBoundingClientRect().top>=innerHeight*.52
-    layers.classList.toggle('paused',pause)
-    if(!pause)progressCake(dt)
-  }else if(s.chapter==='cake')progressCake(dt)
+  if(s.chapter==='cake'){
+    const rect=cake.getBoundingClientRect()
+    const paused=s.phase==='assembling'&&(rect.top>=innerHeight*.52||rect.top+rect.height*.17<0)
+    if(!paused)progressCake(dt)
+    const assembling=s.phase==='assembling'&&!reduced
+    sound.quietCake(assembling&&s.age>=3.18)
+    sound.kindle(assembling&&!paused?s.age-ignition[0]+flight:-1)
+    paintCake(s)
+  }
   if(s.chapter==='cake'&&!cake.classList.contains('live')&&['dragging','cutting'].includes(s.phase)){
     const depth=s.cutTime/.81
     layers.style.setProperty('--press',Math.abs(Math.sin(depth*Math.PI))*29+'%')
