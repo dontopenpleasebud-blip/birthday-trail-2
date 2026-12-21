@@ -135,3 +135,36 @@ export function listen({ready,blown,failed}){
   request().catch(fail)
   return stop
 }
+
+// A felt mallet attack followed by a quieter, slightly inharmonic overtone.
+// Ten pitches share a pentatonic scale. Each digit position has its own starting note.
+const scale=[0,2,4,7,9,12,14,16,19,21]
+export function yearPitch(note){
+  const semitones=note.erase?[-7,-3,0,4][note.index]:scale[note.tone]
+  return 261.6256*2**(semitones/12)
+}
+const ringing=new Set()
+export function yearNotes(changes){
+  if(!enabled||ducked||!ctx?.createOscillator)return
+  context()
+  const when=ctx.currentTime
+  for(const tone of ringing)if(tone.at>when){
+    tone.osc.stop(when);ringing.delete(tone)
+  }
+  changes.forEach((note,i)=>{
+    const at=when+i*.094,level=note.erase?.037:.076,duration=note.erase?.29:.79
+    for(const ratio of [1,2.009]){
+      const osc=ctx.createOscillator(),env=ctx.createGain()
+      const tone={osc,at}
+      osc.type='sine'
+      osc.frequency.setValueAtTime(yearPitch(note)*ratio,at)
+      env.gain.setValueAtTime(0,at)
+      env.gain.linearRampToValueAtTime(level*(ratio===1?1:.214),at+.012)
+      env.gain.exponentialRampToValueAtTime(.0001,at+duration/ratio)
+      osc.connect(env);env.connect(master)
+      osc.onended=()=>{ringing.delete(tone);osc.disconnect();env.disconnect()}
+      ringing.add(tone)
+      osc.start(at);osc.stop(at+duration+.02)
+    }
+  })
+}

@@ -1,3 +1,4 @@
+import {lockCue} from './lock.js'
 import {qualityBudget,regulator} from './layout.js'
 import {bear} from './acting.js'
 import {setTable,passSlices,presentSlice} from './serving.js'
@@ -99,14 +100,34 @@ function pastryCostume(a){
 export function drawObject(o,s,t){
   let {name,root,node}=o
   if(name==='lock'){
-    let unlock=s.opening
-    const beat=.12*sin(t*2.8)+.07*cos(t*1.4)+.25*clamp(unlock*2)*sin(t*16)
+    const c=s.lockCue||lockCue(5,s.opening)
+    const rest=1-c.reach
+    const beat=.115*sin(t*2.8)+.062*cos(t*1.4)+.19*c.lift*sin(t*15)
     node.WingL.rotation.z=-beat;node.WingR.rotation.z=beat
     node.WingL.rotation.y=.12+.08*sin(t*3);node.WingR.rotation.y=-node.WingL.rotation.y
-    node.Shackle.position.y=.55+.34*out(unlock/.38)
-    node.Shackle.rotation.y=out((unlock-.31)/.46)*1.32
-    root.rotation.set(.08+.065*s.py,-.16+.13*sin(t*.8)+s.px*.21+out((unlock-.82)/1.3)*PI*2,-.075+.026*sin(t))
-    root.scale.multiplyScalar(1+.08*sin(clamp(unlock/.67)*PI)+out((unlock-1.23)/.86)*2.4)
+    node.Shackle.position.y=.55+.39*c.lift
+    node.Shackle.rotation.y=c.hinge*1.52
+    for(const d of [-1,1]){
+      const panel=d>0?node.East:node.West
+      panel.position.set(d*2.03*c.split,.119*sin(c.split*PI),0)
+      panel.rotation.set(0,-d*c.split*.94,d*c.split*.172)
+    }
+    root.rotation.set((.044+.115*s.py)*rest,(-.092+.092*sin(t*.8)+s.px*.255)*rest,(-.04+.026*sin(t))*rest)
+    root.scale.multiplyScalar(max(.0001,c.arrive)*(1+.087*sin(c.lift*PI)+1.4*c.split))
+    node.Locket.visible=s.opening<3.18
+    if(o.gloss){
+      o.gloss.position.set(s.px*1.16,s.py*-1.12+.34,1.3)
+      const worldUnit=root.scale.x
+      o.gloss.distance=3*worldUnit
+      o.gloss.intensity=(.44+c.lift*1.25)*worldUnit**1.55
+    }
+    if(s.key&&o.goldKey){
+      const k=s.key
+      o.goldKey.visible=k.opacity>.005&&c.walk>0
+      o.goldKey.position.set(k.x-innerWidth/2,innerHeight/2-k.y,k.depth)
+      o.goldKey.rotation.set(k.twist,k.pitch,-k.angle,'ZYX')
+      o.goldKey.scale.setScalar(k.length*k.opacity)
+    }else node.Key.visible=false
   }else if(name==='butterfly'){
     root.rotation.set(-.09,.18,-.62+.14*sin(t*1.8))
     node.Left.rotation.y=.63+.55*sin(t*9)
@@ -216,6 +237,13 @@ export function world(s){
         }
       }
     })
+    if(name==='lock'){
+      a.goldKey=node.Key
+      a.goldKey.visible=false
+      scene.add(a.goldKey)
+      a.gloss=new T.PointLight(0xffecc9,.52,3,1.55)
+      model.add(a.gloss)
+    }
     if(name==='balloon')rigBalloon(a)
     if(name==='mochi'||name==='cocoa')pastryCostume(a)
     if(name==='cake'){
@@ -257,6 +285,7 @@ export function world(s){
     last=now
     for(let a of actors){
       let {el,root}=a
+      if(a.goldKey)a.goldKey.visible=false
       if(!nearby.has(el)&&!(a.name==='envelope'&&s.letterPose)||
          s.charmScale<.012&&el.classList.contains('trinket')||
          a.name==='heart'&&el.classList.contains('crystal')&&!s.albumUnlocked){

@@ -1,3 +1,4 @@
+import {lockMark} from './lock.js'
 import {memory,remember,reaction,downtime,expression} from './personality.js'
 import {boothMark,skirtBooth} from './layout.js'
 import * as T from 'three'
@@ -53,7 +54,8 @@ export function poseBear(o,action,u,clock=0,look=still){
   const helping=action==='help'
   const duck=helping?ease(u/.29)*(1-ease((u-.68)/.32)):0
   const fix=helping?ease((u-.16)/.25)*(1-ease((u-.61)/.21)):0
-  const step=go||together
+  const hauling=action==='haul',peeking=action==='peek',turning=action==='turn'
+  const step=go||together||hauling
   if(helping){
     yaw=side*.145
     if(side>0){
@@ -129,6 +131,22 @@ export function poseBear(o,action,u,clock=0,look=still){
     yaw+=side*.22*brag
     lift+=.082*brag
   }
+  if(hauling){
+    yaw=-.32+.07*b;lean=-.11+.055*cos(phase*2)
+    headX=.13-.12*cos(phase*2-.47)
+    headY=-.16;headZ=-.13*cos(phase-.31)
+    lift-=.022
+  }
+  if(peeking){
+    yaw=.33+.61*u;headY=.44*u
+    headX=-.04-.19*u;headZ=-.24*u
+    sway=-.215*u;lean=.08*u;lift=.071*u
+  }
+  if(turning){
+    yaw=-.41-.36*u;headY=-.24*u
+    headX=.096-.26*u;headZ=.231*u
+    sway=.134*u;lean=.12*u;lift=.028*u
+  }
   if(sad){headX+=.48*sad;headZ+=.15*side*sad;lean=.11*sad;lift-=.10*sad}
   if(action==='jump'){lift=.36*up;headX-=.16*up;sway=side*.115*b}
   if(dive){lean=dive*1.26;headX=-.27*dive;sway=-side*.75*dive;yaw+=side*.56*dive}
@@ -183,7 +201,7 @@ export function poseBear(o,action,u,clock=0,look=still){
   n.Head.rotation.set(headX,headY,headZ,'YXZ')
   const resting=helping&&side>0&&fix>.4||nest>.62||yawn>.34||stretch>.6||blush>.74
   const shut=close||resting||action==='blink'&&u>.49||look.blink>.86
-  const attention=look.focus??0
+  const attention=peeking||hauling||turning?0:(look.focus??0)
   n.Head.rotation.y+=attention*.298*look.hx
   n.Head.rotation.x+=attention*.224*look.hy
   for(const d of [-1,1]){
@@ -230,6 +248,13 @@ export function poseBear(o,action,u,clock=0,look=still){
       leg.position.y=sole-lift-.232*d*sin(sway)+.109*swing*swing
     }
     arm.rotation.set(step?-.12-d*.64*sin(phase-.18):-.195+.051*breath,0,d*(.13+.058*breath))
+    if(hauling)reach(arm,d,d*.318,.777+.064*cos(phase*2-.1)-.056*d,.498)
+    if(peeking){
+      if(inside)reach(arm,d,.49-.035*u,.597+.713*u,.255+.092*u)
+      else reach(arm,d,-.49-.206*u,.588+.269*u,.164)
+      if(!inside){leg.rotation.x=.72*u;leg.position.y+=.07*u}
+    }
+    if(turning)reach(arm,d,d*(.32-.14*u),.824+(.226-.129*d)*u,.485+.074*u)
     if(together&&inside)reach(arm,d,d*.765,.81-lift+.026*cos(2*phase),.235)
     if(rescue){
       leg.position.y+=side>0?.083*reachOut:.125*dip
@@ -513,15 +538,24 @@ export function choreography(s,buttons,dom){
       const takingSteps=!s.reduced&&!lock&&(abs(s.walk)>.085||walking&&a.end&&blend<.28)
       if(takingSteps)a.movingUntil=now+.17
       const settling=!s.reduced&&now<(a.movingUntil||0)
-      if(lock&&success>0){
-        if(success<.92){action='jump';u=success/.92}
-        else{
-          action='dive';u=ease((success-.92)/.882)
-          x=mix(x,anchor[0],u);y=mix(y,anchor[1],u)-sin(PI*u)*h*.213
-          width*=1-.995*u
+      if(lock&&s.lockCue){
+        const c=s.lockCue
+        const mark=lockMark(c,side,w,anchor,dom.lock.offsetWidth,size,success)
+        x=mark.x;y=mark.y;width=mark.width
+        if(success>0){
+          if(success>=2.55){action='dive';u=ease((success-2.55)/.86)}
+          else if(success>=1.86){action='jump';u=clamp((success-1.86)/.69)}
+          else if(side<0){action='turn';u=c.reach*(1-.23*c.turn)}
+          else{action='listen';u=success*.51}
+        }else if(sad<2.05){
+          action='sad';u=ease(sad/.29)*(1-ease((sad-1.56)/.49))
+        }else if(c.walk<1){
+          action=side>0?'walk':'haul';u=(c.walk*(side>0?2.32:1.75))%1
+        }else if(side>0&&c.peek>0){
+          action='peek';u=c.peek
+        }else if(side<0){
+          action='turn';u=s.reduced?.15:.13+.105*sin(clock*1.89)
         }
-      }else if(lock&&sad<2.05){
-        action='sad';u=ease(sad/.29)*(1-ease((sad-1.56)/.49))
       }else if(blend>.23&&!finishing){
         if(takingSteps||settling)action=crossingTogether&&blend>.86?'together':'walk'
         else{
@@ -584,18 +618,14 @@ export function choreography(s,buttons,dom){
       const available=!s.reduced&&!success&&sad>=2.05&&!finishing&&!focusing&&!rescue&&
         !(cake&&s.phase!=='lit')&&!(booth&&camera.step==='printing')&&
         action!=='ears'&&action!=='walk'&&action!=='together'&&action!=='dive'
-      if(available){
+      if(available&&(!lock||s.lockCue?.ready===1)){
         const i=side===1?0:1
-        const cue=!pair&&!booth&&!crossing?reaction(s,i):null
-        const rest=!wish&&!cheer?downtime(stillFor,i,final&&!crossing):null
+        const cue=!pair&&!booth&&!crossing&&!(lock&&side<0)?reaction(s,i):null
+        const rest=!wish&&!cheer&&!(lock&&side<0)?downtime(stillFor,i,final&&!crossing):null
         if(cue||rest)({action,u}=cue||rest)
       }
-      if(action==='walk'||lock&&action==='idle'){
-        const pace=lock?sin(clock*1.17+side*.86)*slide*(1-ease((stillFor-6)/2)):sin(PI*travel)
-        x+=side*pace*size*(lock?(mobile?.074:.143):(1-blend)*(pair?.048:.165))
-        if(lock&&age>1.04&&!s.reduced){
-          if(abs(cos(clock*1.17+side*.86))>.73&&stillFor<7){action='walk';u=(clock*1.13)%1}
-        }
+      if(!lock&&action==='walk'){
+        x+=side*sin(PI*travel)*size*(1-blend)*(pair?.048:.165)
       }
       if(!pair&&!lock&&!s.reduced)y+=size*.19*s.walk*(1-blend)
       if(!lock&&!s.unlockFlight&&!s.reduced&&a.end&&!finishing){
@@ -626,13 +656,13 @@ export function choreography(s,buttons,dom){
         if(takingSteps)a.travel+=min(dt*(side===1?2.06:1.98),dt*.34+distance/max(width,1)*1.32)
         else a.travel+=((Math.ceil(a.travel*2-.5)+.5)/2-a.travel)*min(1,dt*21)
         u=a.travel%1
-      }else if(action==='walk')u=clock*1.21%1
+      }
       if(s.reduced){u=['hug','sad','shoot','ears'].includes(action)?1:.5}
       if(action!=='walk'||pair||lock||blend>.2)a.face=1
       else if(a.end&&abs(x-a.end.x)>.36)a.face=(x-a.end.x)*side<0?-1:1
       const face=a.face||1
       a.end={x,y,width}
-      cast[name]={action,u,face,tray,x,y,width,depth:pair?(side===1?.03:-.03)*(1-space):lock?.34:0}
+      cast[name]={action,u,face,tray,x,y,width,depth:pair?(side===1?.03:-.03)*(1-space):lock?1.12-(side<0?.6*(s.lockCue?.reach||0):0):0}
       const view=expression(s,a,cast[name],dt)
       cast[name].look=view
       const blink=view.blink>.38&&action==='idle'

@@ -1,3 +1,4 @@
+import {lockPresentation,edits,introEnd,travelEnd} from './lock.js'
 import {memory,wake,touchBear,notice} from './personality.js'
 import {nearFlames,nearestMemory} from './layout.js'
 import {installCamera,zoomGallery} from './camera.js'
@@ -28,7 +29,7 @@ const go=id=>{
   }
   target.scrollIntoView({behavior:reduced?'instant':'smooth',block:'center'})
 }
-const s={friends:memory(),reduced,flightStart:null,popAt:[],chapter:'lock',elapsed:0,opening:0,px:0,py:0,cheer:0,walk:0,steps:0,age:0,phase:'idle',cutTime:0,blowTime:0,wishTime:0,charmScale:1}
+const s={friends:memory(),reduced,flightStart:null,popAt:[],chapter:'lock',elapsed:0,opening:0,px:0,py:0,cheer:0,walk:0,steps:0,age:0,phase:'idle',cutTime:0,blowTime:0,wishTime:0,charmScale:reduced?1:0}
 const body=document.body
 const buzz=$('.haptics')
 let vibration=false
@@ -141,8 +142,35 @@ castButtons.forEach((bear,i)=>{
   }
 })
 // One native field keeps numeric keyboards, pasting and accessibility predictable.
-function updateDigits(){
+let previousDigits='',intro=reduced?introEnd:0
+s.gardenURL=asset('garden.webp')
+const morning=lockPresentation(s)
+function showForm(){
+  intro=introEnd
+  morning.begin(intro,0,0)
+  paint()
+}
+$('#skipIntro').onclick=()=>{
+  if(opening){finishLock();return}
+  showForm()
+  year.focus({preventScroll:true})
+}
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&!unlocked&&(opening||intro<introEnd)){
+    e.preventDefault();$('#skipIntro').click()
+  }
+})
+function updateDigits(event){
   year.value=year.value.replace(/[^0-9]/g,'').slice(0,4)
+  if(event&&!opening){
+    if(intro<introEnd)showForm()
+    const notes=edits(previousDigits,year.value)
+    if(notes.length&&!forcedMute){
+      if($('.audio').getAttribute('aria-pressed')!=='true')sound.setSound(true)
+      sound.yearNotes(notes)
+    }
+  }
+  previousDigits=year.value
   $$('.boxes span').forEach((box,i)=>{
     const next=year.value[i]||''
     if(next&&next!==box.textContent){
@@ -162,6 +190,10 @@ year.onclick=e=>{
   year.setSelectionRange(index,index+1)
   $$('.boxes span').forEach((v,i)=>v.classList.toggle('cursor',i===index))
 }
+// Touch can unlock Web Audio on mobile before the software keyboard sends input.
+year.onpointerdown=()=>{
+  if(!forcedMute)try{sound.context()}catch{}
+}
 year.onfocus=()=>{
   if(!reduced&&window.visualViewport&&innerWidth<650){
     setTimeout(()=>{if(document.activeElement===year&&visualViewport.height<innerHeight*.75)year.scrollIntoView({block:'center',behavior:'smooth'})},340)
@@ -169,7 +201,8 @@ year.onfocus=()=>{
 }
 $('form').onsubmit=e=>{
   e.preventDefault()
-  if(opening)return
+  if(opening||unlocked)return
+  if(intro<introEnd)showForm()
   const val=year.value
   if(!/^\d{4}$/.test(val)||+val<1900||+val>new Date().getFullYear()||birthday.birthYear!=null&&String(birthday.birthYear)!==val){
     year.focus()
@@ -188,22 +221,46 @@ $('form').onsubmit=e=>{
   body.classList.add('opening')
   preparePortrait()
   s.pulse(12)
-  sound.fx('unlock')
-  later(()=>{particles($('.lock'),48,'petal');sound.fx('sparkle')},620)
-  later(()=>{$('#flare').style.opacity='1'},1570)
-  later(()=>{
+  if(reduced){finishLock();return}
+  $('#skipIntro').hidden=false
+  $('#skipIntro').textContent='Skip flight'
+  $('#skipIntro').focus({preventScroll:true})
+  $('form').inert=true
+  window.scrollTo({top:0,behavior:'instant'})
+}
+function advanceLock(dt){
+  if(opening){
+    const before=s.opening
+    s.opening+=dt
+    if(before<1.19&&s.opening>=1.19){sound.fx('unlock');s.pulse(15)}
+    if(before<1.95&&s.opening>=1.95){
+      particles($('.lock'),28,'petal');sound.fx('sparkle')
+    }
+    if(s.opening>=travelEnd){finishLock();return}
+  }else intro=Math.min(introEnd,intro+dt)
+  morning.begin(intro,s.opening,dt)
+}
+function finishLock(){
+    if(!opening)return
+    $('#flatKey').hidden=$('#threshold').hidden=$('#skipIntro').hidden=true
+    s.key=null
+    morning.dispose()
+    if(reduced){
+      s.unlockFlight=false
+      sound.fx('unlock')
+    }
     $('#story').hidden=false
     $('#lock').hidden=true
     body.classList.remove('locked','opening')
     $('#flare').style.opacity='0'
     opening=false;unlocked=true;nav.hidden=false;needsScene=true
     s.opening=0;s.cheer=0
+    selectChapter('portrait')
     window.scrollTo({top:0,behavior:'instant'})
     $('#portrait h2').focus({preventScroll:true})
     $('#portrait h2').animate([{clipPath:'inset(0 100% -30% 0)'},{clipPath:'inset(0 0 -30% 0)'}],{duration:reduced?1:1740,easing:'ease-out'})
     anim($('.portrait'),[{scale:'.5',opacity:0},{scale:'1',opacity:1}],1260)
     particles($('.portrait'),32,'petal')
-  },2070)
 }
 $('.copy').textContent=birthday.portraitMessage
 function photo(i){
@@ -764,7 +821,7 @@ document.addEventListener('pointerdown',followFinger,{passive:true})
 document.addEventListener('keydown',()=>wake(s))
 document.addEventListener('pointermove',e=>{
   followFinger(e)
-  if(e.pointerType==='mouse'){s.px=e.clientX/innerWidth*2-1;s.py=e.clientY/innerHeight*2-1}
+  if(unlocked&&e.pointerType==='mouse'){s.px=e.clientX/innerWidth*2-1;s.py=e.clientY/innerHeight*2-1}
 },{passive:true})
 const pair=$('#companions')
 const bridge=crossings(s,$('#bloom'),chapters)
@@ -807,7 +864,7 @@ function tick(now){
   requestAnimationFrame(tick)
   if(document.hidden||gallery.open||letter.open||keepsake.open){prev=now;return}
   // Coalesce idle frames before doing layout, rigging or updating the GPU.
-  const busy=opening||leaving||Math.abs(s.walk)>.04||drag||s.elapsed<(s.cheer||0)||
+  const busy=intro<introEnd||opening||leaving||Math.abs(s.walk)>.04||drag||s.elapsed<(s.cheer||0)||
     s.elapsed-s.friends.cue?.at<2.36||s.sceneAge<2.55||s.chapter==='snapshot'&&['focus','printing'].includes(s.camera.step)||
     s.chapter==='cake'&&['assembling','blowing','dragging','cutting'].includes(s.phase)||
     s.chapter==='balloons'&&(s.elapsed-s.flightStart<3.9||s.elapsed-s.popTime<1.2)
@@ -823,9 +880,9 @@ function tick(now){
   if(diff)wake(s)
   advancePrint(dt)
   if(diff&&!reduced)body.style.setProperty('--wind',String(Math.sin(scrollY/Math.max(1,innerHeight)*1.71)))
-  const charms=s.chapter==='lock'?1:0
+  const charms=s.chapter==='lock'?ease((intro-.8)/1.12)*(1-ease(s.opening/1.4)):0
   s.charmScale=reduced?charms:s.charmScale+(charms-s.charmScale)*Math.min(1,dt*5.5)
-  if(opening)s.opening+=dt
+  if(!unlocked)advanceLock(dt)
   if(leaving){
     try{stepDive(dt)}catch{finishDive()}
   }
@@ -857,6 +914,7 @@ function tick(now){
   bridge.draw(!!diff)
   performStory(Math.min(.095,(now-last)/1000))
   last=now
+  if(!unlocked)morning.paint(reduced?0:s.elapsed,s.opening)
   if(render){
     try{render(reduced?0:s.elapsed,now)}
     catch{

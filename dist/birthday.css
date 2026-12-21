@@ -490,7 +490,7 @@ body.over-pool #scene{z-index:24}
 
 /* The two actors share stage marks with their accessible buttons. */
 #companions .bear,#companions .bear:nth-child(2){position:absolute;left:0;top:0;right:auto;bottom:auto;transition:none;max-width:none;will-change:transform;touch-action:pan-y}
-#companions .bear:before{animation:none;scale:var(--face,1) 1;background-size:1200% calc(100% * var(--rows,20));background-position:var(--poseX,0%) var(--poseY,0%);filter:drop-shadow(0 3px 4px #5b1b332a)}
+#companions .bear:before{animation:none;scale:var(--face,1) 1;background-size:1200% calc(100% * var(--rows,23));background-position:var(--poseX,0%) var(--poseY,0%);filter:drop-shadow(0 3px 4px #5b1b332a)}
 .bear[data-art=mochi]{--still:url(stills/mochi-poses.webp);z-index:1}
 .bear[data-art=cocoa]{--still:url(stills/cocoa-poses.webp)}
 .bear[data-act=dive]:after{opacity:0}
@@ -745,3 +745,34 @@ body:has(dialog[open]) .skies:after{animation-play-state:paused}
 .bear:not(.live)[data-act=whisper] .icing-dot{left:48%;top:33%}
 @media(prefers-reduced-motion:reduce){#pocketNote[open]{animation:none}}
 #companions .bear:not(.live):before{rotate:var(--tiltHead,0deg);transform-origin:50% 86%}
+
+/* Morning overture. The artwork, portal and the actors share the lock's
+   centre. Keep the surrounding form laid out even before it fades in. */
+#threshold{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1}
+#skipIntro{position:fixed;z-index:12;bottom:max(10px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);padding:10px 21px;min-height:44px;background:#fff9ecdf;color:#862849;border-radius:24px;font:500 15px DM,sans-serif;box-shadow:0 4px 16px #8c2a4b14}
+.locked .toys,.locked .glints{opacity:var(--sunrise,0)}
+.locked #companions .bear:not([data-act]){visibility:hidden}
+#lock form>:not(.lock){opacity:var(--ready,0);translate:0 calc((1 - var(--ready,0)) * 12px)}
+#lock .lock:before{display:none}
+#lock .lock:after{opacity:calc(var(--approach,0) * var(--bodyAlpha,1))}
+#lock .lock .shine{opacity:var(--ready,0)}
+#lock .lock:not(.released){--still:url(stills/lock.webp)}
+#beacon{position:absolute;inset:-19%;border-radius:50%;opacity:var(--halo,0);transform:translateY(var(--beamY,0px)) scale(var(--beamScale,0));background:radial-gradient(closest-side,#fffef6 5%,#ffffcc 11%,#ffcf58e3 21%,#ffcb7589 34%,#ffdfa42b 69%,transparent);pointer-events:none}
+#beacon:after,#beacon:before{content:"";position:absolute;inset:49.45% 3%;background:linear-gradient(90deg,transparent,#fff5b6,#fff,#fff5b6,transparent);border-radius:100%;filter:blur(1px)}
+#beacon:after{transform:rotate(90deg) scaleX(.6)}
+.facets{position:absolute;inset:0 -16.14%;transform:perspective(790px) rotateX(var(--lift,0deg)) rotateY(var(--facing,0deg)) scale(var(--approach,0));opacity:var(--bodyAlpha,1);filter:drop-shadow(0 10px 10px #bd46542e)}
+.facets i{position:absolute;inset:0;background:var(--still) center/contain no-repeat;clip-path:inset(0 49.94% 0 0);transform-origin:50% 58%;transform:perspective(670px) translateX(calc(-1 * var(--part,0%))) rotateY(var(--swing,0deg))}
+.facets i+i{clip-path:inset(0 0 0 49.94%);transform:perspective(670px) translateX(var(--part,0%)) rotateY(calc(-1 * var(--swing,0deg)))}
+.facets b{position:absolute;inset:0;mask:var(--still) center/contain no-repeat;background:radial-gradient(ellipse 14% 21% at calc(43% + var(--pan,0%)) calc(39% + var(--rise,0%)),#fff8e999,transparent);opacity:calc(1 - var(--openGlow,0))}
+.lock.live .facets{display:none}
+#flatKey{position:fixed;z-index:4;left:0;top:0;aspect-ratio:2;transform-origin:0 0;background:url(stills/lock-key.webp) center/contain no-repeat;filter:drop-shadow(0 2px 2px #72211e60);pointer-events:none}
+.opening .lock .shine{display:none}
+.opening header{opacity:0;pointer-events:none;transition:opacity .55s}
+.opening #flare{transition:none;background:radial-gradient(circle,#fff8dc,#ffe4cd 59%,#ffc6c7)}
+.opening .bear[data-act=jump]{animation-duration:.69s}
+@media(prefers-reduced-motion:no-preference){
+  .locked .skies:before{mask-image:radial-gradient(ellipse 65% 53% at 5% 68%,#000 25%,transparent);animation:driftLeft 14s ease-in-out infinite alternate}
+  .locked .skies:after{mask-image:radial-gradient(ellipse 54% 60% at 96% 51%,#000 32%,transparent);animation:driftRight 17s ease-in-out infinite alternate}
+  @keyframes driftLeft{from{transform:translate3d(-8%,2%,0) scale(1.23)}to{transform:translate3d(0,-3%,0) scale(1.04)}}
+  @keyframes driftRight{from{transform:translate3d(9%,1%,0) scale(1.31)}to{transform:translate3d(0,-1%,0) scale(1.02)}}
+}

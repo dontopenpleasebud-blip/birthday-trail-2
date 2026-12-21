@@ -42,7 +42,7 @@ const save=async(object,name,animations=[])=>{
    if(!g.index)x.geometry=mergeVertices(g)
  })
  object.traverse(o=>{
-   if(['Case','Bow','Shackle','Left','Right','Butterfly','Seal','Envelope'].includes(o.name))batch(o)
+   if(['Case','West','East','Key','Bow','Shackle','Left','Right','Butterfly','Seal','Envelope'].includes(o.name))batch(o)
  })
  const data=await new GLTFExporter().parseAsync(object,{binary:true,animations})
  await writeFile('dist/models/'+name+'.glb',Buffer.from(data))
@@ -103,11 +103,11 @@ function ribbon(p){
  return bow
 }
 let lock=group(null,'Locket'),base=group(lock,'Case')
-mesh(base,puff(rim,.412,32,.43),pink)
+mesh(base,puff(rim,.412,22,.43),pink)
 border(base,gold,1.0,0,.049)
 border(base,gold,.881,.315,.032)
 border(base,edge,.84,.319,.012)
-mesh(base,puff(rim,.162,22,.68),rose,0,0,.246).scale.set(.875,.875,1.1)
+mesh(base,puff(rim,.162,14,.68),rose,0,0,.246).scale.set(.875,.875,1.1)
 const escutcheon=new T.Shape()
 escutcheon.moveTo(-.085,.043)
 escutcheon.bezierCurveTo(-.248,.138,-.186,.396,0,.396)
@@ -120,7 +120,7 @@ plaque(base,mat(0x5a2431,.15,.42),escutcheon,.007,.5,.008,'Keyhole').scale.set(.
 const beads=[]
 for(let j=0;j<56;j++){
  const v=shape.getPointAt(j/56)
- beads.push(new T.SphereGeometry(.016,7,5).translate(v.x*.938,v.y*.938,.255))
+ beads.push(new T.SphereGeometry(.016,6,4).translate(v.x*.938,v.y*.938,.255))
 }
 mesh(base,mergeGeometries(beads),pearl)
 let hoop=group(lock,'Shackle'),rail=[]
@@ -128,9 +128,9 @@ hoop.position.set(-.486,.55,-.02)
 rail.push(vec(0,0,0),vec(0,.54,0))
 for(let i=0;i<=32;i++) rail.push(vec(.486-.486*cos(i*PI/32),.60+.486*sin(i*PI/32),0))
 rail.push(vec(.972,.54,0),vec(.972,.075,0))
-line(hoop,rail,.117,gold,false,84,18)
+line(hoop,rail,.117,gold,false,58,12)
 oval(hoop,gold,.972,.075,0,.117,.054,.117)
-for (const s of [-1,1])mesh(base,new T.TorusGeometry(.128,.022,12,36),gold,.486*s,.824,-.02).rotation.x=PI/2
+for (const s of [-1,1])mesh(base,new T.TorusGeometry(.128,.022,8,24),gold,.486*s,.824,-.02).rotation.x=PI/2
 let bow=ribbon(base);bow.position.set(.64,.738,.293);bow.rotation.z=-.31;bow.scale.setScalar(.84)
 // The pearl wings have overlapping plumes, each lifting away from its neighbour.
 const silk=mat(0xfff6e8,.08,.29,'Vanilla pearl')
@@ -163,7 +163,78 @@ for(const dir of [-1,1]){
   oval(wing,peach,.194,.043,.022,.263,.243,.12)
   mesh(wing,mergeGeometries([[.55,.245,.109,.112],[.47,.027,.104,.105],[.35,-.178,.089,.103]].map(args=>feather(...args))),pearl)
 }
+// Cut the enamel, bezel and pearl trim at the midplane in model space.
+// Interpolating normals at the seam keeps the reflection continuous when closed.
+function cut(geo,dir){
+ const src=geo.index?geo.toNonIndexed():geo
+ const {position:p,normal:n}=src.attributes,xyz=[],normals=[]
+ const vertex=i=>({p:vec().fromBufferAttribute(p,i),n:vec().fromBufferAttribute(n,i)})
+ for(let i=0;i<p.count;i+=3){
+   const tri=[vertex(i),vertex(i+1),vertex(i+2)],polygon=[]
+   for(let j=0;j<3;j++){
+     const a=tri[j],b=tri[(j+1)%3]
+     if(a.p.x*dir>=0)polygon.push(a)
+     if(a.p.x*b.p.x<0){
+       const t=a.p.x/(a.p.x-b.p.x)
+       polygon.push({p:a.p.clone().lerp(b.p,t),n:a.n.clone().lerp(b.n,t).normalize()})
+     }
+   }
+   for(let j=1;j<polygon.length-1;j++)for(const a of [polygon[0],polygon[j],polygon[j+1]]){
+     xyz.push(...a.p);normals.push(...a.n)
+   }
+ }
+ const g=new T.BufferGeometry()
+ g.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
+ g.setAttribute('normal',new T.Float32BufferAttribute(normals,3))
+ return mergeVertices(g)
+}
+const halves=[group(lock,'West'),group(lock,'East')]
+for(const o of [...base.children]){
+ if(!o.isMesh){
+   halves[o.position.x<0?0:1].add(o)
+   continue
+ }
+ o.updateMatrix()
+ const g=o.geometry.applyMatrix4(o.matrix)
+ g.deleteAttribute('uv')
+ for(const dir of [-1,1]){
+   const clipped=cut(g,dir)
+   if(clipped.attributes.position.count)mesh(halves[dir<0?0:1],clipped,o.material)
+ }
+}
+lock.remove(base)
+halves[0].add(hoop)
+for(const [i,half] of halves.entries()){
+ // Champagne cut faces, recessed ruby liner and matching catch pins.
+ const dir=i?1:-1
+ const panel=new T.Shape()
+ panel.moveTo(-.4,-.18);panel.quadraticCurveTo(-.39,-.84,0,-.944)
+ panel.quadraticCurveTo(.39,-.84,.4,-.18)
+ panel.lineTo(.4,.24);panel.quadraticCurveTo(.36,.55,0,.55)
+ panel.quadraticCurveTo(-.36,.55,-.4,.24);panel.closePath()
+ const side=mesh(half,new T.ShapeGeometry(panel),gold,dir*.002)
+ side.rotation.y=-dir*PI/2
+ for(const y of [-.51,.37]){
+   const pin=mesh(half,new T.CylinderGeometry(.046,.046,i?.022:.144,12),i?edge:gold,i?.015:.066,y,.006)
+   pin.rotation.z=PI/2
+ }
+}
+// Antique key, shaft pointing along X, tip at its rotation origin.
+const key=group(lock,'Key')
+function spindle(x,len,r,finish=gold){
+ const shaft=mesh(key,new T.CylinderGeometry(r,r,len,16),finish,x,0,0)
+ shaft.rotation.z=PI/2
+}
+spindle(.398,.785,.043)
+for(const x of [.104,.61,.68,.739])spindle(x,.038,.072)
+for(const x of [.057,.18])mesh(key,new T.BoxGeometry(.068,x>.1?.166:.128,.069),gold,x,-.092,0)
+line(key,rim.filter((_,i)=>!(i%2)).map(p=>vec(.987+p.y*.246,p.x*.237,0)),.04,gold,true,48,9)
+oval(key,rose,.964,0,0,.094,.094,.066)
+oval(key,pearl,.966,0,.054,.045)
+oval(key,pearl,.966,0,-.054,.045)
 await save(lock,'lock')
+if(process.argv.includes('--lock-only'))process.exit(0)
+
 let heart=group(null,'Heart')
 mesh(heart,puff(rim,.55,32,.81),mat(0xf64983,.26,.16,'Ruby'))
 await save(heart,'heart')

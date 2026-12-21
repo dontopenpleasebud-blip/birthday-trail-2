@@ -2,6 +2,12 @@
 
 The complete static site is in dist. It includes a birthday story, 14 original GLB models, 10 fictional placeholder portraits, 6 skies and garden scenes, fallback renders, 6 original instrumental loops, and 10 original sound effects. Open the optional studio page to preview Mochi and Cocoa’s poses without going through the entire story, or to review the models and audio.
 
+## The birthday lock · Phase 3
+
+The opening lasts just over four seconds. Choose **Skip intro** or press Escape for immediate access to the birth year field. Cocoa carries the key while Mochi takes a peek. Touch or move a pointer over the sky to change the reflections. Entering the year starts the music and plays a short melody. Erasing digits plays quieter descending notes. Use the sound control to mute both. Select any filled box to replace a digit.
+
+After a valid year, Cocoa turns the key and the two halves of the heart open onto a garden. Choose **Skip flight** or press Escape to go straight to the portrait. Reduced motion bypasses both sequences. The rig and input timing are in src/lock.js. The lock GLB contains the key, shackle and two moving panels. The rendered fallback uses two clipped sides and a separate key image.
+
 ## Mochi and Cocoa · Phase 2
 
 Move your finger or mouse near the bears. With 3D enabled their eyes lead their heads, and each one blinks and twitches independently. Tap the flowers, butterfly or either bear for different reactions. Pause for about 11 seconds on the portrait to see them sit, yawn and stretch. On the later scroll transitions they walk paw in paw. Look for Mochi steadying Cocoa on the first visit to the wish. In the finale, let them hug, wait for Cocoa to fix her bow, and stay a little longer to see them rest their heads together.
@@ -50,7 +56,7 @@ Choose **Print first** under your favourite picture to select the first print. T
 4. Optionally add your own recording to dist/audio and set voiceNote to "audio/from-me.mp3". Leave it empty to show only the letter.
 5. Use private hosting when adding personal photos. For a manual deployment, keep your full project archive and the studio separate from the guest site. Files in a web directory remain accessible to the audience of that site.
 
-No rebuild is needed for these edits. The wish field only clears locally. Microphone input is processed in memory, never recorded or uploaded, and released after the interaction, a timeout, or navigation away. Touch works without a mic. Sound starts on unlock unless turned off. The site has a reduced-motion mode and uses lightweight renders of the same models if WebGL 2 isn't available.
+No rebuild is needed for these edits. The wish field only clears locally. Microphone input is processed in memory, never recorded or uploaded, and released after the interaction, a timeout, or navigation away. Touch works without a mic. Sound starts on year input unless turned off. The site has a reduced-motion mode and uses lightweight renders of the same models if WebGL 2 isn't available.
 
 ## Source and art
 
@@ -60,9 +66,9 @@ Run `npm ci` with Node 22 or newer, then `npm run build` to rebuild dist/story.j
 - `node studio/gifts.mjs` creates the winged lock, heart, star, envelope, posy and butterfly. It also runs studio/balloons.mjs to generate the four balloon models. Each GLB contains Rise, Float and Pop animation clips. Run Rise once with Float looping, then trigger Pop on contact. The bear rig and movement are in src/acting.js. Per-visit memories, individual expressions and idle reactions live in src/personality.js. The cake and plates use src/world.js and src/serving.js. The portrait flowers use projected, curved petal layers in src/garden.js. The photos use src/orbit.js to share depth with the crystal heart.
 - `blender -b -P studio/camera.py` creates the instant camera and its moving controls. Cocoa uses a miniature instance of this model.
 - `blender -b -P studio/bears.py` creates both bears in Blender 4.3.
-- `blender -b -t 4 -P studio/frames.py` uses Node, Three.js, Blender and ImageMagick 7 to render the 238 frames per bear for browsers without WebGL 2.
+- `blender -b -t 4 -P studio/frames.py` uses Node, Three.js, Blender and ImageMagick 7 to render the 270 frames per bear for browsers without WebGL 2.
 - `blender -b -P studio/cake.py` creates the procedural cake. Knife, candles, layer groups, removable slice and cream morphs are part of that file.
-- `blender -b -P studio/stills.py -- camera lock lock-open star heart mochi cocoa butterfly posy balloon lilac honey mint envelope cake cake-slice cake-plate cake-base cake-middle cake-top cake-filling1 cake-filling2 cake-wicks cake-knife cake-bare cake-gift cake-bite` generates fallback art.
+- `blender -b -P studio/stills.py -- camera lock lock-open lock-key star heart mochi cocoa butterfly posy balloon lilac honey mint envelope cake cake-slice cake-plate cake-base cake-middle cake-top cake-filling1 cake-filling2 cake-wicks cake-knife cake-bare cake-gift cake-bite` generates fallback art.
 - After a rebuild, `node studio/portable.mjs > birthday.html` creates an updated offline file in a shell with binary-safe redirection. `python studio/package.py` rebuilds the complete project ZIP, including a fresh offline copy. Only bundle a copy you are happy to keep private. The full ZIP includes the source, editor, studio and every asset under dist.
 - The starlit pool uses src/tide.glsl and the camera, spray and stars in src/pool.js. Run `python studio/tide.py` to re-render dist/tide.mp4 for devices without WebGL 2. The renderer requires ModernGL, EGL, Pillow, NumPy and FFmpeg with libx264. The video is silent. The site plays the shared dive.mp3 cue when sound is on.
 - `python studio/score.py` requires NumPy, SciPy and FFmpeg with libmp3lame to regenerate the original score and effects.

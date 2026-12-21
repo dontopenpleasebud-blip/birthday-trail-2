@@ -1,7 +1,7 @@
 // Each pair has its own lines for Mochi and Cocoa. Never read the wish field.
 const lines={
   bloom:[['Look, it’s opening!','A flower for you, Bhargavi.'],['I’ll wait here with you.','Let’s follow the petals!']],
-  lock:[['I’m Mochi! I brought the key.','Your birth year, birthday girl!'],['Cocoa here. I’ll guard the surprise.','Four digits and we’re in!']],
+  lock:[['I’m Mochi! Just one tiny peek…','Your birth year, birthday girl!'],['Cocoa here. This key is heavy!','Four digits and we’re in!']],
   sad:[['One more try?','Maybe a different year…'],['We can try again.','You’ve got this, Bhargavi!']],
   portrait:[['Happy birthday, Bhargavi!','A whole garden for you!'],['That smile deserves applause!','I think the butterfly likes you.']],
   snapshot:[['Do you like this pose?','How about a little twirl?'],['Look this way, Mochi!','Ready? Say strawberries!']],
@@ -74,7 +74,7 @@ export function dialogue(s,note,buttons){
       if(key==='wish'&&m.cream&&i)remembered='Shh… and don’t tell her about the icing!'
       if(key==='finale'&&m.secret)remembered=i?'Our little note found you. ♡':'We kept it between our paws. ♡'
       if(key==='finale'&&!m.secret)remembered=i?'Three taps each, just between us.':'There’s something between our paws…'
-      if(key==='lock'&&m.visits.lock)remembered=i?'I think she likes my bow tie.':'Is my bow straight?'
+      if(key==='lock'&&m.visits.lock)remembered=i?'A little help with the key?':'I see a garden in there!'
     }
     note.textContent=custom||remembered||choices[n%choices.length]
     note.dataset.speaker=buttons[i].dataset.art

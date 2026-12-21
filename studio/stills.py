@@ -49,6 +49,11 @@ def show(name):
             for o in parts:
                 if o.name.startswith('Slice'):
                     o.location+=Vector((.43,-1,.04))
+    if item=='lock':
+        visible={'Key'} if name=='lock-key' else {'East','West'}
+        for group in ['Key','East','West']:
+            node=bpy.data.objects[group]
+            for child in [node,*node.children_recursive]:child.hide_render=group not in visible
     if name.endswith('-open'):
         hoop=bpy.data.objects['Shackle'];hoop.location.z+=.31;hoop.rotation_euler.z+=.97
     def point(obj,dest):
@@ -62,7 +67,10 @@ def show(name):
     bpy.ops.object.camera_add(location=v)
     cam=bpy.context.object;sc.camera=cam;point(cam,(0,0,z))
     cam.data.type='ORTHO';cam.data.ortho_scale=w
-    if item=='lock':cam.rotation_euler.rotate_axis('Z',.065)
+    if item=='lock':
+        cam.location=(0,-10,z);point(cam,(0,0,z))
+        if name=='lock-key':
+            cam.location=(.60,-10,.01);point(cam,(.6,0,0))
     def key(loc,size,power,color,height):
         bpy.ops.object.light_add(type='AREA',location=loc)
         o=bpy.context.object;o.data.shape='RECTANGLE';o.data.size=size;o.data.size_y=height
@@ -78,12 +86,17 @@ def show(name):
     sc.render.engine='CYCLES';sc.cycles.samples=9 if item!='lock' else 22
     sc.cycles.max_bounces=4; sc.cycles.use_denoising=False
     sc.render.resolution_x=sc.render.resolution_y=840 if item in ('lock','cake','camera') else (280 if item=='star' else 480)
-    if item=='lock':sc.render.resolution_x=1112;cam.data.ortho_scale=3.22*1112/840
+    if item=='lock':
+        sc.render.resolution_x=836;sc.render.resolution_y=632
+        cam.data.ortho_scale=3.22*836/632
+        if name=='lock-key':
+            sc.render.resolution_x=432;sc.render.resolution_y=216;cam.data.ortho_scale=1.32
     if item=='cake' and mode not in ['cake','slice']:
         sc.render.resolution_x=sc.render.resolution_y=710
     sc.render.resolution_percentage=100
     sc.view_settings.view_transform='Standard';sc.view_settings.exposure=-.38
     sc.render.image_settings.file_format='WEBP';sc.render.image_settings.color_mode='RGBA';sc.render.image_settings.quality=83 if item=='camera' else 94
     sc.render.filepath=str(base/'stills'/(name+'.webp'))
+    if item=='lock':sc.render.image_settings.quality=83
     bpy.ops.render.render(write_still=True)
 for key in sys.argv[sys.argv.index('--')+1:]:show(key)

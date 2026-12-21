@@ -77,6 +77,7 @@ export const assets=[
   "stills/heart.webp",
   "stills/honey.webp",
   "stills/lilac.webp",
+  "stills/lock-key.webp",
   "stills/lock-open.webp",
   "stills/lock.webp",
   "stills/mint.webp",
