@@ -218,7 +218,8 @@ export function pool(root,envelope){
     if(live)layer.paint(time,w,h)
     else if(movie.readyState>1&&Math.abs(movie.currentTime-time)>.2)movie.currentTime=time
     if(particles)particles(time,w,h)
-    seal.hidden=!pose||envelope.classList.contains('live')
+    seal.hidden=!pose||(!pose.keep&&envelope.classList.contains('live'))
+    seal.classList.toggle('kept',!!pose?.keep)
     if(!seal.hidden){
       seal.style.width=pose.size+'px'
       seal.style.transform='translate3d('+pose.x+'px,'+pose.y+'px,0) translate(-50%,-50%) rotate('+pose.zAngle+'rad) rotateX('+pose.xAngle+'rad)'

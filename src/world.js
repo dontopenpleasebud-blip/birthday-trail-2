@@ -14,7 +14,7 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
 
 const {PI,sin,cos,max,min}=Math
 export const clamp=x=>max(0,min(1,x))
-const dims={flower:[2,0],camera:[3.8,0],butterfly:[2.42,0],posy:[2.42,0],cake:[4.1,1.19],lock:[3.22,.41],heart:[2.4,-.046],star:[2.1,0],balloon:[4.2,-.758],mochi:[2.42,1],cocoa:[2.42,1],envelope:[2.42,0]}
+const dims={desk:[4.4,.72],flower:[2,0],camera:[3.8,0],butterfly:[2.42,0],posy:[2.42,0],cake:[4.1,1.19],lock:[3.22,.41],heart:[2.4,-.046],star:[2.1,0],balloon:[4.2,-.758],mochi:[2.42,1],cocoa:[2.42,1],envelope:[2.42,0]}
 // Costume pieces use local head coordinates so they follow the neck rig.
 export function pastryCostume(a){
   const whites=new T.MeshStandardMaterial({color:0xfff8e7,roughness:.73})
@@ -72,7 +72,20 @@ export function drawObject(o,s,t){
       o.goldKey.scale.setScalar(k.length*k.opacity)
     }else node.Key.visible=false
   }else if(name==='flower'){
-    o.model.grow(s.blooms?.[o.el.dataset.flower])
+    if(o.el.dataset.promise){
+      o.model.grow({open:s.promiseOpen??0,time:t})
+      root.rotation.set(.19,.13*sin(t*.9),-.11)
+      root.position.z=170
+    }else o.model.grow(s.blooms?.[o.el.dataset.flower])
+  }else if(name==='desk'){
+    const beat=t-(s.featherAt??-3)
+    const flutter=s.reduced?0:.055*sin(t*1.23)+.18*sin(beat*12)*Math.exp(-max(0,beat)*4)
+    node.Quill.rotation.z=flutter
+    root.rotation.x=Math.atan(.3)
+    root.position.z=-o.width*.42
+    const u=o.width/4.4
+    o.lamp.distance=2.96*u
+    o.lamp.intensity=(.61+.047*sin(t*10)+.033*sin(t*17))*u*u
   }else if(name==='butterfly'){
     const {bank=-.47,flap=.46,lag=.04,lift=0}=s.wings?.[o.el.dataset.fly]||{}
     root.rotation.set(-.16-lift*.39,.15*cos(bank*3),-bank)
@@ -176,7 +189,7 @@ export function world(s){
     const name=el.dataset.art
     if(name==='balloon')index=[...document.querySelectorAll('.ball span')].indexOf(el)
     const original=name==='flower'?null:await load(name==='balloon'?varieties[index]:name)
-    const model=name==='flower'?flower(+el.dataset.flower,s.limited):original.clone()
+    const model=name==='flower'?flower(el.dataset.promise?3:+el.dataset.flower,s.limited):original.clone()
     const root=new T.Group(),node={}
     const [size,center]=dims[name]
     const tilt=parseFloat(getComputedStyle(el).getPropertyValue('--tilt')||0)*PI/180
@@ -213,6 +226,11 @@ export function world(s){
       scene.add(a.goldKey)
       a.gloss=new T.PointLight(0xffecc9,.52,3,1.55)
       model.add(a.gloss)
+    }
+    if(name==='desk'){
+      a.lamp=new T.PointLight(0xffa140,0,1,2)
+      a.lamp.position.set(-1.45,1.56,.06)
+      model.add(a.lamp)
     }
     if(name==='balloon')rigBalloon(a)
     if(name==='mochi'||name==='cocoa')pastryCostume(a)
@@ -258,7 +276,8 @@ export function world(s){
       }
       const r=el.getBoundingClientRect()
       root.visible=r.width>0&&r.top<h+45&&r.bottom>-45&&!el.parentElement.classList.contains('burst')
-      if(s.overPool)root.visible=a.name==='envelope'&&!!s.letterPose
+      if(a.name==='envelope')root.visible=false
+      if(s.overPool)root.visible=a.name==='envelope'&&!!s.letterPose&&!s.keepWish
       if(!root.visible)continue
       if(a.activate){el.classList.add('live');a.activate=false}
       a.width=r.width

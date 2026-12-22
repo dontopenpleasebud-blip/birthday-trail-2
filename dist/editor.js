@@ -109,6 +109,8 @@ function hydrate(data){
   $('#greeting').value=config.portraitMessage
   $('#letter').value=config.letter.join('\n\n')
   $('#signature').value=config.signature
+  for(const key of ['photoReason','cakeReason','wishReason','fiveMessage'])
+    $('#'+key).value=config[key]||birthday[key]
   $('#balloonReason').value=config.balloonReason||birthday.balloonReason
   $('#gardenReason').value=config.gardenReason||birthday.gardenReason
   $('#bearNote').value=config.bearNote||birthday.bearNote
@@ -140,7 +142,7 @@ function snapshot(){
     }
     return initial+text.slice(1)
   })
-  return {pictures,recording,content:{birthYear:year||null,printDate:$('#printDate').value.trim(),printCaption:$('#printCaption').value.trim(),portraitMessage,letter,signature,balloonReason:$('#balloonReason').value.trim()||birthday.balloonReason,gardenReason:$('#gardenReason').value.trim()||birthday.gardenReason,bearNote:$('#bearNote').value.trim()||birthday.bearNote,wishes}}
+  return {pictures,recording,content:{birthYear:year||null,printDate:$('#printDate').value.trim(),printCaption:$('#printCaption').value.trim(),portraitMessage,letter,signature,...Object.fromEntries(['photoReason','cakeReason','wishReason','fiveMessage'].map(key=>[key,$('#'+key).value.trim()||birthday[key]])),balloonReason:$('#balloonReason').value.trim()||birthday.balloonReason,gardenReason:$('#gardenReason').value.trim()||birthday.gardenReason,bearNote:$('#bearNote').value.trim()||birthday.bearNote,wishes}}
 }
 $('#edit').onsubmit=async e=>{
   e.preventDefault()

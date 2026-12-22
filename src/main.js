@@ -1,3 +1,4 @@
+import {makeWish,farewellDuration} from './wishes.js'
 import {freshAir,sweep,updateWind,candleEffects} from './breath.js'
 import {lastBite} from './sharing.js'
 import {dragStroke,drawing,firstCut} from './carving.js'
@@ -131,17 +132,29 @@ for(const x of $$('.visitor'))x.onclick=()=>{
 const starNote=$('#constellation')
 const discoveries=new Set()
 function discover(button,id,words){
+  const fresh=!discoveries.has(id)
   discoveries.add(id)
   button.dataset.found='yes'
   button.setAttribute('aria-label','Read your golden star again')
   $('#reason').textContent=words
   $('#starTrail').textContent='★'.repeat(discoveries.size)+'☆'.repeat(5-discoveries.size)
   $('#starCount').textContent=discoveries.size+' of 5 stars found'
+  const complete=discoveries.size===5
+  const bonus=$('#fiveNote')
+  bonus.hidden=!complete
+  if(complete){
+    bonus.querySelector('p').textContent=birthday.fiveMessage
+    if(fresh)particles(button,26,'petal')
+  }
   speech.close()
   starNote.showModal();starNote.scrollTop=0
   sound.fx('sparkle');s.pulse(12)
 }
 $('#balloonStar').onclick=e=>discover(e.currentTarget,'balloons',birthday.balloonReason)
+for(const id of ['photo','cake','wish']){
+  const star=$('#'+id+'Star')
+  star.onclick=e=>discover(e.currentTarget,id,birthday[id+'Reason'])
+}
 $('#gardenStar').onclick=e=>discover(e.currentTarget,'garden',birthday.gardenReason)
 castButtons.forEach((bear,i)=>{
   bear.onclick=()=>{
@@ -533,6 +546,7 @@ function progressCake(dt){
 }
 // A single clock keeps the 3D seal, water contact, spray and final
 // constellation aligned. A skip may finish the shot at any frame.
+const writing=makeWish(s,sound)
 const envelope=$('.env'),passage=pool($('#dive'),envelope)
 const skipDive=$('#skipDive')
 const below=[$('main'),$('header'),$('nav'),$('#companions')]
@@ -565,6 +579,7 @@ function finishDive(){
   land()
   reveal()
   passage.end()
+  writing.reset();s.keepWish=false
   endCue?.();endCue=null
   s.letterPose=null;s.wishTime=0;s.overPool=false;s.farewell=0;s.goodbye=0
   body.classList.remove('over-pool')
@@ -575,15 +590,16 @@ function finishDive(){
   $('#finale h2').focus({preventScroll:true})
   paint()
 }
-function startDive(scrolling=false){
+function startDive(scrolling=false,keep=false){
   if(leaving)return
   document.activeElement?.blur()
-  if(!scrolling)$('#wish textarea').value=''
+  s.keepWish=keep
+  if(!scrolling)writing.begin(keep)
   speech.close()
   leaving=true
   scrollingIn=scrolling
   landed=false;revealed=false
-  s.wishTime=0;s.goodbye=scrolling?0:1.06+Math.max(0,1.59-(s.sceneAge??0));s.farewell=0
+  s.wishTime=0;s.goodbye=scrolling?0:farewellDuration+Math.max(0,1.59-(s.sceneAge??0));s.farewell=0
   if(reduced){finishDive();return}
   document.documentElement.classList.add('in-dive')
   below.forEach(node=>node.inert=true)
@@ -603,7 +619,7 @@ function runPool(){
 function stepDive(dt){
   if(s.goodbye>0){
     s.goodbye=Math.max(0,s.goodbye-dt)
-    s.farewell=ease(1-s.goodbye/1.06)
+    s.farewell=ease(1-s.goodbye/farewellDuration)
     if(!s.goodbye)runPool()
     return
   }
@@ -611,6 +627,7 @@ function stepDive(dt){
   const t=s.wishTime
   if(t<impact){
     s.letterPose=letterPath(t,envelope.getBoundingClientRect(),innerWidth,innerHeight,scrollingIn)
+    s.letterPose.keep=s.keepWish
   }else if(s.overPool){
     s.overPool=false;s.letterPose=null;body.classList.remove('over-pool')
   }
@@ -619,7 +636,8 @@ function stepDive(dt){
   if(t>=duration){finishDive();return}
   passage.paint(t,s.letterPose)
 }
-$('#wish [data-next]').onclick=$('#sendWish').onclick=()=>startDive()
+$('#wish [data-next]').onclick=()=>startDive(false,true)
+$('#sendWish').onclick=()=>startDive()
 skipDive.onclick=finishDive
 document.addEventListener('keydown',event=>{
   if(leaving&&event.key==='Escape'){event.preventDefault();finishDive()}
@@ -770,6 +788,7 @@ function selectChapter(forced){
   if(s.chapter==='finale'){drag=null;inertia=0;hoverPause=false}
   const leftCake=s.chapter==='cake'&&name!=='cake'
   s.chapter=name
+  writing.place(name==='finale')
   if(leftCake){paintCake(s);sound.kindle(-1)}
   if(backgrounds[name])$(backgrounds[name]).classList.add('loaded')
   dots.forEach((b,j)=>b.setAttribute('aria-current',scenes[j]===name))
@@ -816,6 +835,7 @@ function performStory(dt){
   perform(dt)
   speech.frame()
   roses.frame(dt)
+  writing.frame()
   if(['wish','finale'].includes(s.chapter)){
     const c=s.cast.mochi
     pair.style.setProperty('--lovers',(c.y-c.width*.41)+'px')
@@ -852,7 +872,7 @@ function tick(now){
   // Coalesce idle frames before doing layout, rigging or updating the GPU.
   const busy=intro<introEnd||opening||leaving||Math.abs(s.walk)>.04||drag||s.elapsed<(s.cheer||0)||
     s.elapsed-s.friends.cue?.at<2.36||s.sceneAge<2.55||s.chapter==='portrait'&&(s.sceneAge<10||roses.flying())||s.chapter==='snapshot'&&(s.camera.prep<3||s.camera.step!=='idle'&&s.camera.t<curtain)||
-    s.chapter==='cake'&&(['assembling','blowing','dragging','cutting'].includes(s.phase)||listening||pressed||s.phase==='served'&&s.shareTime<lastBite)||
+    s.chapter==='wish'&&(s.elapsed-(s.promiseWave??-10)<1.75||s.elapsed-(s.featherAt??-10)<1.02)||s.chapter==='cake'&&(['assembling','blowing','dragging','cutting'].includes(s.phase)||listening||pressed||s.phase==='served'&&s.shareTime<lastBite)||
     s.chapter==='balloons'&&balloons.busy()
   s.frameInterval=reduced?100:busy&&!s.limited?15.8:s.limited&&!busy?41:32
   if(!needsScene&&scrollY===oldY&&now-prev<s.frameInterval)return

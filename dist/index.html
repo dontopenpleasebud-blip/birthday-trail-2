@@ -90,6 +90,7 @@
     <h2>One for the album</h2>
     <p id="photoHint" role="status">Tap the camera for a surprise.</p>
     <div class="booth">
+      <button id="photoStar" class="lucky" aria-label="Discover a golden star beside the camera" aria-haspopup="dialog"><span></span></button>
       <button id="shutter" data-art="camera" aria-label="Print a keepsake photo" aria-describedby="photoHint"><i aria-hidden="true"></i><span class="glass" aria-hidden="true"></span><span class="meter" aria-hidden="true"></span></button>
       <div class="dedication" aria-hidden="true">Just for you<span>♡</span></div>
       <div class="output-slot">
@@ -128,6 +129,7 @@
   </section>
   <section id="cake">
     <h2>Make a wish</h2>
+    <button id="cakeStar" class="lucky" aria-label="Discover a golden star above the cake" aria-haspopup="dialog"><span></span></button>
     <p id="cakeText" aria-live="polite">A little something sweet for you…</p>
     <div class="cake art" data-art="cake" role="group" aria-label="Birthday cake" aria-describedby="cakeText"><div id="flames" aria-hidden="true"></div>
       <div class="breath" hidden><span>Listening</span><meter id="breathLevel" min="0" max="1" value="0" aria-label="Breath strength"></meter><i aria-hidden="true"></i></div><div class="cut-guide" aria-hidden="true"></div><div class="cut-zone" aria-hidden="true"></div></div>
@@ -142,9 +144,23 @@
   <section id="wish">
     <h2>Between us &amp; the stars</h2>
     <p>What’s one little wish you have for this year?</p>
-    <div id="secret"><div class="env art" data-art="envelope"></div></div>
-    <textarea autocomplete="off" spellcheck="false" maxlength="480" rows="3" placeholder="I wish for…" aria-label="Your private wish"></textarea>
-    <small>Just for you. Your words are never saved or sent.</small>
+    <div id="secret">
+      <div class="bureau art" data-art="desk" aria-hidden="true"></div>
+      <i class="candlelit" aria-hidden="true"></i>
+      <div class="env art" data-art="envelope" aria-hidden="true">
+        <div class="wallet"><i class="tuck"></i><i class="facing"></i><i class="stamp">♥</i></div>
+        <i class="heart-light">♥</i>
+      </div>
+      <button id="wishStar" class="lucky" aria-label="Discover a golden star beside the inkwell" aria-haspopup="dialog"><span></span></button>
+    </div>
+    <div id="paper">
+      <textarea autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-gramm="false" maxlength="480" rows="3" placeholder="I wish for…" aria-label="Your private wish" aria-describedby="privacy"></textarea>
+      <div class="fold" aria-hidden="true"><i></i><b>♡</b><i></i></div>
+    </div>
+    <small id="privacy">Only you can read this. Your words stay here and disappear when you choose.</small>
+    <button id="plant" aria-pressed="false"><span class="soil" aria-hidden="true"><i></i></span><span class="grow-label">Tap the soil to grow a promise</span></button>
+    <div id="promiseFlower" aria-hidden="true" hidden><i></i><b></b><b></b><span data-art="flower" data-promise="true"></span></div>
+    <canvas id="wishDust" aria-hidden="true" hidden></canvas>
     <button class="primary" id="sendWish">Send to the stars<svg><use href="#sparkle"/></svg></button>
     <button class="secondary" data-next="finale">I’ll keep it in my heart</button>
   </section>
@@ -165,12 +181,13 @@
 <canvas id="wishLight" hidden aria-hidden="true"></canvas>
 <div id="pocketPrint" aria-hidden="true" hidden><img alt=""></div>
 <canvas id="flowersForYou" width="360" height="400" hidden aria-hidden="true"></canvas>
-<dialog id="constellation" aria-labelledby="reasonHeading" aria-describedby="reason starCount">
+<dialog id="constellation" aria-labelledby="reasonHeading" aria-describedby="reason starCount fiveNote">
   <button class="close" aria-label="Close golden star"><svg><use href="#x"/></svg></button>
   <div id="starTrail" aria-hidden="true"></div>
   <h2 id="reasonHeading">One thing I love</h2>
   <p id="reason"></p>
   <div id="starCount"></div>
+  <div id="fiveNote" hidden><div>A secret among five stars</div><p></p></div>
 </dialog>
 <dialog id="pocketNote" aria-labelledby="pocketTitle" aria-describedby="pocketWords">
   <button class="close" aria-label="Close hidden note"><svg><use href="#x"/></svg></button>

@@ -45,7 +45,7 @@ export function poseBear(o,action,u,clock=0,look=still){
   const dip=rescue?ease((u-.09)/.2)*(1-ease((u-.49)/.35)):0
   const reachOut=rescue?ease((u-.13)/.17)*(1-ease((u-.74)/.23)):0
   const late=rescue?ease((u-.67)/.22):0
-  const sit=action==='sit'?ease(u):['yawn','stretch','nestle'].includes(action)?1:0
+  const sit=action==='sit'?ease(u):['yawn','stretch','nestle','whisper','secret'].includes(action)?1:0
   const arc=sin(PI*u)**2
   const yawn=action==='yawn'?arc:0, stretch=action==='stretch'?arc:0
   const nest=action==='nestle'?ease(u):0
@@ -224,13 +224,20 @@ export function poseBear(o,action,u,clock=0,look=still){
   if(swing){sway=.132*b;headZ=.14*b;lift=.067*abs(b);yaw+=side*.23*cos(phase)}
   if(kiss){headX=-.147*u;headZ=-.22*side*(1-u);lift=.042*u}
   if(action==='gaze'){headX=-.33+.073*b;headY=side*.47;headZ=-.12*side}
+  if(action==='secret'){
+    const gaze=ease((u-.31)/.64)
+    headX-=.54*gaze
+    headY*=1-gaze
+    headZ=-.083*side
+  }
   if(whisper){
+    const nod=side<0?sin(PI*ease((u-.29)/.18))+.58*sin(PI*ease((u-.494)/.13)):0
     yaw=mix(yaw,side===1?.92:.014,whisper)
     headY=mix(headY,side===1?.41:.11,whisper)
-    headX=mix(headX,side===1?-.29+.077*b:.02+.065*b,whisper)
-    headZ=mix(headZ,side===1?-.125:.19,whisper)
+    headX=mix(headX,side===1?-.23+.079*sin(phase*3):-.065+.212*nod,whisper)
+    headZ=mix(headZ,side===1?-.125:.238+.045*b,whisper)
     lift+=talk*(.157+.028*b)
-    sway=-side*.074*whisper
+    sway=-side*(.073+.034*nod)*whisper
   }
   if(hug){
     yaw=mix(yaw,side*1.07,hug)
@@ -551,6 +558,7 @@ export function choreography(s,buttons,dom){
     settled=s.reduced?Number(!!resting):clamp(settled+dt*(resting?2.45:-4.6))
     const camera=s.camera||{step:'idle',shot:0}
     const focusing=booth&&(camera.step==='focus'||camera.step==='printing'||camera.step==='ready'&&camera.t<curtain)
+    const bench=wish&&dom.secret?.id==='secret'?dom.secret.getBoundingClientRect():null
     const cakeCenter=cake?box(dom.cake):null
     const sharing=cake&&s.phase==='served'&&s.shareTime!=null
     const together=sharing?taste(s.shareTime,true).gather:0
@@ -562,6 +570,7 @@ export function choreography(s,buttons,dom){
     for(const a of actors){
       let {el,side,name}=a
       let size=wishes?min(w*.247,wishes.height*.94,156):garden?min(w*.294,garden.height*1.08,168):booth?booth.size:pair?min(w*.34,h*(wish?.18:.165),185):mobile?min(w*(lock?.286:cake?.303:.266),h*(lock?.16:.154)):min(w*.195,h*(cake?.255:.236),262)
+      if(bench?.width)size=bench.width*.374
       let width=size,x,y
       if(changed){a.routine=null;a.movingUntil=0}
       const margin=mobile?size*.471:clamp((w-620)/1100)*w*.14+size*.63
@@ -603,7 +612,7 @@ export function choreography(s,buttons,dom){
         if(final)gap=mix(embrace,.315,space)
         else if(rescue||!friends.stumbles&&!finishing&&!s.reduced)gap=.305
         stageX=anchor[0]-side*size*gap
-        stageY=anchor[1]+(wish?.148:0)*size
+        stageY=bench?.width?bench.top+bench.width*.198:anchor[1]+(wish?.148:0)*size
       }
       if(garden){
         const approach=side<0?walkIn:ease((age-4.52)/1.67)
@@ -683,7 +692,7 @@ export function choreography(s,buttons,dom){
         action='rescue';u=stumble
       }else if(wish&&age>1.21){
         action=finishing?'secret':'whisper'
-        u=finishing||((clock*.945)%1)
+        u=finishing||((clock*.236)%1)
         if(finishing>.65) y-=sin((finishing-.65)/.35*PI)*size*.07
       }else if(helping){
         action='help';u=help
@@ -778,15 +787,16 @@ export function choreography(s,buttons,dom){
       const blink=view.blink>.38&&action==='idle'
       const sprite=blink?'blink':action
       const tasting=sprite==='taste'
-      const index=tasting?Math.round(u*(stripFrames-1)):offset[sprite]+Math.round((blink?view.blink:u)*(poses[sprite]-1))
+      const telling=action==='whisper'||action==='secret'
+      const index=telling?(action==='secret'?13+Math.round(6*u):Math.round(12*u)):tasting?Math.round(u*(stripFrames-1)):offset[sprite]+Math.round((blink?view.blink:u)*(poses[sprite]-1))
       const cream=(side>0?friends.mochiCream:friends.cream)?'yes':'no'
       if(el.dataset.cream!==cream)el.dataset.cream=cream
       if(!el.classList?.contains('live')){
         const lean=action==='idle'||action==='sit'?view.hx*view.focus*-4:0
         el.style.setProperty('--tiltHead',lean+'deg')
       }
-      const cols=tasting?8:columns
-      const height=tasting?stripFrames/8:rows
+      const cols=telling?5:tasting?8:columns
+      const height=telling?4:tasting?stripFrames/8:rows
       el.style.setProperty('--poseX',((index%cols)/(cols-1)*100)+'%')
       el.style.setProperty('--poseY',(Math.floor(index/cols)/(height-1)*100)+'%')
       el.style.setProperty('--rows',height)

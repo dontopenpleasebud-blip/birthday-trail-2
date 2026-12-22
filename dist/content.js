@@ -6,6 +6,10 @@ export const birthday = {
   printDate: "Birthday edition", // Replace with any date, or leave empty. Individual dates go in slot three.
   printPhoto: 2, // Photo number for the first print, starting at 1.
   voiceNote: "", // Optional path to your own recording, e.g. "audio/from-me.mp3".
+  photoReason: "I love your smile. Even in a photo, it makes me smile back.",
+  cakeReason: "I love the way your happiness rubs off on me. When something good happens to you, it makes my day too.",
+  wishReason: "I love that you have dreams of your own. I want to be there cheering when they come true.",
+  fiveMessage: "Bhargavi, I still hope that one day we’ll sit together, share a piece of cake and laugh about the two little bears who got there before us.",
   balloonReason: "I love how a little conversation with you can turn an ordinary day into one I want to remember.",
   gardenReason: "I love that just seeing your name on my screen makes me smile, even before I read what you wrote.",
   portraitMessage: "If I could give you one thing today, it would be a moment to see yourself through my eyes.",

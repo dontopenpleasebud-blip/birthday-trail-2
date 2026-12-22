@@ -9,20 +9,20 @@ function base64(bytes){
   return parts.join('')
 }
 // This function is serialized into the offline HTML. Keep its scope local.
-function installMedia(data,css){
+function installMedia(data,css,inflate){
   const links=globalThis.__birthdayFiles=Object.create(null)
-  for(const [name,[type,encoded]] of Object.entries(data)){
+  for(const [name,[type,encoded,zipped]] of Object.entries(data)){
     const bin=atob(encoded)
     const bytes=new Uint8Array(bin.length)
     for(let j=0;j<bin.length;j++)bytes[j]=bin.charCodeAt(j)
-    links[name]=URL.createObjectURL(new Blob([bytes],{type}))
+    links[name]=URL.createObjectURL(new Blob([zipped?inflate(bytes):bytes],{type}))
   }
   const style=document.createElement('style')
   style.textContent=css.replace(/url\(([^)]+)\)/g,(_,path)=>'url("'+links[path]+'")')
   document.head.append(style)
   document.querySelectorAll('img[data-local]').forEach(el=>{el.src=links[el.dataset.local]})
 }
-export function portable(files,gift){
+export function portable(files,gift,codec){
   const text=path=>new TextDecoder().decode(files[path])
   const html=text('index.html').replace(/<link [^>]+>/g,'')
      .replace(/<img src="([^"]+)"/g,'<img data-local="$1"')
@@ -30,7 +30,8 @@ export function portable(files,gift){
   const data={},credits=[]
   for(const [name,bytes] of Object.entries(files)){
     let type=mimes[name.split('.').pop().toLowerCase()]
-    if(type)data[name]=[type,base64(bytes)]
+    if(codec&&name.endsWith('.glb'))data[name]=[type,base64(codec.pack(bytes)),1]
+    else if(type)data[name]=[type,base64(bytes)]
     else if(name.endsWith('LICENSE.txt'))credits.push(text(name))
   }
   for(const [,name] of text('birthday.css').matchAll(/url\(([^)]+)\)/g)){
@@ -43,7 +44,7 @@ export function portable(files,gift){
   if(source===script)throw Error('Missing story content import')
   const esc=s=>s.replace(/<\/script/gi,'<\\/script')
   return new Blob([html.split('</body>')[0],'<script id="media">(',
-    installMedia.toString(),')(',JSON.stringify(data),',',esc(JSON.stringify(text('birthday.css'))),');</script>\n',
+    installMedia.toString(),')(',JSON.stringify(data),',',esc(JSON.stringify(text('birthday.css'))),codec?','+esc(codec.reader):'',');</script>\n',
     '<script id="story-code">(()=>{"use strict";\n',esc(script),'\n})();</script>\n',
     '<script type="text/plain" id="licenses">',esc(credits.join('\n')),'</script>\n</body></html>'],{type:'text/html;charset=utf-8'})
 }

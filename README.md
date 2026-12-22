@@ -1,6 +1,18 @@
 # A Little Universe for Bhargavi
 
-The complete static site is in dist. It includes a birthday story, 14 original GLB models, 10 fictional placeholder portraits, 6 skies and garden scenes, fallback renders, 6 original instrumental loops, and 10 original sound effects. Open the optional studio page to preview Mochi and Cocoa’s poses without going through the entire story, or to review the models and audio.
+The complete static site is in dist. It includes a birthday story, 15 original GLB models, 10 fictional placeholder portraits, 6 skies and garden scenes, fallback renders, 6 original instrumental loops, and 10 original sound effects. Open the optional studio page to preview Mochi and Cocoa’s poses without going through the entire story, or to review the models and audio.
+
+## A private wish and a promise garden · Phase 9
+
+At the candlelit desk, tap the patch of earth to grow a pink flower. It follows you into the final scene and comes back to the desk when you return. You can also leave the soil untouched.
+
+**Send to the stars** folds the sheet, closes the envelope and stamps the flap with wax. **I’ll keep it in my heart** turns the envelope into a glowing heart. Both paths continue into the pool. Return to try the other ending. You can choose either ending with an empty sheet.
+
+The wish belongs to the visitor. The site leaves the words in the text field until either button is chosen or the page is left. Scrolling within the story keeps an unfinished wish available. The sparks react to edits without reading the text. No words go into the URL, audio, editor, browser storage, files or network requests. Keyboard and browser extensions can have their own settings.
+
+The five golden stars are by the portrait, camera, balloons, cake and writing desk. Find them in any order to open a secret note. Tap a collected star to read it again. The flower and discoveries last until the page is reloaded. To personalise the reasons and the note, use the editor or edit gardenReason, photoReason, balloonReason, cakeReason, wishReason and fiveMessage in dist/content.js.
+
+Run `node studio/wish-tests.mjs` after installing the project dependencies to check the desk, seated poses and stationery. With Blender 4.3, run `blender -b -P studio/desk.py` to regenerate the desk and `blender -b -t 3 -P studio/frames.py -- --seated` to render the seated fallback poses. The latter also uses ImageMagick.
 
 ## Blow, cut and share · Phase 8
 
@@ -26,7 +38,7 @@ Tap a balloon or focus it and press Enter or Space. A sideways swipe nudges it i
 
 Mochi catches a rose petal, Cocoa follows a lavender butterfly, both reach for gold stars and the mint balloon makes both blush. The studio’s **Four wishes** preview cycles through the gestures. Reduced motion reveals the letters immediately without the flight or burst animation.
 
-Look for the tiny star beside the letters. Its message is editable under **Hidden golden star among the balloons** or in balloonReason in dist/content.js. This is the second of five planned stars. Only the garden and balloon stars are active so far.
+Look for the tiny star beside the letters. Its message is editable under **Hidden golden star among the balloons** or in balloonReason in dist/content.js.
 
 ## The vintage photo booth · Phase 5
 
@@ -40,7 +52,7 @@ After unlocking, watch Bhargavi’s name appear stroke by stroke. Let the scene 
 
 Move over the portrait to shift the light and brush petals aside. Tap either butterfly to send it flying, tap a flower to bloom it again or select the portrait to zoom. Reduced motion shows the finished scene and bouquet. Only the portrait is available in the viewer at this point.
 
-Look for a tiny golden star on the upper left of the frame. Its message is editable in **Personalise the story** or in the gardenReason field of dist/content.js. Finding it again during this visit reopens the same message. This is the first of five planned stars. A second star is available in the balloon scene.
+Look for a tiny golden star on the upper left of the frame. Its message is editable in **Personalise the story** or in the gardenReason field of dist/content.js. Finding it again during this visit reopens the same message.
 
 ## The birthday lock · Phase 3
 
