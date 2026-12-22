@@ -16,6 +16,11 @@ export function installCamera(s,birthday,photo,openPhoto,sound){
   const set=(key,n)=>scene.style.setProperty('--'+key,n.toFixed(4))
   const step=name=>scene.dataset.step=camera.step=name
   again.textContent='Print again'
+  // Store a reference only after development and a successful display.
+  // A half-ejected print stays private if she scrolls past the camera.
+  function remember(){
+    if(!camera.failed&&image?.complete&&image.naturalWidth)camera.developedImage=image
+  }
   function draw(){
     if(!image||camera.failed)return
     const ready=paint(image,caption,date,camera)
@@ -76,6 +81,7 @@ export function installCamera(s,birthday,photo,openPhoto,sound){
     camera.t=s.reduced?curtain:camera.t+Math.max(0,dt-remaining)
     const t=camera.t
     if(camera.step==='ready'){
+      remember()
       if(dirty)draw()
       return
     }
@@ -93,6 +99,7 @@ export function installCamera(s,birthday,photo,openPhoto,sound){
     if(camera.feed>0)draw()
     if(t>=developed){
       step('ready')
+      remember()
       print.disabled=again.hidden=false
       shutter.removeAttribute('aria-disabled')
       if(document.activeElement===shutter&&!print.hidden)print.focus({preventScroll:true})

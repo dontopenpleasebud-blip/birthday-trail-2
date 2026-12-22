@@ -15,6 +15,7 @@ import {crossings} from './bridges.js'
 import {garden} from './portrait.js'
 import {orbitPoint,fan,orbitThread} from './orbit.js'
 import {pool,letterPath,impact,arrival,duration} from './pool.js'
+import {memories} from './depth.js'
 import {asset} from './resource.js'
 import {balloonScene} from './balloons.js'
 import {birthday} from './content.js'
@@ -558,10 +559,13 @@ function reveal(){
   $('#finale').inert=false;cosmos.inert=false
   $('#finale').removeAttribute('inert');cosmos.removeAttribute('inert')
   if(photos.length>1)$('#another').textContent='Print another'
-  for(const [i,button] of photos.entries())button.append(photo(i))
+  for(const [i,button] of photos.entries())if(!button.querySelector('img'))button.append(photo(i))
   if(reduced)return
   const heart=$('.crystal')
-  anim(heart,[{scale:'.01'},{scale:'.01',offset:.28},{scale:'1.08',offset:.88},{scale:'1'}],1550,'ease-in-out')
+  // The incoming ruby already grows to the final letter button's bounds.
+  // Only play the original entrance when there was no underwater approach.
+  if(leaving&&s.wishTime>=arrival)s.heartAt=s.elapsed+duration-s.wishTime
+  else anim(heart,[{scale:'.01'},{scale:'.01',offset:.28},{scale:'1.08',offset:.88},{scale:'1'}],1550,'ease-in-out')
   showOrbit()
   constellation()
   s.photoArrival=s.elapsed+(leaving?.26:0)
@@ -611,7 +615,7 @@ function runPool(){
   body.classList.add('over-pool')
   s.overPool=true
   try{
-    passage.start()
+    passage.start(memories($('.portrait img'),s.camera))
     stepDive(0)
     endCue=sound.dive()
   }catch{finishDive()}
@@ -625,6 +629,7 @@ function stepDive(dt){
   }
   s.wishTime+=dt
   const t=s.wishTime
+  endCue?.sync?.(t)
   if(t<impact){
     s.letterPose=letterPath(t,envelope.getBoundingClientRect(),innerWidth,innerHeight,scrollingIn)
     s.letterPose.keep=s.keepWish

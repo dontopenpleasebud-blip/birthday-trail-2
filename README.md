@@ -2,6 +2,16 @@
 
 The complete static site is in dist. It includes a birthday story, 15 original GLB models, 10 fictional placeholder portraits, 6 skies and garden scenes, fallback renders, 6 original instrumental loops, and 10 original sound effects. Open the optional studio page to preview Mochi and Cocoa’s poses without going through the entire story, or to review the models and audio.
 
+## Through the moonlit pool · Phase 10
+
+Choose either ending at the writing desk. A wax-sealed envelope or a glowing heart casts its own moving reflection before touching the pool. The camera follows the ripples through the waterline. With sound enabled, the music becomes muffled underwater and brightens again as the distant heart approaches the photo orbit.
+
+The bubbles use the portrait and, if you developed a different picture in the camera, the completed print. They reuse those images directly. An unfinished print, the rest of the album and any private wish stay out of the dive. There's no extra photo setup.
+
+The water sequence lasts 5.82 seconds, after the desk animation. Use **Skip** or Escape at any time. With reduced motion enabled the story goes straight to the finale. Return to the desk to try the other path.
+
+Run `node studio/dive-tests.mjs` to check the water reflection, bubble positions, heart alignment and audio changes. The shared camera timing lives in src/depth.js. The reflections, photo bubbles and heart in src/waterlight.js are drawn over either the live water or the offline film.
+
 ## A private wish and a promise garden · Phase 9
 
 At the candlelit desk, tap the patch of earth to grow a pink flower. It follows you into the final scene and comes back to the desk when you return. You can also leave the soil untouched.

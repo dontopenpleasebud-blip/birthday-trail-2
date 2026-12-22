@@ -116,8 +116,10 @@ export function drawObject(o,s,t){
   }else if(name==='mochi'||name==='cocoa')bear(o,s,t)
   else if(name==='cake')cake(o,s,t)
   else if(name==='heart'&&o.el.classList.contains('crystal')){
-    root.rotation.set(.08,.65*sin(t*.69),.05*sin(t))
-    root.scale.multiplyScalar(1+.072*max(0,sin(4*t))**4)
+    const fade=clamp((t-(s.heartAt??-2)+.34)/1.18)
+    const turn=fade*fade*(3-2*fade)
+    root.rotation.set(.08*turn,.65*turn*sin(t*.69),.05*turn*sin(t))
+    root.scale.multiplyScalar(1+.072*turn*max(0,sin(4*t))**4)
   }else if(name==='balloon'){
     balloonPose(o,s)
   }else if(name==='envelope'){

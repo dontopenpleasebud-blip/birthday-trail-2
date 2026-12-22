@@ -1,7 +1,8 @@
 import {asset} from './resource.js'
+import {transmission} from './depth.js'
 // Local decoded music and effects. Only a tap starts sound.
 let ctx, master, music, theme, seq=0, enabled=false, ducked=false
-let hushed=false,kindling
+let hushed=false,kindling,passageMix,stopPassage
 const cache=new Map()
 export function context(){
   if(!ctx){
@@ -15,10 +16,35 @@ function get(name){
   if(!cache.has(name))cache.set(name,fetch(asset('audio/'+name+'.mp3')).then(r=>r.arrayBuffer()).then(data=>ctx.decodeAudioData(data)).catch(()=>{cache.delete(name);return null}))
   return cache.get(name)
 }
-function track(buffer,gain,loop=false,offset=0){
+// Only the wish score and the dive pass through the water. Keep a unity
+// dry path at the desk, even on devices with no BiquadFilter support.
+function waterBus(){
+  if(!ctx.createBiquadFilter)return master
+  if(passageMix)return passageMix.input
+  const input=ctx.createGain(),dry=ctx.createGain(),wet=ctx.createGain()
+  const filter=ctx.createBiquadFilter()
+  filter.type='lowpass'
+  filter.Q.value=-4.5
+  wet.gain.value=0
+  input.connect(dry);dry.connect(master)
+  input.connect(filter);filter.connect(wet);wet.connect(master)
+  let last=-1
+  passageMix={input,sync(t){
+    const {depth,cutoff}=transmission(t)
+    if(depth===last)return
+    last=depth
+    const now=ctx.currentTime
+    filter.frequency.setTargetAtTime(Math.min(cutoff,(ctx.sampleRate||44100)*.47),now,.043)
+    dry.gain.setTargetAtTime(1-depth,now,.034)
+    wet.gain.setTargetAtTime(depth*1.14,now,.048)
+  }}
+  passageMix.sync(0)
+  return input
+}
+function track(buffer,gain,loop=false,offset=0,water=false){
   const node=ctx.createBufferSource(),volume=ctx.createGain()
   node.buffer=buffer;node.loop=loop;volume.gain.value=gain
-  node.connect(volume);volume.connect(master);node.start(0,offset)
+  node.connect(volume);volume.connect(water?waterBus():master);node.start(0,offset)
   return {node,level:volume.gain}
 }
 export async function fx(name,rate=1){
@@ -42,9 +68,10 @@ export async function chapter(name){
     music.level.setTargetAtTime(0,ctx.currentTime,.19)
     music.node.stop(ctx.currentTime+1)
   }
-  music=track(buf,0,true)
+  music=track(buf,0,true,0,name==='wish')
   music.theme=name
-  music.level.setTargetAtTime(hushed&&name==='cake'?.087:.31,ctx.currentTime,.31)
+  const level=name==='wish'&&stopPassage ? .10 : hushed&&name==='cake' ? .087 : .31
+  music.level.setTargetAtTime(level,ctx.currentTime,.31)
 }
 // Dip only the score, leaving the master mute and mic ducking untouched.
 export function quietCake(on){
@@ -85,29 +112,36 @@ export function wickTone(i){
 // Fade the wish music under a synchronized one-shot. Skip also cancels
 // a late decode, so it can never play over the letter.
 export function dive(){
+  stopPassage?.()
   if(!enabled||ducked)return
   let cue,done=false
+  waterBus()
   const bed=music,started=ctx.currentTime
-  bed?.level.setTargetAtTime(.052,started,.31)
+  bed?.level.setTargetAtTime(.10,started,.31)
   get('dive').then(buffer=>{
     if(done||!buffer||!enabled)return
     const late=ctx.currentTime-started
     if(late>=buffer.duration)return
-    cue=track(buffer,.49,false,late)
+    cue=track(buffer,.49,false,late,true)
   })
-  return ()=>{
-    done=true
+  const stop=()=>{
+    if(done)return
+    done=true;stopPassage=null
+    passageMix?.sync(0)
     if(cue){
       cue.level.setTargetAtTime(0,ctx.currentTime,.045)
       cue.node.stop(ctx.currentTime+.21)
     }
-    if(music===bed)bed?.level.setTargetAtTime(.31,ctx.currentTime,.18)
+    if(music?.theme==='wish')music.level.setTargetAtTime(.31,ctx.currentTime,.18)
   }
+  stop.sync=t=>{if(!done)passageMix?.sync(t)}
+  stopPassage=stop
+  return stop
 }
 export function setSound(value){
   enabled=value
   if(enabled){try{context();chapter(theme||'lock');get('unlock')}catch{enabled=false;value=false}}
-  else {seq++;kindle(-1);if(music){music.node.stop(ctx.currentTime+.18);music=null}}
+  else {stopPassage?.();seq++;kindle(-1);if(music){music.node.stop(ctx.currentTime+.18);music=null}}
   duck(ducked)
   const btn=document.querySelector('.audio')
   btn.setAttribute('aria-pressed',value)
