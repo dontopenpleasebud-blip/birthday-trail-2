@@ -1,3 +1,4 @@
+import {loveLetter} from './letter.js'
 import {makeWish,farewellDuration} from './wishes.js'
 import {freshAir,sweep,updateWind,candleEffects} from './breath.js'
 import {lastBite} from './sharing.js'
@@ -160,7 +161,7 @@ for(const id of ['photo','cake','wish']){
 $('#gardenStar').onclick=e=>discover(e.currentTarget,'garden',birthday.gardenReason)
 castButtons.forEach((bear,i)=>{
   bear.onclick=()=>{
-    if(opening||leaving)return
+    if(opening||leaving||s.goodnight!=null)return
     if(touchBear(s,i)){
       speech.close()
       keepsake.showModal()
@@ -786,21 +787,7 @@ $('.prev').onclick=()=>turnPage(-1)
 $('.forward').onclick=()=>turnPage(1)
 const resetZoom=zoomGallery(gallery,turnPage)
 gallery.onkeydown=e=>{if(e.key==='ArrowLeft')turnPage(-1);if(e.key==='ArrowRight')turnPage(1)}
-for(const line of birthday.letter)$('.writing').append(el('p','',line))
-$('.signature').textContent=birthday.signature
-$('.crystal').onclick=$('#letterBtn').onclick=()=>{
-  sound.fx('sparkle');letter.showModal();letter.scrollTop=0
-}
-let voice
-if(birthday.voiceNote){
-  voice=new Audio()
-  voice.preload='none';voice.src=asset(birthday.voiceNote)
-  $('#voice').hidden=false
-  voice.onplay=()=>{sound.duck(true);$('#voice').textContent='Pause voice note'}
-  voice.onpause=()=>{sound.duck(false);$('#voice').textContent='Listen to my message'}
-  $('#voice').onclick=()=>voice.paused?voice.play():voice.pause()
-  letter.onclose=()=>voice.pause()
-}
+const ending=loveLetter(s,birthday,sound,speech)
 $$('dialog').forEach(d=>{
   d.querySelector('.close').onclick=()=>d.close()
   d.onclick=e=>{
@@ -809,7 +796,6 @@ $$('dialog').forEach(d=>{
     if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()
   }
 })
-$('.closeLetter').onclick=()=>letter.close()
 $('.restart').onclick=()=>{releaseMic();window.scrollTo({top:0,behavior:'instant'});location.reload()}
 
 function selectChapter(forced){
@@ -880,6 +866,7 @@ function performStory(dt){
   speech.frame()
   roses.frame(dt)
   writing.frame()
+  ending.frame(leaving)
   if(['wish','finale'].includes(s.chapter)){
     const c=s.cast.mochi
     pair.style.setProperty('--lovers',(c.y-c.width*.41)+'px')
@@ -914,7 +901,7 @@ function tick(now){
   requestAnimationFrame(tick)
   if(document.hidden||gallery.open||letter.open||keepsake.open||starNote.open){prev=now;return}
   // Coalesce idle frames before doing layout, rigging or updating the GPU.
-  const busy=intro<introEnd||opening||leaving||Math.abs(s.walk)>.04||drag||s.elapsed<(s.cheer||0)||
+  const busy=s.goodnight!=null&&s.goodnight<1||intro<introEnd||opening||leaving||Math.abs(s.walk)>.04||drag||s.elapsed<(s.cheer||0)||
     s.elapsed-s.friends.cue?.at<2.36||s.sceneAge<2.55||s.chapter==='portrait'&&(s.sceneAge<10||roses.flying())||s.chapter==='snapshot'&&(s.camera.prep<3||s.camera.step!=='idle'&&s.camera.t<curtain)||
     s.chapter==='wish'&&(s.elapsed-(s.promiseWave??-10)<1.75||s.elapsed-(s.featherAt??-10)<1.02)||s.chapter==='cake'&&(['assembling','blowing','dragging','cutting'].includes(s.phase)||listening||pressed||s.phase==='served'&&s.shareTime<lastBite)||
     s.chapter==='balloons'&&balloons.busy()
@@ -961,7 +948,7 @@ function tick(now){
   }
   if(s.albumUnlocked&&(s.chapter==='finale'||s.crossing?.index===scenes.length-2)){
     if(!paused&&!drag&&!hoverPause&&!reduced&&!(cosmos.contains(document.activeElement)&&document.activeElement?.matches(':focus-visible'))){
-      const target=hoverPause||s.elapsed<resumeAt?0:1
+      const target=hoverPause||s.elapsed<resumeAt?0:1-.77*(s.goodnight||0)
       pace+=(target-pace)*(1-Math.exp(-dt*7))
       orbit+=dt*(inertia+pace*Math.PI/27)
       inertia*=Math.exp(-dt*3.8)

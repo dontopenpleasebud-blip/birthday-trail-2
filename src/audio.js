@@ -2,6 +2,7 @@ import {asset} from './resource.js'
 import {transmission} from './depth.js'
 // Local decoded music and effects. Only a tap starts sound.
 let ctx, master, music, theme, seq=0, enabled=false, ducked=false
+let finaleVolume=.31
 let hushed=false,kindling,passageMix,stopPassage
 const cache=new Map()
 export function context(){
@@ -52,9 +53,22 @@ export async function fx(name,rate=1){
   const buffer=await get(name)
   if(enabled&&buffer&&!ducked)track(buffer,['pop','puff'].includes(name)?.4:.55).node.playbackRate.value=rate
 }
+// Affect the instrumental loop only. Keep the manual mute, microphone
+// controls and the visitor's optional recording independent of one another.
+export function finaleMix(mode){
+  const target={sky:.31,paper:.139,voice:.036,rest:0}[mode]
+  if(target===undefined||target===finaleVolume)return
+  finaleVolume=target
+  if(music?.theme!=='finale')return
+  const now=ctx.currentTime
+  music.level.cancelScheduledValues?.(now)
+  music.level.setTargetAtTime(target,now,mode==='rest'?1.42:mode==='voice'?.12:.32)
+  if(mode==='rest')music.level.setValueAtTime?.(0,now+7.6)
+}
 export async function chapter(name){
   if(name==='snapshot'){if(enabled)get('shutter');name='portrait'}
   if(name!=='cake')quietCake(false)
+  if(name!=='finale')finaleVolume=.31
   if(theme===name&&music)return
   theme=name
   let id=++seq
@@ -70,7 +84,7 @@ export async function chapter(name){
   }
   music=track(buf,0,true,0,name==='wish')
   music.theme=name
-  const level=name==='wish'&&stopPassage ? .10 : hushed&&name==='cake' ? .087 : .31
+  const level=name==='finale' ? finaleVolume : name==='wish'&&stopPassage ? .10 : hushed&&name==='cake' ? .087 : .31
   music.level.setTargetAtTime(level,ctx.currentTime,.31)
 }
 // Dip only the score, leaving the master mute and mic ducking untouched.

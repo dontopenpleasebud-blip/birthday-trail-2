@@ -2,6 +2,14 @@
 
 The complete static site is in dist. It includes a birthday story, 15 original GLB models, 10 fictional placeholder portraits, 6 skies and garden scenes, fallback renders, 6 original instrumental loops, and 10 original sound effects. Open the optional studio page to preview Mochi and Cocoa’s poses without going through the entire story, or to review the models and audio.
 
+## Goodnight, Bhargavi · Phase 12
+
+In the photo universe, tap the heart seal between Mochi and Cocoa, the ruby or **Open my letter**. Tap the opening envelope to skip the unfolding. Read at your own pace. Choose **Back to the stars** at the bottom or close the open page to see the bears fall asleep and the last sentence appear. **Read again** reopens the letter. Reduced motion goes straight to each finished pose.
+
+The default edition is written only. In the personalisation editor choose **Optional voice note** to add a recording up to 10 MB. The editor handles the filename. Use Preview to check that the receiving device can play the format, then export the personalised story. The page waits for the recording to load before showing playback controls. Play lowers the background music. Pausing or finishing the note returns to a soft reading level. Closing the letter stops the recording and fades the music. The editor saves changes locally on this device.
+
+In studio.html choose **Goodnight** to preview the final pose or watch the bears settle. Regenerate the fallback animation with `blender -b -t 4 -P studio/frames.py -- --sleep` from the project root.
+
 ## Her photo universe · Phase 11
 
 Choose up to ten pictures in the personalisation editor. Use **Pin to orbit** on up to five favourites, in any combination. The remaining orbit positions fill in album order. If there are fewer than five photos, each appears once. You can select the portrait and first camera print independently. In dist/content.js the favourites array uses photo numbers starting at 1.

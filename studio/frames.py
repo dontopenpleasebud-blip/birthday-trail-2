@@ -1,13 +1,14 @@
 """Blender fallback artwork. blender -b -t 4 -P studio/frames.py"""
 from pathlib import Path
 import bpy, tempfile, subprocess,json,math,sys
+sleep='--sleep' in sys.argv
 tasting='--tasting' in sys.argv
 seated='--seated' in sys.argv
 from mathutils import Matrix,Vector
 root=Path(__file__).resolve().parents[1]
 temp=tempfile.TemporaryDirectory(dir=Path.cwd())
 folder=Path(temp.name)
-subprocess.run(['node','studio/tasting.mjs' if tasting else 'studio/frames.mjs',str(folder/'frames.json'),*(['--seated'] if seated else [])],cwd=root,check=True)
+subprocess.run(['node','studio/tasting.mjs' if tasting else 'studio/frames.mjs',str(folder/'frames.json'),*(['--sleep'] if sleep else ['--seated'] if seated else [])],cwd=root,check=True)
 frames=json.loads((folder/'frames.json').read_text())
 m=Matrix.Rotation(math.pi/2,4,'X')
 for name,rows in frames.items():
@@ -36,9 +37,9 @@ for name,rows in frames.items():
         a.data.energy=w;a.data.size=size;a.rotation_euler=(-a.location).to_track_quat('-Z','Y').to_euler()
     sc.world=bpy.data.worlds.new('Peach')
     sc.world.color=(.59,.57,.54)
-    sc.render.engine='CYCLES';sc.cycles.samples=24 if tasting or seated else 8;sc.cycles.max_bounces=2;sc.cycles.use_denoising=False
+    sc.render.engine='CYCLES';sc.cycles.samples=24 if tasting or seated or sleep else 8;sc.cycles.max_bounces=2;sc.cycles.use_denoising=False
     sc.render.film_transparent=True;sc.view_settings.view_transform='Standard';sc.view_settings.exposure=-.38
-    sc.render.resolution_x=sc.render.resolution_y=132 if seated else 152
+    sc.render.resolution_x=sc.render.resolution_y=120 if sleep else 132 if seated else 152
     sc.render.resolution_percentage=100
     sc.render.image_settings.file_format='PNG';sc.render.image_settings.color_mode='RGBA'
     files=[]
@@ -53,6 +54,9 @@ for name,rows in frames.items():
         sc.render.filepath=str(filename)
         bpy.ops.render.render(write_still=True)
         files.append(str(filename))
+    if sleep:
+        subprocess.run(['magick','montage',*files,'-background','none','-tile','5x','-geometry','120x120+0+0','-quality','66',str(root/'dist/stills'/(name+'-sleep.webp'))],check=True)
+        continue
     if seated:
         subprocess.run(['magick','montage',*files,'-background','none','-tile','5x','-geometry','132x132+0+0','-quality','68',str(root/'dist/stills'/(name+'-seated.webp'))],check=True)
         continue

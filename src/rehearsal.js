@@ -34,7 +34,8 @@ const actions={
   ears:['Four wishes','Petals, butterflies, stars and hearts. Watch their paws after each pop.'],
   carry:['Share cake','A slice for each of them.'],
   whisper:['Whisper','Between them and the stars.'],
-  hug:['Hug','Just a little longer.']
+  hug:['Hug','Just a little longer.'],
+  sleep:['Goodnight','Mochi leans closer. Cocoa holds her as they drift off.']
 }
 const s={cast:{},elapsed:0,friends:memory(),reduced:false}
 const rigs=['mochi','cocoa'].map((name,i)=>({name,side:i?-1:1}))
@@ -43,7 +44,7 @@ let current='together',time=reduced?.8:0,playing=!reduced,visible=false,frame,pr
 const buttons=[],offset={}
 let idx=0
 for(const [key,count] of Object.entries(poses)){offset[key]=idx;idx+=count}
-const images=['mochi-poses','cocoa-poses','cake-bite','heart'].map(name=>{
+const images=['mochi-poses','cocoa-poses','cake-bite','heart','mochi-sleep','cocoa-sleep'].map(name=>{
   const img=new Image()
   img.src='stills/'+name+'.webp'
   return img
@@ -111,6 +112,7 @@ function stage(t){
       case 'sit':u=ease(stagger/.96);break
       case 'yawn':({action,u}=downtime(12.4+t%9,i,false));break
       case 'nestle':gap=.266;u=ease(stagger/1.5);break
+      case 'sleep':u=min(1,t/6.55);gap=.296-.015*ease(u/.35);break
       case 'hug':u=ease(t/1.1);gap=.209+.256*(1-u);break
       case 'sad':u=ease(t/.96);break
       case 'walk':u=(t*1.21+i*.4)%1;gap=.51-.096*sin(t*1.9);break
@@ -161,8 +163,13 @@ function paint(){
     try{renderer.render(scene,camera);ctx.drawImage(renderer.domElement,0,0)}
     catch{live=false}
   }
-  if(!live)for(const i of [1,0]){
+  if(!live)for(const i of (current==='sleep'?[0,1]:[1,0])){
     const {x,y,width,action,u,look}=s.cast[rigs[i].name]
+    if(action==='sleep'){
+      const k=Math.round(u*19)
+      ctx.drawImage(images[4+i],k%5*120,Math.floor(k/5)*120,120,120,x-width/2,y-width/2,width,width)
+      continue
+    }
     const frame=(images[i].naturalWidth||images[i].width)/columns
     const blink=action==='idle'&&look.blink>.45
     const k=blink?offset.blink+2:offset[action]+Math.round(u*(poses[action]-1))
@@ -223,7 +230,7 @@ function refresh(){
 }
 function select(action){
   current=action
-  time=playing?0:({shoot:6.49,offer:3.85,rescue:1.25,ears:1.24,yawn:2.1,jump:.51,together:.19}[action]??1.43)
+  time=playing?0:({sleep:6.55,shoot:6.49,offer:3.85,rescue:1.25,ears:1.24,yawn:2.1,jump:.51,together:.19}[action]??1.43)
   for(const o of rigs){o.lastAct=o.transition=null;o.tick=null}
   for(const b of buttons)b.setAttribute('aria-pressed',String(b.dataset.pose===current))
   canvas.setAttribute('aria-label','Mochi and Cocoa · '+actions[action][0])

@@ -463,7 +463,6 @@ body:not(.locked) .toys{opacity:0}
 #letter #card{font-size:17px;padding:0 22px}
 #letter .closeLetter{margin-top:7px}
 #letter h2,#letter .signature{color:#972449}
-#letter #voice{color:#922c51;text-decoration:underline;text-underline-offset:5px}
 @media(prefers-reduced-motion: reduce){
   *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
 }
@@ -1108,3 +1107,98 @@ body.dusk .haze{background:radial-gradient(ellipse 54% 45% at 50% 37%,#ffb85546,
   #story #finale h2{font-size:40px}
   #skyNotes small{letter-spacing:.12em}
 }
+
+/* The last letter. The button and the enlarged envelope share the same folds. */
+#post{position:absolute;pointer-events:auto;z-index:2;translate:-50% -50%;min-height:44px;border-radius:5px}
+.mail{position:relative;display:block;width:100%;aspect-ratio:1.58;perspective:880px;filter:drop-shadow(0 5px 5px #38072569) drop-shadow(0 0 12px #ffa47887)}
+#post .mail{rotate:-5deg;animation:presentMail .95s cubic-bezier(.2,.9,.33,1.25) both}
+#post:hover .mail,#post:focus-visible .mail{filter:drop-shadow(0 3px 12px #fff4b6)}
+@keyframes presentMail{from{transform:translateY(18%) rotate(-14deg) scale(.42);opacity:0}}
+.mail>i{position:absolute;display:block;inset:0;border-radius:4% / 6%}
+.mail .lining{background:linear-gradient(#8d343f,#d68b70 75%);box-shadow:inset 0 0 0 2px #ffe4ac}
+.mail .peek{inset:7% 5% 2%;background:linear-gradient(155deg,#fff8de,#ffdfae);box-shadow:inset 0 0 0 5px #fff6d8,inset 0 0 0 6px #c89057;transform-origin:center}
+.mail .lip{background:linear-gradient(146deg,#fff7d9,#f1bba6 54%,#fff1ca);clip-path:polygon(0 0,50% 59%,100% 0,100% 100%,0 100%)}
+.mail .lip{z-index:1}
+.mail .pocket,.mail .flap{z-index:2}
+.mail .wax{z-index:3}
+.mail .pocket{background:linear-gradient(160deg,#bd7550,#f9ce7f 55%,#b97955);clip-path:polygon(0 94%,50% 36%,100% 94%,100% 100%,0 100%)}
+.mail .pocket:before,.mail .flap:before{content:"";position:absolute;inset:0;clip-path:inherit;background:linear-gradient(10deg,#ffefd1,#ffdfbd 40%,#c4765b);translate:0 1.4%}
+.mail .flap{transform-origin:top;clip-path:polygon(0 0,100% 0,100% 3%,52% 62%,48% 62%,0 3%);background:linear-gradient(60deg,#c07839,#ffe398,#ba6c37)}
+.mail .flap:before{background:linear-gradient(155deg,#fffbdf,#ffe2b9 64%,#d68e66);translate:0 -2%}
+.mail .wax{position:absolute;left:50%;top:55%;width:34%;height:auto;stroke:none;translate:-50% -50%;font:700 54px Corinthia,cursive;overflow:visible;filter:drop-shadow(0 3px 2px #781b2361)}
+#letter[open]{display:block;padding:0;border:0;border-radius:0;background:none;box-shadow:none;overflow:visible;width:min(92vw,525px);max-height:none;animation:none}
+#letter::backdrop{background:radial-gradient(ellipse at center,#bd566033,transparent 67%),#1d052f9c;backdrop-filter:blur(8px)}
+#letter .close{z-index:6;top:6px;right:6px;width:44px;height:44px;border-radius:50%;background:#fff7e8ee}
+#letter .unfold{display:none;position:absolute;inset:0;perspective:1150px;cursor:pointer;touch-action:manipulation}
+#letter.openingMail .unfold{display:block}
+#letter.openingMail #reader{visibility:hidden}
+.unfold .mail{position:absolute;top:50%;left:50%;translate:-50% -50%;width:min(76%,42svh)}
+.unfold .flying{animation:deliver 2.17s ease-in-out both}
+.flying .wax{animation:breakSeal .57s .52s ease-in-out both}
+.flying .flap{animation:turnFlap .63s .87s ease-in-out both}
+.flying .peek{animation:peekOut .57s 1.34s ease-in-out both}
+@keyframes deliver{
+  0%{transform:translate(var(--fromX,0px),var(--fromY,15vh)) scale(var(--fromSize,.3)) rotate(-5deg)}
+  28%,70%{transform:translateY(6%) scale(1);opacity:1}
+  100%{transform:translateY(103%) rotateX(-26deg) scale(.85);opacity:0}
+}
+@keyframes breakSeal{
+  30%{transform:rotate(-9deg) scale(1.16)}
+  55%{opacity:1;transform:translateY(-12%) rotate(8deg) scale(1.15)}
+  to{transform:translate(38%,73%) rotate(37deg) scale(.83);opacity:0}
+}
+@keyframes turnFlap{to{transform:rotateX(174deg)}}
+@keyframes peekOut{to{transform:translateY(-44%)}}
+.unfold .paperFlight{position:absolute;inset:0;transform-style:preserve-3d;animation:pullPage 2.99s ease-in-out both}
+@keyframes pullPage{
+  0%,49%{transform:translateY(3%) scale(.45) rotateX(-21deg);opacity:0}
+  55%{opacity:1;transform:translateY(-3%) scale(.54) rotateX(-12deg)}
+  72%{transform:translateY(-6%) scale(.78) rotateX(-6deg)}
+  92%{transform:translateY(.6%) scale(1.01) rotateX(1deg)}
+  100%{transform:none}
+}
+#reader,.paperFlight .leaf{
+  background:radial-gradient(ellipse at 94% 0,#ffd9c196,transparent 40%),radial-gradient(ellipse at bottom left,#f7c68d6b,transparent 52%),repeating-linear-gradient(37deg,#a9784304 0 1px,transparent 1px 3px),linear-gradient(110deg,#ffefd7,#fffaf0 52%,#ffedd7);
+}
+.paperFlight .leaf{position:absolute;inset:33.333% 0 auto;height:calc(33.333% + .5px);overflow:hidden;box-shadow:inset 0 0 15px #ad68342b,0 6px 23px #471e2824}
+.leaf .paperInk{position:absolute;width:100%}
+.paperFlight .leaf:first-child{top:0;transform-origin:bottom;--hinge:-178deg;--delay:1.76s}
+.paperFlight .leaf:last-child{top:66.666%;transform-origin:top;--hinge:178deg;--delay:2.06s}
+.paperFlight .leaf:is(:first-child,:last-child){animation:openLeaf .87s var(--delay) cubic-bezier(.42,0,.2,1) both}
+.paperFlight .leaf:is(:first-child,:last-child):after{content:"";position:absolute;inset:0;background:linear-gradient(#f0bd8f,#fff6db 18%,#ffe9ce 90%,#d59468);animation:showInk .87s var(--delay) cubic-bezier(.42,0,.2,1) both}
+@keyframes openLeaf{from{transform:rotateX(var(--hinge))}to{transform:rotateX(0)}}
+@keyframes showInk{0%,49%{opacity:1}50%,100%{opacity:0}}
+#reader{
+  position:relative;max-height:min(87dvh,910px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#ce937a transparent;
+  border-radius:5px;box-shadow:0 22px 80px #200c26a6,0 0 2px 1px #fff7e6,inset 0 0 0 6px #ffefd8,inset 0 0 0 7px #d6a15c9e,inset 0 0 0 10px #fff1d9,inset 0 0 0 11px #d8a36959
+}
+#reader:focus{outline:0}
+.paperInk{padding:28px clamp(24px,7.8vw,45px) 0}
+#letter .sprig{display:flex;align-items:center;justify-content:center;gap:12px;color:#ae673c;font:20px/1.25 Delius,serif}
+.sprig:before,.sprig:after{content:"";width:19%;height:1px;background:linear-gradient(90deg,transparent,#cd9564)}
+.sprig:after{rotate:180deg}
+#letter h2,#letter .signature{font:700 clamp(34px,9.8vw,52px)/1.06 Corinthia,cursive;margin:14px auto;color:#942345}
+#letter .writing{text-align:left;color:#612638}
+#letter .writing p{margin:.92em 0;text-wrap:pretty;font:clamp(16px,4.45vw,20px)/1.54 Delius,cursive}
+#letter .signature{text-align:right;rotate:-4deg;margin:5px 3% 22px}
+#letter .keepsakes{display:flex;flex-direction:column;align-items:center;padding:0 16px 22px}
+#letter .keepsakes #card{margin-top:5px;min-height:44px}
+#letter .listenStrip{position:sticky;top:0;z-index:2;background:linear-gradient(#fff6e7,#ffe9cf);box-shadow:0 1px #cf935674,0 6px 10px #823a2212;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:9px;align-items:center;font:600 12px DM,sans-serif;font-variant-numeric:tabular-nums;padding:6px 56px 6px 14px;color:#882242}
+#letter .listenStrip #voice{min-height:44px;margin:0;text-decoration:none;font:600 14px DM,sans-serif}
+#letter .listenStrip input{width:100%;min-width:0;height:44px;accent-color:#b32550;background:none}
+#companions .bear[data-act=sleep][data-art=mochi]{--still:url(stills/mochi-sleep.webp)}
+#companions .bear[data-act=sleep][data-art=cocoa]{z-index:2;--still:url(stills/cocoa-sleep.webp)}
+#companions .bear[data-act=sleep]:before{background-size:500% 400%}
+#companions .bear[data-act=sleep]{cursor:default}
+#finale #lastLine{width:min(94vw,640px);max-width:none;color:#fff0d4;text-shadow:0 0 14px #fe96a8a8,0 2px 4px #180623;font:700 clamp(23px,min(7.1vw,5svh),44px)/1.03 Corinthia,cursive;margin:6px auto;outline:0}
+#lastLine span{display:block;padding:.18em 0;margin:-.18em 0}
+@media(prefers-reduced-motion:no-preference){
+  #lastLine span{animation:lastInk 1.45s cubic-bezier(.34,.5,.56,.95) both}
+  #lastLine span:nth-child(2){animation-delay:.94s}
+  #lastLine span:last-child{animation-delay:2s;animation-duration:1.86s}
+  #companions .bear[data-act=sleep]:not(.live):before{animation:sleepBreath 4.6s ease-in-out infinite}
+  #companions .bear[data-act=sleep][data-art=cocoa]:not(.live):before{animation-delay:-.38s}
+}
+@keyframes lastInk{from{clip-path:inset(0 100% 0 0);opacity:.1}50%{opacity:1}to{clip-path:inset(0)}}
+@keyframes sleepBreath{50%{transform:scale(.995,1.018)}}
+@media(prefers-reduced-motion:reduce){#post .mail{animation:none}}

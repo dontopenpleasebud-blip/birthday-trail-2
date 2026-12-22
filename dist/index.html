@@ -31,7 +31,11 @@
 <canvas id="threshold" hidden aria-hidden="true"></canvas>
 <div id="halo" aria-hidden="true"><svg><path pathLength="1"/><path id="starHeart" pathLength="1"/><path id="starLinks" pathLength="1"/></svg></div>
 <canvas id="scene" aria-hidden="true"></canvas>
-<svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+<svg style="position:absolute;width:0;height:0;overflow:hidden" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+  <radialGradient id="carmine" cx=".3" cy=".2" r=".9">
+    <stop stop-color="#ff8f79"/><stop offset=".39" stop-color="#e3364d"/><stop offset=".78" stop-color="#a30f37"/><stop offset="1" stop-color="#ff735b"/>
+  </radialGradient>
+  <path id="imprint" d="M50 90 C40 87 5 56 5 32 Q5 9 25 7 Q38 4 50 18 Q65 1 82 10 Q97 16 95 36 C93 58 61 87 50 90Z"/>
   <symbol id="sound" viewBox="0 0 24 24"><path d="M9 18V6l11-2v12M9 10l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="17" cy="16" rx="3" ry="2.5"/></symbol>
   <symbol id="unlocked" viewBox="0 0 24 24"><rect x="4.5" y="10" width="15" height="11" rx="3"/><path d="M8 10V6a4 4 0 0 1 7.9-1M12 14v3"/></symbol>
   <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
@@ -49,6 +53,20 @@
 <div id="companions" class="arriving">
   <button class="bear" data-art="mochi" aria-label="Say hello to Mochi"></button>
   <button class="bear" data-art="cocoa" aria-label="Say hello to Cocoa"></button>
+  <button type="button" id="post" hidden aria-label="Break the heart seal and read my letter" aria-haspopup="dialog">
+    <span class="mail" aria-hidden="true">
+      <i class="lining"></i><i class="lip"></i><i class="peek"></i>
+      <i class="pocket"></i><i class="flap"></i>
+      <svg class="wax" viewBox="0 0 100 96" focusable="false">
+        <use href="#imprint" y="4" fill="#66112e"/>
+        <use href="#imprint" fill="url(#carmine)" stroke="#fcafa1" stroke-width="1"/>
+        <use href="#imprint" transform="translate(8 7) scale(.84)" fill="none" stroke="#951633" stroke-width="3"/>
+        <use href="#imprint" transform="translate(10 9) scale(.8)" fill="none" stroke="#ffad81" stroke-width="1.2"/>
+        <path d="M14 30 Q16 11 36 17" fill="none" stroke="#ffeabf" stroke-width="3" opacity=".8"/>
+        <text x="49" y="62" text-anchor="middle" fill="#ffdda0">B</text>
+      </svg>
+    </span>
+  </button>
   <i class="whisper-love" aria-hidden="true">♥</i><div class="speech" role="status"></div>
 </div>
 <i id="flatKey" hidden aria-hidden="true"></i>
@@ -179,8 +197,9 @@
       <div aria-live="polite" aria-atomic="true"><small></small><p></p></div>
       <button aria-label="Next note"><svg><use href="#down"/></svg></button>
     </div>
+    <p id="lastLine" tabindex="-1" hidden><span>Of all the little universes</span> <span>I could have found myself in,</span> <span>I'm glad I found the one with you in it.</span></p>
     <div id="embrace" aria-hidden="true"></div>
-    <div id="lastActions"><button class="primary" id="letterBtn">One last thing…</button>
+    <div id="lastActions"><button class="primary" id="letterBtn" aria-haspopup="dialog">Open my letter</button>
     <button class="secondary restart"><svg><use href="#again"/></svg>Start again</button></div>
   </section>
 </div>
@@ -218,15 +237,22 @@
   <button class="save-photo secondary">Save as a birthday card</button>
   <div class="card-feedback" role="status"></div>
 </dialog>
-<dialog id="letter" aria-label="A birthday letter">
-  <button class="close" aria-label="Close letter"><svg><use href="#x"/></svg></button>
-  <h2>My dearest Bhargavi,</h2>
-  <div class="writing"></div>
-  <div class="signature"></div>
-  <button id="voice" class="secondary" hidden>Listen to my message</button>
-  <div class="keepsakes"><button id="card" class="primary">Save your birthday card</button>
-  <div class="card-feedback" role="status"></div>
-  <button class="secondary closeLetter">Back to the stars</button></div>
+<dialog id="letter" aria-label="A letter for Bhargavi">
+  <button class="close" aria-label="Close letter" autofocus><svg><use href="#x"/></svg></button>
+  <div class="unfold" aria-hidden="true"></div>
+  <article id="reader" tabindex="0" aria-label="Read the letter">
+    <div class="paperInk">
+      <div class="sprig" aria-hidden="true">✧ ♡ ✧</div>
+      <h2>My dearest Bhargavi,</h2>
+      <div class="writing"></div>
+      <div class="signature"></div>
+    </div>
+    <div class="keepsakes">
+      <button class="primary closeLetter">Back to the stars <svg><use href="#sparkle"/></svg></button>
+      <button id="card" class="secondary">Save your birthday card</button>
+      <div class="card-feedback" role="status"></div>
+    </div>
+  </article>
 </dialog>
 <div id="dive" aria-hidden="true" hidden>
   <video muted playsinline preload="none" disablepictureinpicture></video>

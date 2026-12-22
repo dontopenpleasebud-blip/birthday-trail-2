@@ -142,3 +142,23 @@ for(const [w,h] of [[320,568],[390,844],[430,932],[768,1024],[1440,900]]){
   assert(rescueFrames>28&&helpFrames>30)
 }
 console.log('All five direct approaches passed the catch and the ribbon handoff.')
+
+// Follow the actual GLB joints through the last embrace.
+const paw=o=>point(o.node.ArmR,.147,-.274,.168)
+for(const u of [0,.6,1]){
+  for(const o of rigs){
+    o.root.position.set(-o.side*2.42*.281,0,o.side*2.42*.03)
+    poseBear(o,'sleep',u,6.55*u)
+    o.root.updateMatrixWorld()
+    const awake=u<(o===mochi?.56:.84)
+    assert.equal(o.node.EyeL.visible,awake)
+    assert.equal(o.node.Lids.visible,!awake)
+  }
+  if(u===0)assert(paw(cocoa).x>.45)
+  else {
+    const contact=paw(cocoa).sub(paw(mochi))
+    assert(contact.z>0 && contact.length()<.43)
+    assert(point(mochi.node.Head,0,.37,0).y<point(cocoa.node.Head,0,.37,0).y-.32)
+  }
+}
+console.log('Mochi leans in, Cocoa reaches around her, and they close their eyes in turn.')

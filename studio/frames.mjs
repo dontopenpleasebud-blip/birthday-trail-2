@@ -18,7 +18,7 @@ for(const name of ['mochi','cocoa']){
     node.Bear.add(o.mini)
   }
   const data=result[name]=[]
-  const gestures=process.argv.includes('--seated')?{whisper:13,secret:7,hug:10,nestle:5}:poses
+  const gestures=process.argv.includes('--sleep')?{sleep:20}:process.argv.includes('--seated')?{whisper:13,secret:7,hug:10,nestle:5}:poses
   for(let [act,count] of Object.entries(gestures))for(let i=0;i<count;i++){
     poseBear(o,act,i/(count-1),1)
     // CSS moves the whole fallback sprite up during a jump.
