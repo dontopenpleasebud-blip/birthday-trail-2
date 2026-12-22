@@ -29,7 +29,7 @@
 </div>
 <canvas id="bloom" aria-hidden="true" hidden></canvas>
 <canvas id="threshold" hidden aria-hidden="true"></canvas>
-<div id="halo" aria-hidden="true"><svg><path pathLength="1"/></svg></div>
+<div id="halo" aria-hidden="true"><svg><path pathLength="1"/><path id="starHeart" pathLength="1"/><path id="starLinks" pathLength="1"/></svg></div>
 <canvas id="scene" aria-hidden="true"></canvas>
 <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
   <symbol id="sound" viewBox="0 0 24 24"><path d="M9 18V6l11-2v12M9 10l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="17" cy="16" rx="3" ry="2.5"/></symbol>
@@ -165,15 +165,23 @@
     <button class="secondary" data-next="finale">I’ll keep it in my heart</button>
   </section>
   <section id="finale" inert>
-    <div class="eyebrow">Every star, a little memory</div>
+    <div class="eyebrow">For you, Bhargavi</div>
     <h2 tabindex="-1">My universe</h2>
-    <div id="cosmos" inert>
+    <div id="cosmos" role="group" aria-label="Favourite photos. Drag to turn, hold to pause, or tap to open." inert>
       <button class="crystal art" data-art="heart" aria-label="Open the love letter"></button>
     </div>
-    <p>Swipe to spin the photos. Tap a photo to see it.</p>
+    <div id="skyActions">
+      <button id="allPhotos" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="17" height="16" rx="3"/><path d="M6 2h13q3 0 3 3v13M3 16l5-5 4 4 3-3 4 4"/><circle cx="14" cy="9" r="1"/></svg><span>All photos</span></button>
+      <button id="orbitToggle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg><span>Pause</span></button>
+    </div>
+    <div id="skyNotes" role="group" aria-label="Five notes for you">
+      <button aria-label="Previous note"><svg><use href="#down"/></svg></button>
+      <div aria-live="polite" aria-atomic="true"><small></small><p></p></div>
+      <button aria-label="Next note"><svg><use href="#down"/></svg></button>
+    </div>
     <div id="embrace" aria-hidden="true"></div>
-    <button class="primary" id="letterBtn">One last thing…</button>
-    <button class="secondary restart"><svg><use href="#again"/></svg>Start again</button>
+    <div id="lastActions"><button class="primary" id="letterBtn">One last thing…</button>
+    <button class="secondary restart"><svg><use href="#again"/></svg>Start again</button></div>
   </section>
 </div>
 </main>
@@ -205,6 +213,7 @@
     <button type="button" id="larger" aria-label="Zoom in">+</button>
   </div>
   <div class="count"></div>
+  <div id="reel" role="group" aria-label="All photographs" hidden></div>
   <div class="galleryFoot"><button class="prev" aria-label="Previous photo"><svg><use href="#down"/></svg></button><p aria-live="polite"></p><button class="forward" aria-label="Next photo"><svg><use href="#down"/></svg></button></div>
   <button class="save-photo secondary">Save as a birthday card</button>
   <div class="card-feedback" role="status"></div>

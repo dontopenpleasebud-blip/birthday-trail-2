@@ -1033,9 +1033,9 @@ body.dusk .haze{background:radial-gradient(ellipse 54% 45% at 50% 37%,#ffb85546,
 #fiveNote{border-top:1px solid #ffdc9845;margin-top:20px;padding-top:14px}
 #fiveNote div{font:700 clamp(28px,7.4vw,42px)/1.14 Corinthia,cursive;color:#ffe094;margin-bottom:6px}
 #fiveNote p{font-size:clamp(16px,2.4svh,19px)}
-#companions .bear:is([data-act=whisper],[data-act=secret])[data-art=mochi]{--still:url(stills/mochi-seated.webp)}
-#companions .bear:is([data-act=whisper],[data-act=secret])[data-art=cocoa]{--still:url(stills/cocoa-seated.webp)}
-#companions .bear:is([data-act=whisper],[data-act=secret]):before{background-size:500% 400%}
+#companions .bear:is([data-act=whisper],[data-act=secret],[data-act=hug],[data-act=nestle])[data-art=mochi]{--still:url(stills/mochi-seated.webp)}
+#companions .bear:is([data-act=whisper],[data-act=secret],[data-act=hug],[data-act=nestle])[data-art=cocoa]{--still:url(stills/cocoa-seated.webp)}
+#companions .bear:is([data-act=whisper],[data-act=secret],[data-act=hug],[data-act=nestle]):before{background-size:500% 700%}
 @media(prefers-reduced-motion:no-preference){
   #wish.near .candlelit{animation:flicker .43s ease-in-out alternate infinite}
   #wish.near #secret{animation:deskFloat 5.8s ease-in-out alternate infinite}
@@ -1048,4 +1048,63 @@ body.dusk .haze{background:radial-gradient(ellipse 54% 45% at 50% 37%,#ffb85546,
   #story #wish textarea{height:77px;padding:15px 15px 5px}
   #story #wish small{font-size:13px}
   #plant{margin:0 0 5px}
+}
+
+/* The constellation stays on the sky plane behind the 3D canvas. */
+#story #finale{padding-top:max(56px,calc(48px + env(safe-area-inset-top)));padding-inline:0}
+#finale .eyebrow{color:#ffe0ab;letter-spacing:.26em;text-shadow:0 0 12px #c865b4}
+#finale h2{line-height:1.03;letter-spacing:0;text-shadow:0 1px 4px #150627,0 0 27px #ff9bc56b}
+#story #finale #cosmos{top:0;width:min(96vw,59svh,694px);height:min(32svh,69vw,381px);margin:1svh 0 .6svh;flex:none}
+#cosmos .memory{width:17.4%;box-shadow:0 3px 9px #0e032e8f,0 0 14px #ffbe8144}
+#cosmos .memory.printed{box-shadow:none}
+#cosmos:has(.crystal.live) .memory:not(.printed){opacity:0}
+#cosmos .crystal{clip-path:polygon(7% 35%,12% 19%,24% 12%,39% 12%,50% 24%,61% 12%,76% 12%,88% 19%,93% 35%,88% 54%,50% 88%,12% 54%)}
+#cosmos .crystal:not(.live):after{display:block;inset:0;background:linear-gradient(105deg,transparent 35%,#fff3db8f 46%,transparent 52%) 95% center/245% 100%;z-index:1;animation:polish 5.4s ease-in-out infinite alternate;mask:url(stills/heart.webp) center/contain no-repeat}
+@keyframes polish{to{background-position:0 center}}
+#halo{background:radial-gradient(closest-side,#ff365345,#a5167336 48%,transparent 100%)}
+#halo #starHeart,#halo #starLinks{stroke-dashoffset:var(--trace,1);stroke:#ffdaae;opacity:.69;stroke-width:1.05}
+#halo #starLinks{opacity:.25;stroke:#cfbaff;stroke-width:.86}
+#halo .shine{translate:-50% -50%;background:#ffedc9;box-shadow:0 0 8px #fda192}
+#halo .shine:nth-child(3n){background:#fff;border-radius:50%;clip-path:none;scale:.54}
+#halo .heart-dust{width:3px;height:3px}
+#skyActions,#lastActions,#skyNotes{display:flex;align-items:center;justify-content:center}
+#skyActions{font:600 14px DM;gap:11px}
+#skyActions button{min-height:44px;padding:0 10px;color:#ffebcf;text-shadow:0 1px 5px #261032}
+#skyActions button+button{position:relative;min-width:90px}
+#skyActions button+button:before{content:'';position:absolute;left:-6px;width:1px;height:15px;background:#fee5b467}
+#skyActions svg{width:19px;height:19px;stroke:#ffd190}
+#skyNotes{width:min(98vw,515px);gap:2px;position:relative;margin:.35svh 0}
+#skyNotes small{font:600 clamp(10px,1.45svh,13px) DM;color:#ffdbaf;letter-spacing:.17em;text-transform:uppercase}
+#skyNotes>div{flex:1;text-shadow:0 1px 10px #140725}
+#skyNotes button{width:44px;height:54px;color:#ffcaa9;flex:none}
+#skyNotes button:first-child svg{rotate:90deg}
+#skyNotes button:last-child svg{rotate:-90deg}
+#finale #skyNotes p{display:grid;place-items:center;font:clamp(15px,min(4.6vw,2.23svh),20px)/1.32 Delius,serif;min-height:3.96em;margin:5px auto 0;overflow-wrap:anywhere}
+#embrace{height:min(15.7svh,32vw,180px);background:radial-gradient(ellipse 22% 9% at 50% 88%,#ffa4bb54,transparent)}
+#embrace #promiseFlower{left:calc(50% - min(31vw,15.9svh,175px));bottom:20%}
+#lastActions{gap:16px;min-height:52px;margin-top:.55svh}
+#lastActions #letterBtn{margin:0;min-height:46px;font-size:18px}
+#lastActions .restart{color:#ffe6d5;font:14px DM;text-shadow:0 1px 5px #180927}
+#reel{display:flex;gap:5px;overflow-x:auto;position:relative;padding:5px 2px;scrollbar-width:thin;overscroll-behavior:contain}
+#reel button{flex:none;width:46px;height:50px;border:2px solid transparent;border-radius:10px;padding:1px;opacity:.77}
+#reel button[aria-current=true]{border-color:#bb2556;opacity:1}
+#gallery #reel img{object-fit:cover;width:100%;height:100%;border-radius:7px}
+#gallery:has(#reel:not([hidden])) .viewfinder img{max-height:min(49svh,calc(90dvh - 278px))}
+@media(max-height:720px){
+  #story #finale #cosmos{height:min(27svh,64vw);width:min(92vw,51svh);margin:4px auto}
+  #finale #skyNotes p{font-size:15px}
+  #skyNotes{margin:0}
+  #lastActions{gap:12px;margin:0}
+  #lastActions #letterBtn{padding:0 19px}
+  #embrace{height:min(14.3svh,29vw)}
+}
+
+@media(max-width:440px){
+  #finale #skyNotes p{min-height:5.28em}
+}
+@media(max-height:620px){
+  #story #finale{padding-top:max(47px,calc(43px + env(safe-area-inset-top)))}
+  #finale #skyNotes p{line-height:1.2;min-height:4.8em;margin-top:1px;font-size:14px}
+  #story #finale h2{font-size:40px}
+  #skyNotes small{letter-spacing:.12em}
 }

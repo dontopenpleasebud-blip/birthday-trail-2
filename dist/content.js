@@ -13,13 +13,21 @@ export const birthday = {
   balloonReason: "I love how a little conversation with you can turn an ordinary day into one I want to remember.",
   gardenReason: "I love that just seeing your name on my screen makes me smile, even before I read what you wrote.",
   portraitMessage: "If I could give you one thing today, it would be a moment to see yourself through my eyes.",
+  favourites: [1,2,3,4,5], // Photo numbers in the orbit, starting at 1.
+  notes: [
+    "I’ve only seen you from a distance. I’d love for our first hello in person to be a little shy and a little funny.",
+    "I love that seeing your name on my screen is enough to make me smile.",
+    "I admire the dreams you’re making your own. I hope I get to cheer you on.",
+    "Someday, I’d love to sit across from you and hear you tell me about your day.",
+    "My little wish? To share a slice of cake with you and save you the strawberry."
+  ],
   photos: [
     ["01.webp", "This smile deserves its own constellation."],
     ["02.webp", "I could listen to that laugh all day."],
     ["03.webp", "My favourite view, even by the ocean."],
     ["04.webp", "Somehow, you always outshine the lights."],
-    ["05.webp", "Two very good reasons to smile."],
-    ["06.webp", "Here’s to all the places we’ll go together."],
+    ["05.webp", "I hope today gives you a hundred reasons to smile."],
+    ["06.webp", "Here’s to all the places I hope we’ll see together."],
     ["07.webp", "I love the little worlds you get lost in."],
     ["08.webp", "You make an ordinary afternoon feel like spring."],
     ["09.webp", "I hope you know how beautiful you are."],

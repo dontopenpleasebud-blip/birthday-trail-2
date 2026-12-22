@@ -2,6 +2,16 @@
 
 The complete static site is in dist. It includes a birthday story, 15 original GLB models, 10 fictional placeholder portraits, 6 skies and garden scenes, fallback renders, 6 original instrumental loops, and 10 original sound effects. Open the optional studio page to preview Mochi and Cocoa’s poses without going through the entire story, or to review the models and audio.
 
+## Her photo universe · Phase 11
+
+Choose up to ten pictures in the personalisation editor. Use **Pin to orbit** on up to five favourites, in any combination. The remaining orbit positions fill in album order. If there are fewer than five photos, each appears once. You can select the portrait and first camera print independently. In dist/content.js the favourites array uses photo numbers starting at 1.
+
+At the end of the dive, five pictures circle a translucent ruby. Drag across the sky to turn the orbit. Hold to pause, or press **Pause** to keep the photos still. With reduced motion the orbit stays still until you drag. Tap a photo or **All photos** to open the full album, then use the thumbnails, swipe, or press the arrow keys to browse. You can still zoom in on a photo.
+
+Use the arrows beneath the orbit to read five little notes. These are editable drafts about admiration and hopes for a first meeting. Make them your own in **Five notes under the stars** or the notes array in dist/content.js. The promise flower appears beside Mochi and Cocoa only if planted at the writing desk.
+
+The shader and depth mask are in src/ruby.js. The photo geometry and star paths are in src/orbit.js and src/sky.js. Run `node studio/universe-tests.mjs` after installing dependencies to check favourite selection, depth and spacing. The seated sheets include both whispering and hugging. Regenerate them with `blender -b -t 3 -P studio/frames.py -- --seated`.
+
 ## Through the moonlit pool · Phase 10
 
 Choose either ending at the writing desk. A wax-sealed envelope or a glowing heart casts its own moving reflection before touching the pool. The camera follows the ripples through the waterline. With sound enabled, the music becomes muffled underwater and brightens again as the distant heart approaches the photo orbit.

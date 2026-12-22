@@ -11,11 +11,18 @@ function base64(bytes){
 // This function is serialized into the offline HTML. Keep its scope local.
 function installMedia(data,css,inflate){
   const links=globalThis.__birthdayFiles=Object.create(null)
+  let base
   for(const [name,[type,encoded,zipped]] of Object.entries(data)){
     const bin=atob(encoded)
     const bytes=new Uint8Array(bin.length)
     for(let j=0;j<bin.length;j++)bytes[j]=bin.charCodeAt(j)
-    links[name]=URL.createObjectURL(new Blob([zipped?inflate(bytes):bytes],{type}))
+    const decoded=zipped?inflate(bytes):bytes
+    if(zipped===2){
+      const count=Math.min(decoded.length,base.length)
+      for(let j=1;j<=count;j++)decoded[decoded.length-j]^=base[base.length-j]
+    }
+    if(name==='models/balloon.glb')base=decoded
+    links[name]=URL.createObjectURL(new Blob([decoded],{type}))
   }
   const style=document.createElement('style')
   style.textContent=css.replace(/url\(([^)]+)\)/g,(_,path)=>'url("'+links[path]+'")')
@@ -30,7 +37,14 @@ export function portable(files,gift,codec){
   const data={},credits=[]
   for(const [name,bytes] of Object.entries(files)){
     let type=mimes[name.split('.').pop().toLowerCase()]
-    if(codec&&name.endsWith('.glb'))data[name]=[type,base64(codec.pack(bytes)),1]
+    if(codec&&name.endsWith('.glb')){
+      // Related GLBs share most geometry. Align from the end, after the
+      // variable-length JSON headers, and store just the byte differences.
+      const key='models/balloon.glb'
+      const delta=data[key]&&/^models\/(honey|lilac|mint)\.glb$/.test(name)
+      const payload=delta?bytes.map((b,i)=>b^files[key][i+files[key].length-bytes.length]):bytes
+      data[name]=[type,base64(codec.pack(payload)),delta?2:1]
+    }
     else if(type)data[name]=[type,base64(bytes)]
     else if(name.endsWith('LICENSE.txt'))credits.push(text(name))
   }

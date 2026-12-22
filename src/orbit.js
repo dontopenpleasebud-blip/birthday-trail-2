@@ -1,12 +1,19 @@
 import * as T from 'three'
+// The editor and content file use one-based photo numbers. Invalid or
+// repeated entries never displace an available photograph.
+export function favourites(count,chosen=[]){
+  const pool=[...Array(count).keys()]
+  const selected=Array.isArray(chosen)?chosen.filter(Number.isInteger).map(n=>n-1):[]
+  return [...new Set([...selected,...pool])].filter(i=>i>=0&&i<count).slice(0,5)
+}
 // A tilted loop shared by the gold thread, 3D portraits and touch targets.
 // Speed up the tightly curved ends so neighbouring faces keep their spacing.
 export function orbitPoint(a,w,h){
   const angle=a+.128*Math.sin(2*a)
-  const z=Math.sin(angle),x=.402*w*Math.cos(angle)
-  const y=Math.min(h*.246,w*.17)*z*(1+.105*z)-x*.104
-  return {x,y,z,depth:.365*w*z,scale:.822+.178*z,
-    angle:.036*Math.cos(angle),light:.856+.144*z}
+  const z=Math.sin(angle),x=.391*w*Math.cos(angle)
+  const y=Math.min(h*.294,w*.194)*z*(1+.035*z)-x*.104
+  return {x,y,z,depth:.365*w*z,scale:.867+.133*z,
+    angle:.071*Math.cos(angle)+.023*Math.sin(2*angle),yaw:-.24*Math.cos(angle),light:.85+.15*z}
 }
 export function orbitThread(w,h){
   const path=[]
@@ -22,7 +29,7 @@ export function fan(i,count,age,turn){
   const u=Math.max(0,Math.min(1,(age-.1)/1.64))
   const spread=u*u*(3-2*u)
   const a=Math.PI/2+turn+offset*spread
-  const v=Math.max(0,Math.min(1,(age-.12-.113*Math.abs(offset))/.64))
+  const v=Math.max(0,Math.min(1,(age-.25-.30*Math.abs(offset))/.77))
   return {a,scale:v*v*(3-2*v),spread}
 }
 export function orbitGallery(scene,s){
@@ -35,11 +42,21 @@ export function orbitGallery(scene,s){
     const paper=document.createElement('canvas')
     paper.width=320;paper.height=352
     const c=paper.getContext('2d')
-    if(!c||!c.roundRect)return
+    if(!c)return
+    function frame(x,y,w,h,r){
+      c.beginPath()
+      if(c.roundRect)c.roundRect(x,y,w,h,r)
+      else{
+        c.moveTo(x+r,y)
+        c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r)
+        c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r)
+        c.closePath()
+      }
+    }
     const g=c.createLinearGradient(0,0,300,362)
     for(let [x,color] of [[0,'#ffdd79'],[.31,'#fffaf1'],[.58,'#e99039'],[.83,'#ffea92'],[1,'#da8844']])g.addColorStop(x,color)
-    c.fillStyle=g;c.beginPath();c.roundRect(0,0,320,352,51);c.fill()
-    c.beginPath();c.roundRect(11,11,298,330,40);c.clip()
+    c.fillStyle=g;frame(0,0,320,352,51);c.fill()
+    frame(11,11,298,330,40);c.clip()
     const scale=Math.max(298/img.naturalWidth,330/img.naturalHeight)
     const x=img.naturalWidth*scale,y=img.naturalHeight*scale
     c.drawImage(img,(320-x)*.5,11+(330-y)*.3,x,y)
@@ -66,7 +83,7 @@ export function orbitGallery(scene,s){
       el.classList.add('printed')
       const size=iw*item.scale
       mesh.scale.set(size,1.1*size,1)
-      mesh.rotation.z=-item.angle
+      mesh.rotation.set(0,item.yaw,-item.angle,'ZYX')
       mesh.visible=size>.25
       mesh.position.set(r.left+r.width*.5-w*.5+item.x,h*.5-r.top-r.height*.5-item.y,item.depth)
       mesh.material.color.setScalar(item.light)

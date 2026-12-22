@@ -32,7 +32,7 @@ function renderFiles(){
     image.src=thumb(entry.file);image.alt='Selected photo '+(i+1)
     const caption=create('input')
     caption.setAttribute('aria-label','Caption for photo '+(i+1))
-    caption.placeholder='A memory or caption…';caption.maxLength=150;caption.value=entry.caption
+    caption.placeholder='A caption or a hope…';caption.maxLength=150;caption.value=entry.caption
     caption.oninput=()=>entry.caption=caption.value
     field.append(create('strong','',i===0?'Main portrait':'Photo '+(i+1)),caption)
     for(const [key,placeholder,max] of [['printCaption','Print caption',26],['printDate','Print date',22]]){
@@ -52,6 +52,13 @@ function renderFiles(){
     action('Remove',()=>pictures.splice(i,1))
     if(entry===firstPrint)field.append(create('strong','print-label','♡ First camera print'))
     else action('Print first',()=>pictures.forEach(pic=>pic.firstPrint=pic===entry))
+    if(entry.favourite)action('★ Unpin from orbit',()=>entry.favourite=false)
+    else action('☆ Pin to orbit',()=>{
+      if(pictures.filter(pic=>pic.favourite).length>=5){
+        notice('Unpin one of your five favourites to make room.');return
+      }
+      entry.favourite=true
+    })
     item.append(image,field);grid.append(item)
   })
   $('#files').parentElement.hidden=pictures.length>=10
@@ -114,6 +121,15 @@ function hydrate(data){
   $('#balloonReason').value=config.balloonReason||birthday.balloonReason
   $('#gardenReason').value=config.gardenReason||birthday.gardenReason
   $('#bearNote').value=config.bearNote||birthday.bearNote
+  $('#notes').replaceChildren()
+  birthday.notes.forEach((note,i)=>{
+    const label=create('label','','Note '+(i+1))
+    const field=create('textarea')
+    field.value=config.notes?.[i]||note
+    field.rows=2;field.maxLength=130
+    field.id='note-'+i;label.htmlFor=field.id
+    $('#notes').append(label,field)
+  })
   $('#wishes').replaceChildren()
   config.wishes.forEach((wish,i)=>{
     const label=create('label','','Wish '+(i+1)+' begins with '+('LOVE'[i]))
@@ -142,7 +158,7 @@ function snapshot(){
     }
     return initial+text.slice(1)
   })
-  return {pictures,recording,content:{birthYear:year||null,printDate:$('#printDate').value.trim(),printCaption:$('#printCaption').value.trim(),portraitMessage,letter,signature,...Object.fromEntries(['photoReason','cakeReason','wishReason','fiveMessage'].map(key=>[key,$('#'+key).value.trim()||birthday[key]])),balloonReason:$('#balloonReason').value.trim()||birthday.balloonReason,gardenReason:$('#gardenReason').value.trim()||birthday.gardenReason,bearNote:$('#bearNote').value.trim()||birthday.bearNote,wishes}}
+  return {pictures,recording,content:{notes:birthday.notes.map((n,i)=>$('#note-'+i).value.trim()||n),birthYear:year||null,printDate:$('#printDate').value.trim(),printCaption:$('#printCaption').value.trim(),portraitMessage,letter,signature,...Object.fromEntries(['photoReason','cakeReason','wishReason','fiveMessage'].map(key=>[key,$('#'+key).value.trim()||birthday[key]])),balloonReason:$('#balloonReason').value.trim()||birthday.balloonReason,gardenReason:$('#gardenReason').value.trim()||birthday.gardenReason,bearNote:$('#bearNote').value.trim()||birthday.bearNote,wishes}}
 }
 $('#edit').onsubmit=async e=>{
   e.preventDefault()

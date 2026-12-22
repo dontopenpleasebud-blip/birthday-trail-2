@@ -1,3 +1,4 @@
+import {mountRuby} from './ruby.js'
 import {cake,lightTable} from './cake.js'
 export {flamePosition} from './patisserie.js'
 import {flower} from './botany.js'
@@ -116,9 +117,10 @@ export function drawObject(o,s,t){
   }else if(name==='mochi'||name==='cocoa')bear(o,s,t)
   else if(name==='cake')cake(o,s,t)
   else if(name==='heart'&&o.el.classList.contains('crystal')){
+    if(o.ruby)o.ruby.value=t
     const fade=clamp((t-(s.heartAt??-2)+.34)/1.18)
     const turn=fade*fade*(3-2*fade)
-    root.rotation.set(.08*turn,.65*turn*sin(t*.69),.05*turn*sin(t))
+    root.rotation.set(.08*turn,.39*turn*sin(t*.61),.05*turn*sin(t))
     root.scale.multiplyScalar(1+.072*turn*max(0,sin(4*t))**4)
   }else if(name==='balloon'){
     balloonPose(o,s)
@@ -204,11 +206,6 @@ export function world(s){
         x.userData.baseY=x.position.y;a.slices.push(x)
       }
       if(x.isMesh){
-        if(name==='heart'&&el.classList.contains('crystal')){
-          x.material=new T.MeshPhysicalMaterial({color:0xff3b75,metalness:.48,roughness:.14,
-            emissive:0x9b052e,emissiveIntensity:.52,clearcoat:1,clearcoatRoughness:.07,iridescence:.32,
-            iridescenceThicknessRange:[200,480]})
-        }
         if(name==='butterfly'&&el.dataset.fly==='1'&&x.geometry.attributes.color){
           const g=x.geometry=x.geometry.clone(),c=g.attributes.color
           for(let i=0;i<c.count;i++){
@@ -222,6 +219,7 @@ export function world(s){
         }
       }
     })
+    if(name==='heart'&&el.classList.contains('crystal'))a.ruby=mountRuby(model.getObjectByProperty('isMesh',true))
     if(name==='lock'){
       a.goldKey=node.Key
       a.goldKey.visible=false

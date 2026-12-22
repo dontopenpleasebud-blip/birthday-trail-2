@@ -13,7 +13,8 @@ import {dialogue} from './dialogue.js'
 import {choreography,ease} from './acting.js'
 import {crossings} from './bridges.js'
 import {garden} from './portrait.js'
-import {orbitPoint,fan,orbitThread} from './orbit.js'
+import {littleNotes,starMap,heartStar} from './sky.js'
+import {orbitPoint,fan,orbitThread,favourites} from './orbit.js'
 import {pool,letterPath,impact,arrival,duration} from './pool.js'
 import {memories} from './depth.js'
 import {asset} from './resource.js'
@@ -559,7 +560,7 @@ function reveal(){
   $('#finale').inert=false;cosmos.inert=false
   $('#finale').removeAttribute('inert');cosmos.removeAttribute('inert')
   if(photos.length>1)$('#another').textContent='Print another'
-  for(const [i,button] of photos.entries())if(!button.querySelector('img'))button.append(photo(i))
+  for(const [i,button] of photos.entries())if(!button.querySelector('img'))button.append(photo(chosen[i]))
   if(reduced)return
   const heart=$('.crystal')
   // The incoming ruby already grows to the final letter button's bounds.
@@ -651,9 +652,24 @@ const halo=$('#halo'),thread=$('#halo path')
 let threadSize='',pace=1
 const gallery=$('#gallery'),letter=$('#letter'),cosmos=$('#cosmos')
 let index=0,orbit=0,firstArrival=true,browse=false
-const photos=birthday.photos.map((entry,i)=>{
+const albumCount=birthday.photos.length
+const chosen=favourites(albumCount,birthday.favourites)
+littleNotes($('#skyNotes'),birthday.notes,reduced)
+const reel=$('#reel'),toggle=$('#orbitToggle')
+let paused=false,resumeAt=0
+toggle.hidden=reduced
+toggle.onclick=()=>{
+  paused=!paused
+  inertia=0;pace=0;resumeAt=0;hoverPause=false
+  toggle.querySelector('span').textContent=paused?'Play':'Pause'
+  toggle.querySelector('path').setAttribute('d',paused?'M6 4l13 8-13 8Z':'M8 5v14M16 5v14')
+}
+$('#allPhotos span').textContent='All photos ('+albumCount+')'
+$('#allPhotos').onclick=()=>{if(s.albumUnlocked)openPhoto(0,true)}
+const photos=chosen.map(i=>{
   const b=el('button','memory')
-  b.setAttribute('aria-label','Open memory '+(i+1))
+  b.setAttribute('aria-label','Open favourite photo '+(i+1)+' of '+albumCount)
+  b.setAttribute('aria-haspopup','dialog')
   b.onclick=()=>{if(s.albumUnlocked)openPhoto(i,true)}
   cosmos.append(b)
   return b
@@ -661,12 +677,12 @@ const photos=birthday.photos.map((entry,i)=>{
 let drag=null,inertia=0,suppressPhoto=false
 cosmos.onpointerdown=e=>{
   if(e.button!==0||e.isPrimary===false||drag)return
-  hoverPause=false;inertia=0
+  hoverPause=false;inertia=0;pace=0
   drag={id:e.pointerId,time:e.timeStamp,x:e.clientX,y:e.clientY,start:e.clientX,active:false}
   suppressPhoto=false
 }
 cosmos.onpointermove=e=>{
-  if(!drag){hoverPause=e.pointerType==='mouse';return}
+  if(!drag){hoverPause=e.pointerType==='mouse'&&!!e.target.closest?.('.memory');if(hoverPause)pace=0;return}
   if(e.pointerId!==drag.id)return
   const dx=e.clientX-drag.x
   if(!drag.active&&Math.abs(e.clientY-drag.y)>Math.abs(e.clientX-drag.start)+6){drag=null;return}
@@ -684,12 +700,17 @@ cosmos.onpointermove=e=>{
     drag.x=e.clientX
   }
 }
-cosmos.onpointerup=cosmos.onpointercancel=e=>{
+cosmos.ondragstart=e=>e.preventDefault()
+function releaseOrbit(e){
   if(!drag||e.pointerId!==drag.id)return
-  if(e.type==='pointercancel'||e.timeStamp-drag?.time>95||reduced)inertia=0
+  if(e.type==='pointercancel'||e.timeStamp-drag.time>95||paused||reduced)inertia=0
+  resumeAt=s.elapsed+1.24
   drag=null
   setTimeout(()=>suppressPhoto=false,225)
 }
+window.addEventListener('pointerup',releaseOrbit)
+window.addEventListener('pointercancel',releaseOrbit)
+cosmos.onlostpointercapture=releaseOrbit
 cosmos.addEventListener('click',e=>{
   if(suppressPhoto&&e.detail){e.preventDefault();e.stopPropagation()}
 },true)
@@ -707,37 +728,55 @@ function showOrbit(){
   if(threadSize!==w+'x'+h){
     threadSize=w+'x'+h
     thread.setAttribute('d',orbitThread(w,h))
+    const map=starMap(w,h)
+    $('#starHeart').setAttribute('d',map.heart)
+    $('#starLinks').setAttribute('d',map.links)
   }
   const age=s.reduced||s.photoArrival==null?10:s.elapsed-s.photoArrival
   thread.style.strokeDashoffset=String(1-ease(age/1.66))
+  halo.style.setProperty('--trace',1-ease((age-.33)/2.28))
   photos.forEach((photo,i)=>{
     const pose=fan(i,photos.length,age,orbit)
     const point=orbitPoint(pose.a,w,h)
     point.scale*=pose.scale
     photo.orbit=point
-    photo.style.transform='translate(-50%,-50%) translate('+point.x+'px,'+point.y+'px) rotate('+point.angle+'rad) scale('+point.scale+')'
+    photo.style.transform='translate(-50%,-50%) translate('+point.x+'px,'+point.y+'px) rotate('+point.angle+'rad) scale('+point.scale+') scaleX('+Math.cos(point.yaw)+')'
     photo.style.zIndex=String(301+Math.round(230*point.z))
     photo.style.setProperty('--light',point.light.toFixed(3))
   })
 }
 cosmos.onpointerleave=()=>{
   hoverPause=false
-  if(!drag?.active)drag=null
+  if(drag&&!drag.active&&drag.id!=null){inertia=0;drag=null}
 }
 function turnPage(delta){
   if(browse&&gallery.open)openPhoto(index+delta,true)
 }
 function openPhoto(i,album=false,label=''){
-  browse=!!(album&&s.albumUnlocked&&photos.length>1)
+  browse=!!(album&&s.albumUnlocked&&albumCount>1)
   $('.prev').hidden=$('.forward').hidden=$('#gallery .count').hidden=!browse
   gallery.setAttribute('aria-label',browse?'Birthday memories':'Your birthday photo')
-  index=(i+photos.length)%photos.length
+  index=(i+albumCount)%albumCount
   $('#gallery img').replaceWith(photo(index))
   resetZoom()
   $('#gallery p').textContent=label||birthday.photos[index][1]
-  $('#gallery .count').textContent=(index+1)+' / '+photos.length
+  $('#gallery .count').textContent=(index+1)+' / '+albumCount
   $('#gallery .card-feedback').textContent=''
+  reel.hidden=!browse
+  if(browse&&!reel.children.length){
+    for(let j=0;j<albumCount;j++){
+      const b=el('button')
+      b.setAttribute('aria-label','View photo '+(j+1))
+      b.append(photo(j));b.onclick=()=>openPhoto(j,true)
+      reel.append(b)
+    }
+  }
   if(!gallery.open)gallery.showModal()
+  if(browse){
+    Array.from(reel.children).forEach((b,j)=>b.setAttribute('aria-current',String(index===j)))
+    const item=reel.children[index]
+    reel.scrollLeft=item.offsetLeft+(item.offsetWidth-reel.clientWidth)/2
+  }
   sound.fx('chime',1.13)
 }
 
@@ -921,10 +960,10 @@ function tick(now){
     if(!cake.classList.contains('live'))drawCut(s)
   }
   if(s.albumUnlocked&&(s.chapter==='finale'||s.crossing?.index===scenes.length-2)){
-    if(!drag&&!reduced&&!(cosmos.contains(document.activeElement)&&document.activeElement?.matches(':focus-visible'))){
-      const target=hoverPause?.27:1
+    if(!paused&&!drag&&!hoverPause&&!reduced&&!(cosmos.contains(document.activeElement)&&document.activeElement?.matches(':focus-visible'))){
+      const target=hoverPause||s.elapsed<resumeAt?0:1
       pace+=(target-pace)*(1-Math.exp(-dt*7))
-      orbit+=dt*(inertia+pace*Math.PI/20)
+      orbit+=dt*(inertia+pace*Math.PI/27)
       inertia*=Math.exp(-dt*3.8)
     }
     showOrbit()
@@ -949,10 +988,10 @@ requestAnimationFrame(tick)
 // A halo of little lights in the last chapter.
 for(let i=0;i<38;i++){
   const spark=el('i','shine')
-  const a=i*2.4,r=.177+.18*((i*23%38)/38)
-  spark.style.setProperty('--left',(50+Math.sin(a)*r*100)+'%')
-  spark.style.setProperty('--top',(50+Math.cos(a)*r*90)+'%')
-  spark.style.setProperty('--size',(3+i%8)+'px')
+  const [x,y]=heartStar(i/38)
+  spark.style.setProperty('--left',x+'%')
+  spark.style.setProperty('--top',y+'%')
+  spark.style.setProperty('--size',(i%4===0?12:5+i%4)+'px')
   spark.style.setProperty('--delay',(-i*.44)+'s')
   halo.append(spark)
 }
@@ -960,14 +999,13 @@ for(let i=0;i<38;i++){
 // Form the finale's heart in the same plane as the dimensional jewel.
 function constellation(){
   const box=halo
-  const ratio=box.offsetWidth/Math.max(box.offsetHeight,1)
+  box.querySelectorAll('.heart-dust').forEach(node=>node.remove())
   for(let j=0;j<96;j++){
     const a=2*Math.PI*j/96
-    const x=16*Math.sin(a)**3
-    const y=-13*Math.cos(a)+5*Math.cos(2*a)+2*Math.cos(3*a)+Math.cos(4*a)
+    const [x,y]=heartStar(j/96)
     const sparkle=el('i','heart-dust')
-    sparkle.style.left=(50+x*.95)+'%'
-    sparkle.style.top=(50+(y-2)*.95*ratio)+'%'
+    sparkle.style.left =x+'%'
+    sparkle.style.top =y+'%'
     box.append(sparkle)
     const start=(90+Math.random()*210)
     const drift=Math.round(start*Math.cos(a))

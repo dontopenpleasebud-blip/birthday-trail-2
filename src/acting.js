@@ -25,14 +25,15 @@ export function poseBear(o,action,u,clock=0,look=still){
   if(!n.Head)return
   const phase=u*2*PI,b=sin(phase),breath=sin(clock*(side>0?2.26:1.83)+side+.18*sin(clock*.71+side))
   const sad=action==='sad'?u:0
-  const hug=action==='hug'?ease(u):0
+  const hug=action==='hug'?ease(u/.59):action==='nestle'?1:0
+  const stargaze=action==='hug'?ease((u-.56)/.19)*(1-ease((u-.81)/.19)):0
   const whisper=action==='whisper'?1:action==='secret'?1-ease(u):0
   const talk=side===1?whisper:0
   const cover=action==='ears'?ease(u):0
   const cheeks=action==='cheeks',star=action==='star',shy=action==='shy'
   const shooting=action==='shoot',kiss=action==='kiss',swing=action==='sway'
   const raise=shooting?ease(u):0
-  const close=cover>.51||shy&&u>.36||kiss&&u<.65||hug>.6||(whisper>.8&&side<0&&cos(phase)>.08)
+  const close=cover>.51||shy&&u>.36||kiss&&u<.65||hug>.6&&stargaze<.35||(whisper>.8&&side<0&&cos(phase)>.08)
   const idle=action==='idle',go=action==='walk',plate=action==='carry'
   const dive=action==='dive'?u:0
   const up=action==='jump'?sin(PI*u):0
@@ -45,7 +46,7 @@ export function poseBear(o,action,u,clock=0,look=still){
   const dip=rescue?ease((u-.09)/.2)*(1-ease((u-.49)/.35)):0
   const reachOut=rescue?ease((u-.13)/.17)*(1-ease((u-.74)/.23)):0
   const late=rescue?ease((u-.67)/.22):0
-  const sit=action==='sit'?ease(u):['yawn','stretch','nestle','whisper','secret'].includes(action)?1:0
+  const sit=action==='hug'?ease(u/.49):action==='sit'?ease(u):['yawn','stretch','nestle','whisper','secret'].includes(action)?1:0
   const arc=sin(PI*u)**2
   const yawn=action==='yawn'?arc:0, stretch=action==='stretch'?arc:0
   const nest=action==='nestle'?ease(u):0
@@ -240,12 +241,12 @@ export function poseBear(o,action,u,clock=0,look=still){
     sway=-side*(.073+.034*nod)*whisper
   }
   if(hug){
-    yaw=mix(yaw,side*1.07,hug)
-    headY=mix(headY,-side*.66,hug)
-    headX=mix(headX,.036+.033*breath,hug)
-    headZ=mix(headZ,-side*.13,hug)
-    sway=side*.063*hug+.025*sin(clock*2.17)
-    lift+=.035*hug
+    yaw=mix(yaw,side*(1.07-.22*stargaze),hug)
+    headY=mix(headY,-side*(.65-.14*stargaze),hug)
+    headX=mix(headX,-.065-.412*stargaze+.045*breath+.107*nest,hug)
+    headZ=mix(headZ,-side*(.133+.065*nest),hug)
+    sway=-side*.043*hug+.023*sin(clock*1.42)
+    lift+=(.038+.037*stargaze)*hug
   }
   o.root.rotation.set(lean,yaw,sway,'ZXY')
   o.model.position.y=-1+lift
@@ -397,7 +398,9 @@ export function poseBear(o,action,u,clock=0,look=still){
       // One arm wraps behind the other bear. The camera-side paw
       // stretches across the chest so the embrace is readable in profile.
       const fore=!inside
-      reach(arm,d,d*(fore?.39:.44),mix(.58,fore?.724:.878,hug),mix(.20,fore?.61:.52,hug))
+      arm.position.z=.084*hug
+      const pawY=fore?(side>0?.925:.73):.95
+      reach(arm,d,d*(fore?.185:.49),mix(.58,pawY,hug),mix(.2,fore?.564:.51,hug))
     }
   }
   if(o.hat){
@@ -607,7 +610,7 @@ export function choreography(s,buttons,dom){
         }
       }
       if(pair){
-        const embrace=mix(mix(.47,.209,meeting),.266,ease((stillFor-10.9)/1.45))
+        const embrace=mix(.47,.236,meeting)
         let gap=mix(.816,.268,meeting)+.037*finishing
         if(final)gap=mix(embrace,.315,space)
         else if(rescue||!friends.stumbles&&!finishing&&!s.reduced)gap=.305
@@ -697,7 +700,10 @@ export function choreography(s,buttons,dom){
       }else if(helping){
         action='help';u=help
       }else if(final&&age>1.77){
-        action='hug';u=ease((age-1.77)/.866)
+        action='hug'
+        // Settle into the hug, then alternate a skyward glance and a squeeze.
+        const glance=(age-3.65-(side>0?0:.36))
+        u=glance<=0?ease((age-1.77)/1.72):1-.25*(.5-.5*cos(glance*1.15))
       }else if(sharing){
         action='taste';u=clamp(s.shareTime/lastBite)
         tray=taste(s.shareTime,side>0).plate
@@ -741,7 +747,7 @@ export function choreography(s,buttons,dom){
         const i=side===1?0:1
         const cue=!pair&&!booth&&!crossing&&!(lock&&side<0)?reaction(s,i):null
         const rest=!wish&&!cheer&&!(lock&&side<0)?downtime(stillFor,i,final&&!crossing):null
-        if(cue||rest)({action,u}=cue||rest)
+        if(cue||rest&&!(final&&rest.action==='sit'))({action,u}=cue||rest)
       }
       if(!lock&&action==='walk'&&!booth){
         x+=side*sin(PI*travel)*size*(1-blend)*(pair?.048:.165)
@@ -787,8 +793,9 @@ export function choreography(s,buttons,dom){
       const blink=view.blink>.38&&action==='idle'
       const sprite=blink?'blink':action
       const tasting=sprite==='taste'
-      const telling=action==='whisper'||action==='secret'
-      const index=telling?(action==='secret'?13+Math.round(6*u):Math.round(12*u)):tasting?Math.round(u*(stripFrames-1)):offset[sprite]+Math.round((blink?view.blink:u)*(poses[sprite]-1))
+      const cuddling=action==='hug'||action==='nestle'
+      const telling=action==='whisper'||action==='secret'||cuddling
+      const index=cuddling?(action==='hug'?20+Math.round(9*u):30+Math.round(4*u)):telling?(action==='secret'?13+Math.round(6*u):Math.round(12*u)):tasting?Math.round(u*(stripFrames-1)):offset[sprite]+Math.round((blink?view.blink:u)*(poses[sprite]-1))
       const cream=(side>0?friends.mochiCream:friends.cream)?'yes':'no'
       if(el.dataset.cream!==cream)el.dataset.cream=cream
       if(!el.classList?.contains('live')){
@@ -796,7 +803,7 @@ export function choreography(s,buttons,dom){
         el.style.setProperty('--tiltHead',lean+'deg')
       }
       const cols=telling?5:tasting?8:columns
-      const height=telling?4:tasting?stripFrames/8:rows
+      const height=telling?7:tasting?stripFrames/8:rows
       el.style.setProperty('--poseX',((index%cols)/(cols-1)*100)+'%')
       el.style.setProperty('--poseY',(Math.floor(index/cols)/(height-1)*100)+'%')
       el.style.setProperty('--rows',height)
