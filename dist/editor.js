@@ -45,7 +45,16 @@ function renderFiles(){
     }
     const action=(text,fn)=>{
       const btn=create('button','',text);btn.type='button'
-      btn.onclick=()=>{fn();change();renderFiles()}
+      btn.onclick=()=>{
+        const keyboard=document.activeElement===btn
+        fn();change();renderFiles()
+        if(keyboard){
+          const next=pictures.includes(entry)?pictures.indexOf(entry):Math.min(i,pictures.length-1)
+          const row=grid.children[next]
+          const same=row&&Array.from(row.querySelectorAll('button')).find(b=>b.textContent===text)
+          ;(same||row?.querySelector('input')||$('#files')).focus()
+        }
+      }
       field.append(btn)
     }
     if(i!==0)action('Use as portrait',()=>pictures.unshift(...pictures.splice(i,1)))

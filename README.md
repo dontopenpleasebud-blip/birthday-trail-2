@@ -2,6 +2,14 @@
 
 The complete static site is in dist. It includes a birthday story, 15 original GLB models, 10 fictional placeholder portraits, 6 skies and garden scenes, fallback renders, 6 original instrumental loops, and 10 original sound effects. Open the optional studio page to preview Mochi and Cocoa’s poses without going through the entire story, or to review the models and audio.
 
+## Final edition · Phase 13
+
+Begin with **READ ME FIRST.txt**. Open **dist/testing.html** to see coverage, limitations and a phone checklist. **START HERE.html** is the standalone sample. You can run the editable project without installing dependencies. The version hosted for the owner also has a direct download in the studio.
+
+The build verifies and shares byte-identical model data with studio/compact.mjs. For a full rebuild use Node 22.12+ or 24, npm ci, npm run build, npm test and then python studio/package.py. Packaging also creates dist/birthday-offline.html, the same document as START HERE.html in the ZIP. The full project includes every asset in dist and any files you add there, even unused pictures. Use the editor’s export for the personal copy.
+
+Run `blender -b -t 4 -P studio/frames.py -- --seated` to regenerate the seated poses. Use `--tasting` for sharing cake or `--sleep` for the final embrace. The writing desk is generated with `blender -b -t 3 -P studio/desk.py`.
+
 ## Goodnight, Bhargavi · Phase 12
 
 In the photo universe, tap the heart seal between Mochi and Cocoa, the ruby or **Open my letter**. Tap the opening envelope to skip the unfolding. Read at your own pace. Choose **Back to the stars** at the bottom or close the open page to see the bears fall asleep and the last sentence appear. **Read again** reopens the letter. Reduced motion goes straight to each finished pose.

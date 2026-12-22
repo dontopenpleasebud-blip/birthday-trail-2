@@ -1,3 +1,4 @@
+import './compact.mjs'
 import {build} from 'esbuild'
 import {readdirSync,writeFileSync,readFileSync} from 'node:fs'
 const common={loader:{'.glsl':'text'},bundle:true,format:'esm',minify:true}
@@ -14,6 +15,6 @@ writeFileSync('src/assets.js','export const assets='+JSON.stringify(assets,null,
 await build({...common,entryPoints:['src/package.js'],external:['./personal.js'],outfile:'dist/gift-zip.js'})
 await build({...common,entryPoints:['src/rehearsal.js'],outfile:'dist/rehearsal.js'})
 
-// Drop trailing shader whitespace from the studio's generated Three.js bundle.
-const studio='dist/rehearsal.js'
-writeFileSync(studio,readFileSync(studio,'utf8').replace(/[ \t]+$/gm,''))
+// Normalize shader template whitespace before shipping inline or external JS.
+for(const file of ['dist/story.js','dist/rehearsal.js'])
+  writeFileSync(file,readFileSync(file,'utf8').replace(/[ \t]+$/gm,''))

@@ -47,7 +47,7 @@ export function installCamera(s,birthday,photo,openPhoto,sound){
     print.hidden=print.disabled=true
     shutter.setAttribute('aria-disabled','true')
     hint.textContent='Hold that pose, Mochi…'
-    const next=image=photo(index)
+    const next=image=photo(index,false)
     const row=birthday.photos[index]
     caption=row[3]||birthday.printCaption||'Bhargavi ♡'
     date=row[2]||(birthday.printDate??'')
@@ -61,7 +61,11 @@ export function installCamera(s,birthday,photo,openPhoto,sound){
       hint.textContent='That picture couldn’t load. Try again.'
       print.hidden=true
     }
-    next.onload=()=>{if(next===image)dirty=true}
+    next.onload=()=>{
+      if(next!==image)return
+      dirty=true
+      if(camera.step==='ready')hint.textContent='Tap the print for a closer look.'
+    }
     print.querySelector('.exposure').replaceChildren(next)
     document.querySelector('#pocketPrint img').src=next.src
     dirty=true
@@ -103,7 +107,7 @@ export function installCamera(s,birthday,photo,openPhoto,sound){
       print.disabled=again.hidden=false
       shutter.removeAttribute('aria-disabled')
       if(document.activeElement===shutter&&!print.hidden)print.focus({preventScroll:true})
-      if(!camera.failed)hint.textContent='Tap the print for a closer look.'
+      if(!camera.failed)hint.textContent=image.naturalWidth?'Tap the print for a closer look.':'Waiting for your photo…'
     }
   }
   return frame

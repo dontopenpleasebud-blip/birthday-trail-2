@@ -44,7 +44,7 @@ let current='together',time=reduced?.8:0,playing=!reduced,visible=false,frame,pr
 const buttons=[],offset={}
 let idx=0
 for(const [key,count] of Object.entries(poses)){offset[key]=idx;idx+=count}
-const images=['mochi-poses','cocoa-poses','cake-bite','heart','mochi-sleep','cocoa-sleep'].map(name=>{
+const images=['mochi-poses','cocoa-poses','cake-bite','heart','mochi-sleep','cocoa-sleep','mochi-seated','cocoa-seated'].map(name=>{
   const img=new Image()
   img.src='stills/'+name+'.webp'
   return img
@@ -165,6 +165,11 @@ function paint(){
   }
   if(!live)for(const i of (current==='sleep'?[0,1]:[1,0])){
     const {x,y,width,action,u,look}=s.cast[rigs[i].name]
+    if(['whisper','hug','nestle'].includes(action)){
+      const k=action==='whisper'?Math.round(12*u):action==='hug'?20+Math.round(9*u):30+Math.round(4*u)
+      ctx.drawImage(images[6+i],k%5*132,Math.floor(k/5)*132,132,132,x-width/2,y-width/2,width,width)
+      continue
+    }
     if(action==='sleep'){
       const k=Math.round(u*19)
       ctx.drawImage(images[4+i],k%5*120,Math.floor(k/5)*120,120,120,x-width/2,y-width/2,width,width)

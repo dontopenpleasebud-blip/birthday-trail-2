@@ -7,7 +7,7 @@ import {qualityBudget,regulator} from './layout.js'
 import {bear} from './acting.js'
 import {setTable,passSlices} from './serving.js'
 import {orbitGallery} from './orbit.js'
-import {asset} from './resource.js'
+import {asset,modelCache} from './resource.js'
 import {varieties,rigBalloon,balloonPose} from './flight.js'
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
@@ -165,11 +165,12 @@ export function world(s){
     renderer.setPixelRatio(ratio);renderer.setSize(w,h,false)
   }
   resize()
-  const loader=new GLTFLoader(),cache=new Map(),actors=[]
-  const load=name=>{
-    if(!cache.has(name))cache.set(name,loader.loadAsync(asset('models/'+name+'.glb')).then(x=>{x.scene.animations=x.animations;return x.scene}))
-    return cache.get(name)
-  }
+  const loader=new GLTFLoader(),actors=[]
+  const load=modelCache(async name=>{
+    const model=await loader.loadAsync(asset('models/'+name+'.glb'))
+    model.scene.animations=model.animations
+    return model.scene
+  })
   const drawCards=orbitGallery(scene,s)
   const paw=new T.Vector3()
   let dessert,photographer,cameraProp,guests=[]
@@ -187,7 +188,7 @@ export function world(s){
   })
   canvas.addEventListener('webglcontextrestored',()=>{
     healthy=true;canvas.hidden=false
-    actors.forEach(o=>o.el.classList.add('live'))
+    actors.forEach(o=>{o.activate=true})
   })
   async function attach(el,index){
     const name=el.dataset.art

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Bhargavi’s birthday • Phase 13 testing report</title>
+<style>
+@font-face{font-family:Ink;src:url(fonts/script.woff2);font-display:swap}
+@font-face{font-family:DM;src:url(fonts/dm-sans.woff2);font-display:swap}
+@font-face{font-family:DM;src:url(fonts/dm-bold.woff2);font-weight:600;font-display:swap}
+*{box-sizing:border-box}
+body{margin:0;background:#fff9f3;color:#45273a;font:16px/1.6 DM,system-ui}
+header{text-align:center;background:radial-gradient(ellipse at top,#ffe1eb,transparent 75%);padding:38px 17px 25px}
+header img{width:74px;vertical-align:middle}header img+img{margin-left:-14px}
+small{display:block;font-weight:600;font-size:12px;letter-spacing:.21em;text-transform:uppercase;color:#914033;margin:10px auto}
+h1{font:clamp(57px,9vw,85px)/1 Ink,cursive;color:#941948;margin:14px auto}
+header p{max-width:590px;margin:12px auto}
+main{width:min(92%,780px);margin:0 auto 65px}
+a{color:#8e1747;text-underline-offset:4px;font-weight:600}
+nav{display:flex;justify-content:center;gap:24px}nav a{padding:9px 0}
+h2{font-size:clamp(23px,5vw,28px);color:#842049;line-height:1.22;margin:36px 0 15px}
+p{margin:.5em 0}aside{background:#ffebce;border-left:4px solid #c15b24;border-radius:4px 18px 18px 4px;padding:14px 20px}
+table{width:100%;border-collapse:collapse;text-align:left}td,th{vertical-align:top;padding:15px 6px;border-bottom:1px solid #e9cfd4}
+th{width:25%;color:#7d244b;padding-right:14px;font-weight:600}
+li{padding:4px 0}ol,ul{padding-left:1.4em}code{font-size:.93em;overflow-wrap:anywhere}
+@media(max-width:520px){tr,th,td{display:block}th{width:100%;border:0;padding:15px 0 3px}td{padding:0 0 15px}nav{gap:15px}}
+@media print{header{padding:0}nav{display:none}h1{font-size:48px}h2{break-after:avoid}tr,aside{break-inside:avoid}body{font-size:11pt}}
+</style>
+</head>
+<body>
+<header>
+<img src="stills/mochi.webp" alt=""><img src="stills/cocoa.webp" alt="">
+<small>Phase 13 · Final testing report</small>
+<h1>A little universe</h1>
+<p>Bhargavi’s birthday story passed the automated checks and simulated walkthroughs. The sample still uses ten fictional portraits, a demo year lock and a written-only letter.</p>
+<nav><a href="studio.html">Studio</a><a href="personalise.html">Editor</a><a href="index.html">Story</a></nav>
+</header>
+<main>
+<aside><strong>Live visual checks remain open.</strong> The managed preview relay timed out before a browser could connect. Physical phones were unavailable. Layout results below come from geometry calculations and simulated input. Actual WebGL appearance, frame rate, battery use, browser audio, microphone prompts and screen-reader output still need a device check.</aside>
+<h2>What passed</h2>
+<table aria-label="Automated and simulated coverage">
+<tr><th scope="row">Birthday lock</th><td>Incorrect and valid years, pasting, editing and deleting digits, musical pitch changes, mute, key turn, opening, flight and skipping. The demo accepts 1900 through the current year.</td></tr>
+<tr><th scope="row">Portrait and camera</th><td>Bloom and replay, both butterflies, handwriting paths, bouquet handoff, camera clearance, focusing, flash timing, paper bend, photo reveal, zoom and drag. Scrolling away pauses printing. Failed photos can be retried.</td></tr>
+<tr><th scope="row">Balloons</th><td>Four sets of rise, float and pop clips, collision response, string movement, wish order, character reactions, keyboard activation, replay and skip.</td></tr>
+<tr><th scope="row">Birthday cake</th><td>Layer timing, cream, berries, crumbs, glaze, candle sequence and lighting calculations. Synthetic microphone tests covered denial, delayed approval, calibration, sustained breath, cancellation and track cleanup. Manual tests in the simulator covered stray taps, flame swipes, button fallback, knife gestures, keyboard cutting, the slice, sharing and replay.</td></tr>
+<tr><th scope="row">Wish and secrets</th><td>Both private wish endings, page exit cleanup, flower return, all five stars in varying order, repeat visits, the bonus message and the six-tap bear note. The wish stays out of the exported story.</td></tr>
+<tr><th scope="row">Dive and orbit</th><td>Water contact and heart handoff, photo eligibility, simulated music filtering, reduced motion, skip, Escape and repeat visits. Checked front and rear geometry, turns, pause, dragging, cancellation, thumbnails and gallery wraparound.</td></tr>
+<tr><th scope="row">Letter and bears</th><td>Seal, three panels, skip, cancellation, rereading, final sentence and coordinated sleep poses. All 22 bear studio controls were exercised using rendered fallback art. Audio simulations covered play, pause, seek, replay, failed loading, music reduction, fade and silence.</td></tr>
+<tr><th scope="row">Editor and offline</th><td>Local draft save, restore, reorder, removal, validation and clearing. Tested 3, 5 and 10 photos, each with and without an audio fixture. All six guest ZIPs matched their offline media. Personal exports excluded sample portraits and editing tools when replacement pictures were provided.</td></tr>
+</table>
+<h2>Mobile, loading and accessibility</h2>
+<ul>
+<li>Paused and reversed scrolling across all five chapter boundaries at 320×568, 390×844, 430×932, 768×1024 and 1440×900. The largest sampled bear movement per frame rounded to 2% of screen height. Additional geometry tests included 844×390 landscape.</li>
+<li>The 15 GLBs went from 6,886,400 to 6,561,124 bytes. All 1,272 binary views matched the original data. All 57 WebP images, six fonts, 16 MP3 tracks and the fallback movie decoded.</li>
+<li>Simulated a 3G connection flag, delayed requests, interrupted model loads, missing pictures, unavailable audio and failed exports. Checked a single shared model retry and a walkthrough with WebGL disabled. These tests do not measure real network speeds.</li>
+<li>Verified unique IDs, label references and static control names. Exercised keyboard controls, focus return, reduced motion and touch targets. This is a partial accessibility review.</li>
+<li>Ran the standalone sample with external network requests blocked in a simulated document. All 92 embedded media files matched the originals. The offline player now defers unpacking large models, audio and the fallback movie until requested.</li>
+</ul>
+<h2>Before giving her the personal copy</h2>
+<ol>
+<li>Set her year, replace the sample photos and read the notes and letter. Save the draft and export a fresh copy. The original sample stays unchanged.</li>
+<li>On the target phone, try portrait and landscape. Check the keyboard, shutter, cake and final sentence for clipping. Stop and reverse a scroll, then resume.</li>
+<li>Use sound at a comfortable volume. Try both microphone choices on localhost or HTTPS. Verify the button and finger swipe also work.</li>
+<li>Open the letter. If you included a recording, check its volume and pause it. Otherwise confirm there is no voice player. Close the page of the letter to watch Mochi and Cocoa fall asleep.</li>
+<li>Try the saved HTML in a desktop browser with networking off. On a phone, use a browser that executes local HTML. Some file previews disable scripts.</li>
+</ol>
+<h2>Reproducing the checks</h2>
+<p>From the extracted project, use Node.js 22.12 or later. Run <code>npm ci</code>, <code>npm run build</code> and <code>npm test</code>. The included tests cover assets, motion, input, audio, export and recovery. The separate simulated walkthroughs and media decoding were run in the development workspace.</p>
+<p>See <strong>READ ME FIRST.txt</strong> for local launch and editing. The year lock is for the surprise. Keep your personal copies private.</p>
+</main></body></html>

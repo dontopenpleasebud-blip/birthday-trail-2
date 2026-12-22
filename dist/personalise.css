@@ -34,7 +34,7 @@ button,.choose,#download{position:relative;cursor:pointer;padding:12px 18px;text
 audio{width:100%}
 .item{display:grid;grid-template-columns:91px 1fr;gap:13px;border-top:1px solid #ffdfdd;padding:16px 0;align-items:center}
 .item img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:14px}
-.item button{display:inline-block;width:auto;padding:7px 10px;min-height:38px;margin:7px 5px 0 0;font-size:14px}
+.item button{display:inline-block;width:auto;padding:7px 10px;min-height:44px;margin:7px 5px 0 0;font-size:14px}
 .item input{padding:11px 12px}
 .item strong{font-size:13px;margin-bottom:6px;display:block;color:#8c2045}
 .item div{min-width:0}
@@ -42,3 +42,13 @@ button:disabled{opacity:.5}
 fieldset:disabled{pointer-events:none}
 :focus-visible{outline:2px solid #ce3371;outline-offset:3px}
 .item .print-label{margin:9px 0 0;color:#9b2450;font-weight:600}
+
+button:focus-visible,a:focus-visible,summary:focus-visible,.choose:focus-within{outline:3px solid #88204a;outline-offset:3px}
+#message{pointer-events:none}
+.item button{max-width:100%;overflow-wrap:anywhere}
+@media(max-width:380px){
+  h1{font-size:60px}h2{font-size:44px}
+  .item{grid-template-columns:60px minmax(0,1fr);gap:10px}
+  .item input:not([type=file]){padding-inline:8px;font-size:16px}
+  .item button{width:100%;margin-right:0}
+}

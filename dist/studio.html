@@ -40,7 +40,7 @@ audio{display:block;max-width:100%;margin:10px auto 0;height:42px}
 #poses button[aria-pressed=true]{background:#98204c;color:white}
 </style></head>
 <body><header><h1>The birthday studio</h1><p>Explore the props, portraits and original score for Bhargavi’s little universe. The project includes the editable website and the scripts that made the 3D models and audio.</p>
-<a class="main" href="personalise.html">Personalise the story</a> <a href="birthday-kit.zip" download="bday-phase-12.zip" id="kit">Download the project</a> <a href="./">Open the birthday story</a></header>
+<a class="main" href="personalise.html">Personalise the story</a> <a href="birthday-kit.zip" download="bday-phase-13.zip" id="kit">Download the project</a> <a href="birthday-offline.html" download="For Bhargavi.html">Save offline HTML</a> <a href="testing.html">Testing report</a> <a href="./">Open the birthday story</a></header>
 <main>
 <section id="rehearsal" aria-label="Bear animation preview">
 <h2>Mochi &amp; Cocoa</h2>
@@ -61,7 +61,7 @@ audio{display:block;max-width:100%;margin:10px auto 0;height:42px}
 </main>
 <script type="module">
 const groups={
-  models:{camera:'Instant camera',lock:'Winged birthday lock',posy:'Blossoms',butterfly:'Pearl butterfly',mochi:'Mochi',cocoa:'Cocoa',balloon:'Rose balloon',lilac:'Lilac balloon',honey:'Honey balloon',mint:'Mint balloon',cake:'Strawberry cake',envelope:'Wish envelope',star:'Golden star',heart:'Rose heart'},
+  models:{camera:'Instant camera',lock:'Winged birthday lock',posy:'Blossoms',butterfly:'Pearl butterfly',mochi:'Mochi',cocoa:'Cocoa',balloon:'Rose balloon',lilac:'Lilac balloon',honey:'Honey balloon',mint:'Mint balloon',cake:'Strawberry cake',desk:'Writing desk',envelope:'Wish envelope',star:'Golden star',heart:'Rose heart'},
   music:{lock:'Music box',portrait:'Your portrait',balloons:'Four little wishes',cake:'The cake waltz',wish:'A quiet wish',finale:'My universe'},
   fx:{shutter:'Camera shutter and print',unlock:'The lock opens',pop:'Balloon pop',thump:'Sponge landing',chime:'Memory chime',fire:'Candle ignition',puff:'A little breath',cut:'First slice',sparkle:'Stardust',dive:'Through the starlit pool'}
 }
@@ -72,7 +72,7 @@ for(const [group,entries] of Object.entries(groups)){
     div.className='card'
     const path=model?'models/'+name+'.glb':'audio/'+name+'.mp3'
     const media=model?'<img alt="" src="stills/'+name+'.webp">':'<audio controls preload="none" aria-label="'+title+'" src="'+path+'"></audio>'
-    div.innerHTML=media+'<div>'+title+'</div><a href="'+path+'" download>Download '+(model?'GLB':'MP3')+'</a>'
+    div.innerHTML=media+'<div>'+title+'</div><a href="'+path+'" download aria-label="Download '+title+'">Download '+(model?'GLB':'MP3')+'</a>'
     document.getElementById(group).append(div)
   }
 }

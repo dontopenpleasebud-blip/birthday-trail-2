@@ -11,19 +11,34 @@ function base64(bytes){
 // This function is serialized into the offline HTML. Keep its scope local.
 function installMedia(data,css,inflate){
   const links=globalThis.__birthdayFiles=Object.create(null)
+  // Defer large models, audio and the fallback movie until the relevant
+  // chapter requests them. Keep the balloon base for the three deltas.
   let base
-  for(const [name,[type,encoded,zipped]] of Object.entries(data)){
-    const bin=atob(encoded)
-    const bytes=new Uint8Array(bin.length)
-    for(let j=0;j<bin.length;j++)bytes[j]=bin.charCodeAt(j)
+  function resolve(name){
+    const [type,encoded,zipped]=data[name]
+    let bytes
+    if(Uint8Array.fromBase64)bytes=Uint8Array.fromBase64(encoded)
+    else{
+      const bin=atob(encoded)
+      bytes=new Uint8Array(bin.length)
+      for(let j=0;j<bin.length;j++)bytes[j]=bin.charCodeAt(j)
+    }
     const decoded=zipped?inflate(bytes):bytes
     if(zipped===2){
+      if(!base)resolve('models/balloon.glb')
       const count=Math.min(decoded.length,base.length)
       for(let j=1;j<=count;j++)decoded[decoded.length-j]^=base[base.length-j]
     }
     if(name==='models/balloon.glb')base=decoded
-    links[name]=URL.createObjectURL(new Blob([decoded],{type}))
+    const value=URL.createObjectURL(new Blob([decoded],{type}))
+    Object.defineProperty(links,name,{enumerable:true,value})
+    delete data[name]
+    return value
   }
+  for(const name of Object.keys(data)){
+    Object.defineProperty(links,name,{enumerable:true,configurable:true,get:()=>resolve(name)})
+  }
+  document.getElementById('media')?.remove()
   const style=document.createElement('style')
   style.textContent=css.replace(/url\(([^)]+)\)/g,(_,path)=>'url("'+links[path]+'")')
   document.head.append(style)

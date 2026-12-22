@@ -65,6 +65,7 @@ export function orbitGallery(scene,s){
     const material=new T.MeshBasicMaterial({map,alphaTest:.5,toneMapped:false})
     const mesh=new T.Mesh(plane,material)
     mesh.visible=false;scene.add(mesh)
+    mesh.userData.missing=!!img.dataset.missing
     return mesh
   }
   function draw(w,h,heartReady){
@@ -78,6 +79,11 @@ export function orbitGallery(scene,s){
     gallery.forEach((el,i)=>{
       const item=el.orbit
       if(!item||!iw)return
+      if(cards[i]?.userData.missing&&!el.querySelector('img')?.dataset.missing){
+        const old=cards[i]
+        scene.remove(old);old.material.map.dispose();old.material.dispose()
+        cards[i]=null;el.classList.remove('printed')
+      }
       const mesh=cards[i]??=make(el)
       if(!mesh)return
       el.classList.add('printed')

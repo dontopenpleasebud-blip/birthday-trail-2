@@ -70,6 +70,7 @@
   <i class="whisper-love" aria-hidden="true">♥</i><div class="speech" role="status"></div>
 </div>
 <i id="flatKey" hidden aria-hidden="true"></i>
+<div id="slowStart" role="status">Still loading your surprise… <a href="">Try again</a></div>
 <button id="skipIntro" type="button">Skip intro</button>
 <main>
 <section id="lock">
@@ -226,7 +227,8 @@
 <dialog id="gallery" aria-label="Birthday memories">
   <button class="close" aria-label="Close photo"><svg><use href="#x"/></svg></button>
   <div class="viewfinder"><img alt=""></div>
-  <div class="magnify" aria-label="Photo magnification">
+  <button id="retryPhoto" class="secondary" hidden>Try this photo again</button>
+  <div class="magnify" role="group" aria-label="Photo magnification">
     <button type="button" id="smaller" aria-label="Zoom out">−</button>
     <button type="button" id="fit" aria-label="Reset zoom">100%</button>
     <button type="button" id="larger" aria-label="Zoom in">+</button>

@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "start": "node studio/serve.mjs",
-    "test": "node studio/check.mjs && node studio/movement.mjs && node studio/booth.mjs && node studio/characters.mjs && node studio/lock.mjs && node studio/garden.mjs && node studio/balloon-tests.mjs && node studio/cake-tests.mjs && node studio/sharing-tests.mjs && node studio/wish-tests.mjs && node studio/dive-tests.mjs && node studio/universe-tests.mjs && node studio/letter-tests.mjs",
+    "test": "node studio/check.mjs && node studio/movement.mjs && node studio/booth.mjs && node studio/characters.mjs && node studio/lock.mjs && node studio/garden.mjs && node studio/balloon-tests.mjs && node studio/cake-tests.mjs && node studio/sharing-tests.mjs && node studio/wish-tests.mjs && node studio/dive-tests.mjs && node studio/universe-tests.mjs && node studio/letter-tests.mjs && node studio/release-tests.mjs",
     "models": "node studio/gifts.mjs",
     "build": "node studio/build.mjs"
   },

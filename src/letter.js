@@ -144,6 +144,7 @@ export function loveLetter(s,birthday,score,speech){
   function reset(){
     finishedAt=null;s.goodnight=null
     line.hidden=true;notes.hidden=false
+    for(const bear of document.querySelectorAll('.bear'))bear.disabled=false
     button.textContent='Open my letter'
     post.hidden=true
   }
@@ -160,6 +161,7 @@ export function loveLetter(s,birthday,score,speech){
       finishedAt=s.elapsed
       s.goodnight=s.reduced?1:0
       score.finaleMix('rest')
+      for(const bear of document.querySelectorAll('.bear'))bear.disabled=true
       button.textContent='Read again'
       const r=$('#embrace').getBoundingClientRect()
       if(r.bottom>innerHeight-36||r.top<0)

@@ -17,11 +17,13 @@ export async function packageSite(base, data, loader=fetch, offline=false){
       if(!r.ok)throw Error('Missing '+name)
       if(name==='index.html'){
         let html=await r.text()
+        if(!html.includes('id="story"')||!html.includes('src="run.js"'))throw Error('Missing story page')
         html=html.replace('src="run.js"','src="story.js"')
         files[name]=strToU8(html)
       }else{
-        if(r.headers.get('content-type')?.includes('text/html'))throw Error(name)
+        if(r.headers.get('content-type')?.includes('text/html'))throw Error('Missing '+name)
         files[name]=new Uint8Array(await r.arrayBuffer())
+        if(!files[name].length)throw Error('Missing '+name)
       }
     }
   }

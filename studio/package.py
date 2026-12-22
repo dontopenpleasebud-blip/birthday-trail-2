@@ -4,20 +4,21 @@ import subprocess
 from zipfile import ZipFile,ZIP_DEFLATED
 root=Path(__file__).resolve().parent.parent
 portable=subprocess.check_output(['node','studio/portable.mjs'],cwd=root)
+offline=root/'dist'/'birthday-offline.html'
+offline.write_bytes(portable)
 with ZipFile(root/'dist'/'birthday-kit.zip','w',compression=ZIP_DEFLATED,compresslevel=9) as archive:
     archive.writestr('START HERE.html',portable)
-    for filename in ['README.md','package.json','package-lock.json','.gitignore']:
+    for filename in ['READ ME FIRST.txt','README.md','package.json','package-lock.json','.gitignore']:
         archive.write(root/filename,filename)
     for folder in ['dist','src','studio']:
         for item in sorted((root/folder).rglob('*')):
             if not item.is_file() or item.suffix=='.zip' or '__pycache__' in item.parts:
                 continue
-            # The unused alternate cake-slice render can be regenerated with stills.py.
-            if item==root/'dist/stills/cake-slice.webp':
+            if item==offline:
                 continue
             if item.name=='studio.html':
                 import re
-                page=re.sub(r'<a href="birthday-kit.zip"[^>]*>.*?</a>','',item.read_text())
+                page=re.sub(r'<a href="(?:birthday-kit.zip|birthday-offline.html)"[^>]*>.*?</a>','',item.read_text())
                 archive.writestr(str(item.relative_to(root)),page)
             else:
                 archive.write(item,item.relative_to(root))

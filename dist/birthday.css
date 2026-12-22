@@ -1056,7 +1056,14 @@ body.dusk .haze{background:radial-gradient(ellipse 54% 45% at 50% 37%,#ffb85546,
 #story #finale #cosmos{top:0;width:min(96vw,59svh,694px);height:min(32svh,69vw,381px);margin:1svh 0 .6svh;flex:none}
 #cosmos .memory{width:17.4%;box-shadow:0 3px 9px #0e032e8f,0 0 14px #ffbe8144}
 #cosmos .memory.printed{box-shadow:none}
-#cosmos:has(.crystal.live) .memory:not(.printed){opacity:0}
+#cosmos:has(.crystal.live) .memory:not(.printed):not(:focus-visible){opacity:0;pointer-events:none}
+#cosmos:has(.crystal.live) .memory:has(img[data-missing]):not(.printed){opacity:1;pointer-events:auto}
+#cosmos .memory:focus-visible{outline-offset:3px;outline:3px solid #fff6be;box-shadow:0 0 0 6px #831341}
+#reel img[data-missing],.portrait img[data-missing],.memory img[data-missing]{object-fit:contain;background:#fff5e6}
+#retryPhoto{margin:54px auto 16px;min-height:48px}
+#slowStart{position:fixed;z-index:30;bottom:74px;left:50%;translate:-50% 0;width:min(90vw,365px);text-align:center;padding:9px 12px;border-radius:19px;background:#fff8ee;color:#761c41;font:16px/1.5 Delius,cursive;animation:waitForStory 11s step-end!important}
+#slowStart a{display:inline-flex;align-items:center;margin-left:4px;min-height:44px;color:inherit}
+@keyframes waitForStory{from{visibility:hidden}to{visibility:visible}}
 #cosmos .crystal{clip-path:polygon(7% 35%,12% 19%,24% 12%,39% 12%,50% 24%,61% 12%,76% 12%,88% 19%,93% 35%,88% 54%,50% 88%,12% 54%)}
 #cosmos .crystal:not(.live):after{display:block;inset:0;background:linear-gradient(105deg,transparent 35%,#fff3db8f 46%,transparent 52%) 95% center/245% 100%;z-index:1;animation:polish 5.4s ease-in-out infinite alternate;mask:url(stills/heart.webp) center/contain no-repeat}
 @keyframes polish{to{background-position:0 center}}

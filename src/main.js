@@ -54,7 +54,7 @@ if(!reduced&&typeof navigator.vibrate==='function'){
 s.pulse=ms=>{
   if(vibration&&!document.hidden)try{navigator.vibrate(ms)}catch{}
 }
-s.limited=!!navigator.connection?.saveData||navigator.deviceMemory<=4||navigator.hardwareConcurrency<=4
+s.limited=!!navigator.connection?.saveData||['slow-2g','2g','3g'].includes(navigator.connection?.effectiveType)||navigator.deviceMemory<=4||navigator.hardwareConcurrency<=4
 if(s.limited)body.classList.add('economy')
 if(new URLSearchParams(window.location.search).has('draft')){
   const back=el('a','draft','Edit draft')
@@ -296,9 +296,18 @@ function finishLock(){
     particles($('.portrait'),32,'petal')
 }
 $('.copy').textContent=birthday.portraitMessage
-function photo(i){
+function photo(i,fallback=true){
+  // No substitution with a different portrait. A heart keeps a failed
+  // orbit position selectable so opening it can request the original again.
   const img=el('img')
   img.alt='Birthday memory '+(i+1)
+  if(fallback)img.onerror=()=>{
+    img.onerror=null
+    img.dataset.missing='true'
+    img.alt='Photo unavailable'
+    img.src=asset('stills/heart.webp')
+  }
+  img.dataset.photo=String(i)
   const path=birthday.photos[i][0]
   img.src=path.startsWith('blob:')?path:asset('photos/'+path)
   img.decoding='async'
@@ -306,7 +315,11 @@ function photo(i){
 }
 const charm=el('img');charm.src=asset('stills/heart.webp');charm.alt=''
 function preparePortrait(){
-  if(!$('.portrait img'))$('.portrait').append(photo(0),charm)
+  if(!$('.portrait img')){
+    const portrait=photo(0)
+    portrait.fetchPriority='high'
+    $('.portrait').append(portrait,charm)
+  }
   $('.garden').classList.add('loaded')
 }
 $('.portrait').onclick=()=>{particles($('.portrait'),17,'petal');openPhoto(0)}
@@ -758,7 +771,31 @@ function openPhoto(i,album=false,label=''){
   $('.prev').hidden=$('.forward').hidden=$('#gallery .count').hidden=!browse
   gallery.setAttribute('aria-label',browse?'Birthday memories':'Your birthday photo')
   index=(i+albumCount)%albumCount
-  $('#gallery img').replaceWith(photo(index))
+  const image=photo(index,false)
+  const retry=$('#retryPhoto')
+  const controls=$('#gallery .magnify')
+  const save=$('.save-photo')
+  retry.hidden=true
+  controls.hidden=save.hidden=false
+  image.onerror=()=>{
+    if(image!==$('#gallery .viewfinder img'))return
+    controls.hidden=save.hidden=true
+    image.hidden=true
+    retry.hidden=false
+    $('#gallery .card-feedback').textContent='This photo couldn’t load.'
+    if(controls.contains(document.activeElement)||document.activeElement===save)retry.focus()
+  }
+  image.onload=()=>{
+    if(image!==$('#gallery .viewfinder img'))return
+    for(const preview of $$('.portrait img:first-child, .memory img, #reel img')){
+      if(preview.dataset.missing&&preview.alt==='Photo unavailable'&&preview.dataset.photo===String(index)){
+        delete preview.dataset.missing
+        preview.alt=image.alt;preview.src=image.src
+      }
+    }
+  }
+  retry.onclick=()=>{openPhoto(index,browse,label);$('#gallery .close').focus()}
+  $('#gallery img').replaceWith(image)
   resetZoom()
   $('#gallery p').textContent=label||birthday.photos[index][1]
   $('#gallery .count').textContent=(index+1)+' / '+albumCount
@@ -782,7 +819,7 @@ function openPhoto(i,album=false,label=''){
 }
 
 $('.save-photo').onclick=()=>card($('#gallery img').src,birthday.photos[index][1],birthday.signature,$('#gallery .card-feedback'))
-$('#card').onclick=()=>card($('.portrait img').src,birthday.photos[0][1],birthday.signature,$('#letter .card-feedback'))
+$('#card').onclick=()=>card(photo(0,false).src,birthday.photos[0][1],birthday.signature,$('#letter .card-feedback'))
 $('.prev').onclick=()=>turnPage(-1)
 $('.forward').onclick=()=>turnPage(1)
 const resetZoom=zoomGallery(gallery,turnPage)
@@ -1006,3 +1043,5 @@ function constellation(){
     ],1820+Math.random()*380,'cubic-bezier(.25,.52,.45,1)').onfinish=()=>sparkle.remove()
   }
 }
+
+$('#slowStart')?.remove()
