@@ -1,0 +1,15 @@
+A LITTLE UNIVERSE  /  Editable Three.js + Vite project
+
+1. Extract this folder. Install Node.js 24.
+2. Open a terminal beside package.json and run
+
+   npm ci
+   npm run dev
+
+3. Open http://127.0.0.1:5173/ and try year 2001.
+4. Edit birthday.js for names, birth year, messages and photo filenames.
+   Copy pictures into site/photos/. The first photo is the portrait.
+   Keep only the rows you want. Wait for the rebuild, then refresh.
+
+Read README.md for a three-picture example, optional audio, Vercel and offline use.
+The project includes sample portraits. The year lock does not secure personal media.

@@ -1,0 +1,26 @@
+{
+  "name": "a-little-universe",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "npm run dev",
+    "test": "node studio/check.mjs && node studio/movement.mjs && node studio/booth.mjs && node studio/characters.mjs && node studio/lock.mjs && node studio/garden.mjs && node studio/balloon-tests.mjs && node studio/cake-tests.mjs && node studio/sharing-tests.mjs && node studio/wish-tests.mjs && node studio/dive-tests.mjs && node studio/universe-tests.mjs && node studio/letter-tests.mjs && node studio/release-tests.mjs",
+    "models": "node studio/gifts.mjs",
+    "build": "vite build",
+    "dev": "node studio/dev.mjs",
+    "preview": "vite preview",
+    "offline": "npm run build && node studio/offline.mjs",
+    "pretest": "npm run build"
+  },
+  "dependencies": {
+    "fflate": "^0.8.2",
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.10",
+    "vite": "7.3.8"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}
