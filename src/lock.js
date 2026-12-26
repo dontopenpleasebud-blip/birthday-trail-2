@@ -114,7 +114,7 @@ export function lockPresentation(s){
     jewel.classList.toggle('released',c.lift>.6)
     if(!loaded&&t>=1.6){garden.src=s.gardenURL;loaded=true}
     if(u>0&&ctx&&!flowers)flowers=gardenSprites(()=>document.createElement('canvas'))
-    if(u>0)$('#flare').style.opacity=String(c.flare*.88)
+    if(u>0)$('#flare').style.opacity=String(c.flare*.25)
   }
   function paint(t,u){
     const rect=jewel.getBoundingClientRect(),c=s.lockCue
@@ -125,7 +125,7 @@ export function lockPresentation(s){
     flat.hidden=jewel.classList.contains('live')||k.opacity===0||!c.walk
     spark.hidden=c.light===0
     if(!ctx||!c.reveal)return
-    if(prev>=0&&u-prev<.027)return
+    if(s.limited&&prev>=0&&u-prev<.025&&u<4.51)return
     prev=u
     portal.hidden=false
     const w=innerWidth,h=innerHeight,dpr=min(window.devicePixelRatio||1,s.limited?1:1.5,1560/max(w,h))
@@ -161,6 +161,14 @@ export function gardenSprites(canvas){
   })
 }
 
+// Keep the artwork covering the entire view even when the keyhole is
+// off-centre. Move the focus only within the extra crop of the photograph.
+export function gardenCrop(w,h,aspect,flight){
+  const height=max(h,w/aspect)*(1.035+.075*flight)
+  const width=height*aspect
+  return {x:(w-width)/2,y:(h-height)*(.38+.24*flight),width,height}
+}
+
 // Project each arch, blossom and drifting petal from a separate position in
 // depth. The entrance is at the keyhole. The last arch passes over the lens.
 export function drawGarden(g,w,h,c,r,garden,t,flowers){
@@ -170,26 +178,28 @@ export function drawGarden(g,w,h,c,r,garden,t,flowers){
   g.clearRect(0,0,w,h)
   g.save();g.beginPath();g.arc(cx,cy,radius,0,PI*2);g.clip()
   g.fillStyle='#ffecd4';g.fillRect(0,0,w,h)
-  if(garden?.naturalWidth){
-    const gh=max(w*1.7,h)*(1+f*.18),gw=gh*garden.naturalWidth/garden.naturalHeight
-    g.drawImage(garden,cx-gw*.5,cy-gh*(.61+.19*f),gw,gh)
+  if(garden?.naturalWidth&&garden.naturalHeight){
+    const crop=gardenCrop(w,h,garden.naturalWidth/garden.naturalHeight,f)
+    g.drawImage(garden,crop.x,crop.y,crop.width,crop.height)
   }
   const glow=g.createRadialGradient(cx,cy,0,cx,cy,unit*.6)
   glow.addColorStop(0,'#fffce6');glow.addColorStop(.36,'#ffe7a589');glow.addColorStop(1,'#ffbf9300')
-  g.fillStyle=glow;g.fillRect(0,0,w,h)
+  g.globalAlpha=1-.83*c.flare;g.fillStyle=glow;g.fillRect(0,0,w,h);g.globalAlpha=1
   const zCamera=f*6.91
-  for(let j=6;j>=0;j--){
-    const z=1.56+j*.83-zCamera
+  for(let j=4;j>=0;j--){
+    const z=1.56+j*1.24-zCamera
     if(z<.14)continue
     const k=near/z
     g.save()
-    g.globalAlpha=ease((z-.14)/.45)*min(1,1.92/z)
+    g.globalAlpha=ease((z-.14)/.45)*min(1,2.1/z)
     g.translate(cx+sin(f*PI*2+j*.58)*k*.116,cy+cos(f*5+j)*k*.082)
     g.scale(k,k)
-    g.rotate(.096*sin(t*.6+j))
+    g.rotate(.045*sin(t*.6+j))
     for(let side of [-1,1]){
       g.save();g.scale(side,1)
-      g.strokeStyle='#ac954f';g.lineWidth=.012
+      const vine=g.createLinearGradient(0,.12,0,1.43)
+      vine.addColorStop(0,'#ae9559');vine.addColorStop(1,'#b8a67200')
+      g.strokeStyle=vine;g.lineWidth=.013
       g.beginPath();g.moveTo(.88,2);g.bezierCurveTo(.81,.3,1.24,-1.08,-.012,-1.08);g.stroke()
       for(let a=0;a<24;a++){
         const theta=min(a/15,1)*1.57
@@ -198,9 +208,9 @@ export function drawGarden(g,w,h,c,r,garden,t,flowers){
         if(max(Math.abs(k*x)-w,Math.abs(k*y)-h)>k*.3)continue
         g.save()
         g.translate(x,y);g.rotate(theta+a*.81+j)
-        g.drawImage(flowers[2],-.08,-.155,.38,.31)
+        g.drawImage(flowers[2],-.06,-.087,.25,.175)
         if(a%3!==1){
-          const d=.214+.126*(.5+.5*cos(a*3+j))
+          const d=.248+.125*(.5+.5*cos(a*3+j))
           g.rotate(sin(a*1.29+j)*.73)
           g.drawImage(flowers[(a+j)%2],-d*.5,-d*.5,d,d)
         }

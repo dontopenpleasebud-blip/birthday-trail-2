@@ -27,7 +27,7 @@ export function flower(id,economy=false){
           const col=new T.Color().setHSL(leaf?.381+.052*t:hue+.048*t,leaf?.32:.92,leaf?.22+.212*t-.08*q:light,T.SRGBColorSpace)
           const idx=points.length
           if(j&&k)faces.push(idx-v-2,idx-v-1,idx,idx-v-2,idx,idx-1)
-          points.push({f,r,rise:.118*sin(PI*f)+cup*width*.33+.025*t*sin(8*q+a),col,
+          points.push({f,arc:.138*sin(PI*f),r,rise:.118*sin(PI*f)+cup*width*.33+.025*t*sin(8*q+a),col,
             transmission:leaf?.035:(.13+.62*f**3+.25*cup)*(.74+.26*sin(q*16))})
         }
       }
@@ -66,8 +66,8 @@ export function flower(id,economy=false){
       const x=drift*(2.55+.89*cos(5*a))*cos(a+drift),y=drift*(1.59*sin(a+drift)+.55)
       const glow=(.42+.28*sin(time*.84+a)+.76*max(0,cos(a-2.25+sun)))*(.56+.44*bloom)
       for(let p=first;p<last;p++){
-        const {f,r,rise,col,transmission}=points[p]
-        const l=size*(f*out+.138*sin(PI*f))+.047,h=size*r*(.55+.45*bloom)
+        const {f,arc,r,rise,col,transmission}=points[p]
+        const l=size*(f*out+arc)+.047,h=size*r*(.55+.45*bloom)
         pos.setXYZ(p,x+c*l-d*h,y+d*l+c*h,size*(f*up+rise)+row*.057)
         const light=glow*transmission
         rgb.setXYZ(p,col.r+light,col.g+light*.62,col.b+light*.33)

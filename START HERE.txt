@@ -1,4 +1,4 @@
-A LITTLE UNIVERSE  /  Editable Three.js + Vite project
+A LITTLE UNIVERSE  /  Ruby v3  /  Editable Three.js + Vite project
 
 1. Extract this folder. Install Node.js 24.
 2. Open a terminal beside package.json and run
@@ -13,3 +13,16 @@ A LITTLE UNIVERSE  /  Editable Three.js + Vite project
 
 Read README.md for a three-picture example, optional audio, Vercel and offline use.
 The project includes sample portraits. The year lock does not secure personal media.
+
+
+CHECK WHICH VERSION IS RUNNING
+
+Open /?version=1 on the local or deployed site. The top left should read
+Ruby v3. The normal URL keeps the original birthday branding.
+
+For Vercel, deploy the folder containing package.json and vercel.json.
+Use the Vite preset, Node 24, npm ci, npm run build and dist.
+If this is an update, replace the code in the connected repository,
+keeping any custom birthday.js, site/photos and site/audio files.
+Push to your production branch and confirm Vercel built that new commit.
+Redeploying an older commit will still run its older code.

@@ -155,14 +155,18 @@ export function world(s){
   edge.position.set(4,2,-4)
   const sky=new T.HemisphereLight(0xfffaf7,0xffdbdb,1.27)
   scene.add(key,edge,sky)
-  let w,h,ratio,adapt
+  let w,h,ratio,adapt,pendingSize=false
   function resize(){
     w=innerWidth;h=innerHeight
-    ratio=qualityBudget(w,h,devicePixelRatio,s.limited)
-    adapt=regulator(ratio)
     Object.assign(camera,{left:-w/2,right:w/2,top:h/2,bottom:-h/2})
     camera.updateProjectionMatrix()
-    renderer.setPixelRatio(ratio);renderer.setSize(w,h,false)
+    // Browser toolbars resize the viewport on almost every scroll tick.
+    // Reproject immediately but let CSS stretch the backing store briefly.
+    pendingSize=!!(s.scrolling&&ratio)
+    if(pendingSize)return
+    ratio=qualityBudget(w,h,devicePixelRatio,s.limited)
+    adapt=regulator(ratio)
+    renderer.setDrawingBufferSize(w,h,ratio)
   }
   resize()
   const loader=new GLTFLoader(),actors=[]
@@ -235,7 +239,6 @@ export function world(s){
     }
     if(name==='balloon')rigBalloon(a)
     if(name==='mochi'||name==='cocoa')pastryCostume(a)
-    scene.add(root)
     actors.push(a)
     a.activate=true
     if(name==='cocoa')photographer=a
@@ -259,8 +262,8 @@ export function world(s){
   let last=0
   return (t,now)=>{
     if(!healthy)return
-    if(w!==innerWidth||h!==innerHeight)resize()
-    const next=last&&!s.reduced?adapt(now-last,s.frameInterval||16):ratio
+    if(w!==innerWidth||h!==innerHeight||pendingSize&&!s.scrolling)resize()
+    const next=last&&!s.reduced&&!pendingSize?adapt(now-last,s.frameInterval||16):ratio
     if(next!==ratio){
       ratio=next
       renderer.setPixelRatio(ratio)
@@ -269,6 +272,7 @@ export function world(s){
     last=now
     for(let a of actors){
       let {el,root}=a
+      a.bounds=null
       if(a.goldKey)a.goldKey.visible=false
       if(!nearby.has(el)&&!(a.name==='envelope'&&s.letterPose)||
          s.charmScale<.012&&el.classList.contains('trinket')||
@@ -279,7 +283,17 @@ export function world(s){
       root.visible=r.width>0&&r.top<h+45&&r.bottom>-45&&!el.parentElement.classList.contains('burst')
       if(a.name==='envelope')root.visible=false
       if(s.overPool)root.visible=a.name==='envelope'&&!!s.letterPose&&!s.keepWish
-      if(!root.visible)continue
+      if(root.visible)a.bounds=r
+    }
+    // Complete all layout reads before activation writes. Detached actors
+    // also skip Three's recursive world-matrix updates while offscreen.
+    for(const a of actors){
+      const {el,root,bounds:r}=a
+      if(!r){
+        if(root.parent)scene.remove(root)
+        continue
+      }
+      if(!root.parent)scene.add(root)
       if(a.activate){el.classList.add('live');a.activate=false}
       a.width=r.width
       root.position.set(r.left+r.width/2-w/2,h/2-r.top-r.height/2,0)

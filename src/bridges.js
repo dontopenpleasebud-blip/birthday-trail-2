@@ -104,7 +104,9 @@ export function crossings(s,canvas,chapters){
       canvas.style.width=w+'px';canvas.style.height=h+'px'
     }
     canvas.style.transform='translate3d(-50%,'+(stage.y-h/2)+'px,0)'
-    if(!force&&!canvas.hidden&&s.elapsed-last<.046)return
+    // Move the canvas with every frame. Repaint its fine petal detail
+    // independently, particularly on high-refresh displays.
+    if(!canvas.hidden&&s.elapsed-last<(force?(s.limited?.04:.022):.046))return
     canvas.hidden=false
     last=s.elapsed
     drawVine(ctx,stage,s.elapsed,w,h)

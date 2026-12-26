@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs'
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {drawObject} from '../src/world.js'
-import {edits,lockCue,lockMark,keyPose,introEnd,travelEnd} from '../src/lock.js'
+import {gardenCrop,edits,lockCue,lockMark,keyPose,introEnd,travelEnd} from '../src/lock.js'
 
 const notes=[]
 const parameter=()=>({setValueAtTime(){},setTargetAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}})
@@ -54,6 +54,11 @@ const enter=lockCue(introEnd,0)
 assert(enter.walk===1&&enter.ready===1&&enter.peek===0)
 assert(lockCue(3).peek===1&&lockCue(.62).light===1)
 for(const [w,h] of [[320,568],[390,844],[430,932],[768,1024],[1440,900],[844,390]]){
+  for(const aspect of [.46,.65,1,1.8])for(let j=0;j<=100;j++){
+    const crop=gardenCrop(w,h,aspect,j/100)
+    assert(crop.x<=0&&crop.y<=0&&crop.x+crop.width>=w&&crop.y+crop.height>=h)
+    assert(Math.abs(crop.width/crop.height-aspect)<1e-6)
+  }
   globalThis.innerWidth=w;globalThis.innerHeight=h
   const r=Math.min(w*.72,h*.34,395),size=Math.min(w*.286,h*.16)
   const rect={width:r,height:r,top:80,left:(w-r)*.5}

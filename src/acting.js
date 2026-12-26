@@ -677,10 +677,10 @@ export function choreography(s,buttons,dom){
       if(final)travel=ease((age-.32)/1.43)
       if(sc==='portrait'&&s.unlockFlight){
         travel=ease(age/.849)
-        a.from={x:w*.5-side*size*.21,y:h*.28,width:size*.02}
+        a.from={x:stageX-side*size*.48,y:stageY+size*.48,width:size*.65}
       }
       x=mix(a.from.x,stageX,travel)
-      y=mix(a.from.y,stageY,travel)-sin(PI*travel)*size*(lock?.045:pair?.098:mobile?.56:.41)
+      y=mix(a.from.y,stageY,travel)-sin(PI*travel)*size*(lock?.045:s.unlockFlight?.11:pair?.098:mobile?.56:.41)
       width=mix(a.from.width,size,travel)
       const clock=s.reduced?0:now
       let action='idle',u=clock*.32%1

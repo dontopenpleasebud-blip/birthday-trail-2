@@ -14,12 +14,14 @@ export async function packageSite(base, data, loader=fetch, offline=false){
   async function worker(){
     while(cursor<paths.length){
       const name=paths[cursor++]
-      const r=await loader(name)
+      const r=await loader(name,{cache:'no-cache'})
       if(!r.ok)throw Error('Missing '+name)
       if(name==='index.html'){
         let html=await r.text()
-        if(!html.includes('id="story"')||!html.includes('src="run.js"'))throw Error('Missing story page')
-        html=html.replace('src="run.js"','src="story.js"')
+        const entry=/src="run\.js(?:\?v=[\w.-]+)?"/
+        if(!html.includes('id="story"')||!entry.test(html))throw Error('Missing story page')
+        // Static exports contain exactly one story entry, with no draft loader.
+        html=html.replace(entry,'src="story.js"').replace(/href="story\.js\?v=[\w.-]+"/,'href="story.js"')
         files[name]=strToU8(html)
       }else{
         if(r.headers.get('content-type')?.includes('text/html'))throw Error('Missing '+name)

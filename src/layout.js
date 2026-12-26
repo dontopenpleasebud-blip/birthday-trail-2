@@ -82,3 +82,18 @@ export function nearestMemory(buttons,x,y){
   }
   return found
 }
+
+// Wheel and touch input can arrive less often than display refreshes.
+// Keep rendering through the gaps, without changing native scroll position.
+export function scrollMotion(){
+  let last=-Infinity,pace=0
+  return (now,dy,dt)=>{
+    if(dy){
+      pace=Math.max(-1,Math.min(1,dy/Math.max(1,Math.min(48,now-last))*3))
+      last=now
+    }
+    const age=now-last
+    return {active:age<220,velocity:pace*Math.exp(-Math.max(0,age-38)/46),
+      blend:1-Math.exp(-dt*14)}
+  }
+}

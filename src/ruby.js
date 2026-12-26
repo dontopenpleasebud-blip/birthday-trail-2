@@ -2,13 +2,14 @@ import * as T from 'three'
 
 // Display-space lighting for the ruby. View-space normals keep the highlights
 // independent of the turning shell. Refraction moves the light inside it.
+export const rubyBuild='Ruby v3'
 export const vertex=`
 varying vec3 nView;
 varying vec3 localPoint;
 void main(){
   nView=normalMatrix*normal;
   localPoint=position;
-  gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+  gl_Position=projectionMatrix*(modelViewMatrix*vec4(position,1.));
 }`
 export const fragment=`
 varying vec3 nView;
@@ -19,11 +20,13 @@ float gleam(vec3 dir,vec3 light,float sharp){
   return pow(max(dot(dir,normalize(light)),0.),sharp);
 }
 void main(){
-  vec3 n=normalize(nView),ray=vec3(0.,0.,-1.);
+  // A very short interpolated normal can occur along the centre crease.
+  vec3 n=nView*inversesqrt(max(dot(nView,nView),1e-12));
+  vec3 ray=vec3(0.,0.,-1.);
   vec3 r=reflect(ray,n);
   vec3 bent=refract(ray,n,.67);
   float f=clamp(n.z,0.,1.);
-  float rim=pow(1.-f,2.);
+  float rim=(1.-f)*(1.-f);
   vec2 q=localPoint.xy+.57*bent.xy;
   float t=time*.71;
   float bloom=bell(length(q-vec2(.115*sin(t),-.18+.055*cos(t*1.31)))*2.);
@@ -46,17 +49,21 @@ void main(){
   col+=vec3(.82,.88,1.)*gleam(r,vec3(-.41+.27*sin(t),.72,.27),240.);
   col=mix(col,vec3(1.,.83,.73),.81*rim);
   col+=vec3(.33,.13,.21)*bell((f-.11)*25.);
-  gl_FragColor=vec4(col,.81+.16*rim+.03*bloom);
+  // Smoothly roll the brightest reflections into ivory.
+  vec3 high=max(col-.79,vec3(0.));
+  col=min(col,vec3(.79))+.21*high/(high+.21);
+  // Keep the highlights luminous when a star passes behind the canvas.
+  float coverage=.935+.045*rim+.02*bloom;
+  gl_FragColor=vec4(col*coverage,coverage);
 }`
 
 export function mountRuby(mesh){
-  // Write the glass silhouette into depth before opaque cards. This lets
-  // the night sky show through without projecting the rear photos on it.
-  const mask=new T.Mesh(mesh.geometry,new T.MeshBasicMaterial({colorWrite:false}))
-  mask.renderOrder=-5
-  mesh.add(mask)
+  // Write the silhouette and colour once. Matching a separate mask at
+  // identical depth caused flickering on GPUs with different rounding.
+  // The premultiplied canvas lets the CSS sky glow through. Normal depth
+  // testing still places each opaque photograph in front of or behind us.
   const clock={value:0}
-  mesh.material=new T.ShaderMaterial({uniforms:{time:clock},vertexShader:vertex,
-    fragmentShader:fragment,transparent:true,depthWrite:false})
+  mesh.material=new T.ShaderMaterial({name:rubyBuild,uniforms:{time:clock},vertexShader:vertex,
+    fragmentShader:fragment,blending:T.NoBlending,depthWrite:true,depthTest:true})
   return clock
 }

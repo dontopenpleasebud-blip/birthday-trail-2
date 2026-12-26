@@ -48,7 +48,7 @@ export function portable(files,gift,codec){
   const text=path=>new TextDecoder().decode(files[path])
   const html=text('index.html').replace(/<link [^>]+>/g,'')
      .replace(/<img src="([^"]+)"/g,'<img data-local="$1"')
-     .replace(/<script type="module" src="(run|story).js"><\/script>/,'')
+     .replace(/<script type="module" src="(run|story)\.js(?:\?v=[\w.-]+)?"><\/script>/,'')
   const data={},credits=[]
   for(const [name,bytes] of Object.entries(files)){
     let type=mimes[name.split('.').pop().toLowerCase()]

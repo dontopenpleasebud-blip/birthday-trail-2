@@ -2,6 +2,10 @@
 
 This is the editable birthday project, including all 15 GLB models, 16 audio files, 10 fictional sample portraits, local fonts, rendered animation sheets, video, scripts and tests. The camera prints an existing photo. The microphone measures breath intensity locally.
 
+## Ruby v3
+
+The heart now writes colour and depth in a single draw. The project includes the garden transition and free scrolling fixes. On a deployed site, append `/?version=1` to the domain. The active JavaScript displays **Ruby v3** in the upper-left corner. Open the normal URL to return to the birthday branding.
+
 ## Run it
 
 1. Extract the ZIP. Open a terminal in the folder that contains package.json.

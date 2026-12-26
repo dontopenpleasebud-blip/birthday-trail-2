@@ -1,3 +1,4 @@
+import {rubyBuild} from './ruby.js'
 import {loveLetter} from './letter.js'
 import {makeWish,farewellDuration} from './wishes.js'
 import {freshAir,sweep,updateWind,candleEffects} from './breath.js'
@@ -8,7 +9,7 @@ import {impacts,ignition,flight,readyAt} from './patisserie.js'
 import {curtain} from './photography.js'
 import {lockPresentation,edits,introEnd,travelEnd} from './lock.js'
 import {memory,wake,touchBear,notice} from './personality.js'
-import {nearFlames,nearestMemory} from './layout.js'
+import {nearFlames,nearestMemory,scrollMotion} from './layout.js'
 import {installCamera,zoomGallery} from './camera.js'
 import {dialogue} from './dialogue.js'
 import {choreography,ease} from './acting.js'
@@ -41,6 +42,12 @@ const go=id=>{
 }
 const s={name:birthday.name,friends:memory(),reduced,flightStart:null,popAt:[],chapter:'lock',elapsed:0,opening:0,px:0,py:0,cheer:0,walk:0,steps:0,age:0,phase:'idle',cutTime:0,blowTime:0,wishTime:0,charmScale:reduced?1:0}
 const body=document.body
+// Check a published build without opening a console. The label comes
+// from the same module as the active material, never from a URL value.
+if(new URLSearchParams(location.search).get('version')==='1'){
+  $('.brand span:last-child').textContent=rubyBuild
+  document.title=rubyBuild+' · '+document.title
+}
 const buzz=$('.haptics')
 let vibration=false
 if(!reduced&&typeof navigator.vibrate==='function'){
@@ -185,7 +192,7 @@ function showForm(){
   paint()
 }
 $('#skipIntro').onclick=()=>{
-  if(opening){finishLock();return}
+  if(opening){finishLock(true);return}
   showForm()
   year.focus({preventScroll:true})
 }
@@ -274,11 +281,21 @@ function advanceLock(dt){
   }else intro=Math.min(introEnd,intro+dt)
   morning.begin(intro,s.opening,dt)
 }
-function finishLock(){
+function finishLock(skip=false){
     if(!opening)return
-    $('#flatKey').hidden=$('#threshold').hidden=$('#skipIntro').hidden=true
+    const portal=$('#threshold'),flare=$('#flare')
+    const arrive=!skip&&!reduced&&!portal.hidden
+    $('#flatKey').hidden=$('#skipIntro').hidden=true
     s.key=null
-    morning.dispose()
+    const clear=()=>{portal.hidden=true;morning.dispose()}
+    if(arrive){
+      // Hold the last garden frame over the first portrait frame so GPU
+      // warm-up or a late photo decode cannot expose a blank cut.
+      portal.style.zIndex='9'
+      const dissolve=anim(portal,[{opacity:1,transform:'scale(1)'},{opacity:0,transform:'scale(1.06)'}],740,'ease-in-out')
+      dissolve.onfinish=dissolve.oncancel=clear
+      anim(flare,[{opacity:.25},{opacity:0}],680)
+    }else clear()
     if(reduced){
       s.unlockFlight=false
       sound.fx('unlock')
@@ -286,14 +303,16 @@ function finishLock(){
     $('#story').hidden=false
     $('#lock').hidden=true
     body.classList.remove('locked','opening')
-    $('#flare').style.opacity='0'
+    flare.style.opacity='0'
     opening=false;unlocked=true;nav.hidden=false;needsScene=true
     s.opening=0;s.cheer=0
     selectChapter('portrait')
     window.scrollTo({top:0,behavior:'instant'})
     $('#portrait h2').focus({preventScroll:true})
-    anim($('.portrait'),[{scale:'.5',opacity:0},{scale:'1',opacity:1}],1260)
-    particles($('.portrait'),32,'petal')
+    if(arrive){
+      anim($('.garden-frame'),[{scale:'.924',opacity:0},{scale:'1',opacity:1}],1120,'cubic-bezier(.2,.65,.23,1)')
+      particles($('.portrait'),14,'petal')
+    }
 }
 $('.copy').textContent=birthday.portraitMessage
 function photo(i,fallback=true){
@@ -931,6 +950,7 @@ let render
 try{render=world(s)}catch(e){console.warn('Using low power artwork',e)}
 if(!render)pair.classList.remove('arriving')
 else setTimeout(()=>pair.classList.remove('arriving'),1450)
+const motion=scrollMotion(),windLayers=[$('.skies'),$('.glints')]
 let oldY=scrollY,prev=performance.now(),last=0
 window.addEventListener('scroll',paint,{passive:true})
 window.addEventListener('resize',paint)
@@ -942,10 +962,13 @@ function tick(now){
     s.elapsed-s.friends.cue?.at<2.36||s.sceneAge<2.55||s.chapter==='portrait'&&(s.sceneAge<10||roses.flying())||s.chapter==='snapshot'&&(s.camera.prep<3||s.camera.step!=='idle'&&s.camera.t<curtain)||
     s.chapter==='wish'&&(s.elapsed-(s.promiseWave??-10)<1.75||s.elapsed-(s.featherAt??-10)<1.02)||s.chapter==='cake'&&(['assembling','blowing','dragging','cutting'].includes(s.phase)||listening||pressed||s.phase==='served'&&s.shareTime<lastBite)||
     s.chapter==='balloons'&&balloons.busy()
-  s.frameInterval=reduced?100:busy&&!s.limited?15.8:s.limited&&!busy?41:32
-  if(!needsScene&&scrollY===oldY&&now-prev<s.frameInterval)return
-  const diff=scrollY-oldY,dt=Math.min(.125,Math.max(0,(now-prev)/1000))
-  prev=now;oldY=scrollY
+  const y=scrollY,diff=y-oldY,dt=Math.min(.125,Math.max(0,(now-prev)/1000))
+  const movement=motion(now,diff,dt)
+  s.scrolling=movement.active
+  const fullRate=s.scrolling||(!reduced&&busy&&!s.limited)
+  s.frameInterval=fullRate?1000/60:reduced?100:s.limited&&!busy?41:32
+  if(!fullRate&&!needsScene&&now-prev<s.frameInterval)return
+  prev=now;oldY=y
   const moving=needsScene||diff
   if(moving){selectChapter();needsScene=false}
   if(leaving)s.crossing=null
@@ -954,7 +977,10 @@ function tick(now){
   if(diff)wake(s)
   advancePrint(dt)
   balloons.frame(dt)
-  if(diff&&!reduced)body.style.setProperty('--wind',String(Math.sin(scrollY/Math.max(1,innerHeight)*1.71)))
+  if(diff&&!reduced){
+    const wind=Math.sin(y/Math.max(1,innerHeight)*1.71).toFixed(4)
+    for(const layer of windLayers)layer.style.setProperty('--wind',wind)
+  }
   const charms=s.chapter==='lock'?ease((intro-.8)/1.12)*(1-ease(s.opening/1.4)):0
   s.charmScale=reduced?charms:s.charmScale+(charms-s.charmScale)*Math.min(1,dt*5.5)
   if(!unlocked)advanceLock(dt)
@@ -962,7 +988,7 @@ function tick(now){
     try{stepDive(dt)}catch{finishDive()}
   }
   s.steps+=diff*.035
-  s.walk+=(Math.sign(diff)*clamp(Math.abs(diff)*.18)-s.walk)*Math.min(1,dt*13)
+  s.walk+=(movement.velocity-s.walk)*movement.blend
   // Let the layers land where the visitor can see them.
   if(s.chapter==='cake'){
     const rect=cake.getBoundingClientRect()

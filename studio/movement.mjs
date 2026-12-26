@@ -1,4 +1,5 @@
-import {boothMark,skirtBooth,nearFlames,nearestMemory,qualityBudget,regulator} from '../src/layout.js'
+import {readFileSync} from 'node:fs'
+import {scrollMotion,boothMark,skirtBooth,nearFlames,nearestMemory,qualityBudget,regulator} from '../src/layout.js'
 import {flamePosition} from '../src/world.js'
 import assert from 'node:assert/strict'
 import {choreography} from '../src/acting.js'
@@ -169,3 +170,22 @@ for(const [w,h] of [[320,568],[360,640],[390,844],[430,932],[768,1024],[1440,900
   }
 }
 console.log('Camera, paper, print button and full bear bounds clear through eight sizes, including reversed scroll.')
+
+const css=readFileSync('dist/birthday.css','utf8')
+assert.doesNotMatch(css,/scroll-snap-(?:type|align):\s*(?!none)[a-z]/i)
+for(const hz of [60,90,120,144]){
+  const step=scrollMotion(),dt=1/hz
+  let walk=0
+  for(let i=0;i<2*hz;i++){
+    const direction=i<hz?1:-1
+    // Wheel events only on alternate frames, then a direction change.
+    const sample=step(i*dt*1000,i%2?0:direction*660*dt,dt)
+    assert(sample.active)
+    walk+=(sample.velocity-walk)*sample.blend
+    if((i%hz)>hz*.3)assert(walk*direction>.85)
+  }
+  assert(step(2100,0,dt).active)
+  const settled=step(2260,0,dt)
+  assert(!settled.active&&Math.abs(settled.velocity)<.01)
+}
+console.log('Free scroll, input gaps, reversal and settling at 60/90/120/144 Hz passed.')

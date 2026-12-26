@@ -93,7 +93,7 @@ export function garden(s,scene,buttons){
   const drift=petals(scene.querySelector('#drift'),s)
   const flowers=buttons.map(b=>b.querySelector('canvas').getContext('2d'))
   const launch=[-10,-10],repeat=[],start=[]
-  let made=false,active=false,last=-10,tilt=0,shine=0
+  let made=false,active=false,shown=0,last=-10,tilt=0,shine=0
   const fly=i=>{
     if(s.reduced||s.elapsed-launch[i]<3.18)return
     launch[i]=s.elapsed
@@ -105,7 +105,9 @@ export function garden(s,scene,buttons){
   }
   function frame(dt){
     if(s.chapter!=='portrait'){active=false;gift.hidden=true;return}
-    const age=s.sceneAge,t=s.reduced?0:s.elapsed
+    // Resume the handwriting and bloom when she reverses a scroll.
+    shown+=dt
+    const age=shown,t=s.reduced?0:s.elapsed
     if(!active){
       active=true;last=-10;repeat.length=start.length=0
       launch.fill(-10)

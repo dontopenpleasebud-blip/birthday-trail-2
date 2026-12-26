@@ -6,7 +6,7 @@
 @font-face{font-family:DM;src:url(fonts/dm-bold.woff2);font-weight:600;font-display:swap}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{--ink:#69223d;--wine:#8c214c;--bright:#bc2b5f;--soft:#fff6f0;--text:#6e3249;--pink:#f64278;--flourish:Corinthia,cursive;--script:700 clamp(56px,min(14vw,9.4svh),94px)/1.07 var(--flourish);--body:clamp(16px,2.35svh,21px);color:var(--text);font:400 var(--body)/1.46 Delius,serif;background:#ffcedc}
-html{scroll-snap-type:y proximity;scrollbar-width:none;scroll-behavior:smooth}
+html{scrollbar-width:none;scroll-behavior:auto;scroll-snap-type:none}
 html::-webkit-scrollbar{display:none}
 body,h1,h2,p,form{margin:0}
 body{overscroll-behavior-x:none;isolation:isolate}
@@ -75,7 +75,7 @@ header{position:fixed;z-index:6;top:0;left:0;right:0;display:flex;justify-conten
 .speech.below:after{top:-10px;rotate:180deg}
 .speech:empty{display:none}
 main{width:100%;overflow:clip}
-section{scroll-snap-align:start;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100svh;width:100%;padding:78px 17px 96px;min-height:100dvh;text-align:center;isolation:isolate}
+section{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100svh;width:100%;padding:78px 17px 96px;min-height:100svh;text-align:center;isolation:isolate}
 h1,h2,.signature{font:var(--script);letter-spacing:-.01em;color:var(--wine);text-shadow:0 3px 12px #fff8de65;text-wrap:balance}
 p{max-width:min(90vw,450px);text-wrap:balance}
 h2+p{margin-top:8px}
@@ -108,7 +108,7 @@ label{font:400 clamp(15px,4.1vw,20px)/1.45 Delius,serif;letter-spacing:.003em;ma
 .next{position:absolute;bottom:max(42px,6.7svh);flex-direction:column;gap:0}
 .next svg{animation:below 1.6s infinite}
 @keyframes below{50%{translate:0 4px}}
-#flare{z-index:20;opacity:0;background:radial-gradient(circle,#fff,#fffae1 40%,#ffb2cfee);transition:opacity .65s}
+#flare{z-index:20;opacity:0;background:radial-gradient(circle,#fff8dc,#ffe4cd 59%,#ffc6c7)}
 body.opening .lock{--still:url(stills/lock-open.webp)}
 .eyebrow{font:600 clamp(12px,1.96svh,16px) DM;text-transform:uppercase;letter-spacing:.27em;margin-right:-.27em;color:var(--bright)}
 .eyebrow:before,.eyebrow:after{content:'✦';margin:0 11px;font-size:.85em;color:#d78d3a}
@@ -605,7 +605,7 @@ body.over-pool #scene{z-index:24}
 .bear[data-art=cocoa] .bear-target{left:max(4%,var(--overlap,0%))}
 #bloom{pointer-events:none;position:fixed;top:0;left:50%;z-index:-2}
 #story{padding-top:0}
-#story section:not(#finale){min-height:92svh;min-height:92dvh;scroll-snap-align:center;padding-top:max(clamp(58px,7.5svh,84px),calc(env(safe-area-inset-top) + 46px))}
+#story section:not(#finale){min-height:92svh;padding-top:max(clamp(58px,7.5svh,84px),calc(env(safe-area-inset-top) + 46px))}
 #story #portrait,#story #balloons,#story #cake{padding-bottom:max(100px,11svh,calc(98px + env(safe-area-inset-bottom)))}
 #story .next{bottom:max(46px,5.8svh,calc(44px + env(safe-area-inset-bottom)))}
 #story #wish{padding-bottom:max(58px,7.5svh,calc(52px + env(safe-area-inset-bottom)))}
@@ -704,7 +704,7 @@ button:focus-visible,a:focus-visible,textarea:focus-visible{outline:3px solid #8
  #wish textarea{max-height:105px}
 }
 @media(max-height:520px) and (orientation:landscape){
- #story section:not(#finale){min-height:540px;scroll-snap-align:none}
+ #story section:not(#finale){min-height:540px}
  #story #snapshot .booth{width:min(47svh,220px)}
  #story #finale{min-height:540px}
  #story #portrait .portrait{max-width:40svh}
@@ -776,7 +776,7 @@ body:has(dialog[open]) .skies:after{animation-play-state:paused}
 #flatKey{position:fixed;z-index:4;left:0;top:0;aspect-ratio:2;transform-origin:0 0;background:url(stills/lock-key.webp) center/contain no-repeat;filter:drop-shadow(0 2px 2px #72211e60);pointer-events:none}
 .opening .lock .shine{display:none}
 .opening header{opacity:0;pointer-events:none;transition:opacity .55s}
-.opening #flare{transition:none;background:radial-gradient(circle,#fff8dc,#ffe4cd 59%,#ffc6c7)}
+.opening .garden.loaded{opacity:1}
 .opening .bear[data-act=jump]{animation-duration:.69s}
 @media(prefers-reduced-motion:no-preference){
   .locked .skies:before{mask-image:radial-gradient(ellipse 65% 53% at 5% 68%,#000 25%,transparent);animation:driftLeft 14s ease-in-out infinite alternate}
@@ -786,7 +786,7 @@ body:has(dialog[open]) .skies:after{animation-play-state:paused}
 }
 
 /* The garden keeps an in-flow place for both actors, even with a long greeting. */
-#story section#portrait{min-height:100svh;min-height:100dvh;padding-bottom:max(44px,calc(42px + env(safe-area-inset-bottom)))}
+#story section#portrait{min-height:100svh;padding-bottom:max(44px,calc(42px + env(safe-area-inset-bottom)))}
 #story #portrait .next{position:relative;inset:auto}
 #portrait h2.inked{width:min(84vw,36svh,434px);position:relative;aspect-ratio:48/17;margin:0}
 #portrait h2 canvas{display:none}
@@ -845,7 +845,7 @@ body:has(dialog[open]) #portrait:before,#story #portrait:not(.near):before{anima
 }
 
 /* The booth has three separate areas for the camera, paper and performers. */
-#story #snapshot{min-height:100dvh;padding-top:max(56px,calc(46px + env(safe-area-inset-top)));padding-bottom:max(96px,calc(92px + env(safe-area-inset-bottom)))}
+#story #snapshot{min-height:100svh;padding-top:max(56px,calc(46px + env(safe-area-inset-top)));padding-bottom:max(96px,calc(92px + env(safe-area-inset-bottom)))}
 #story #snapshot .booth{width:min(68vw,38svh,394px)}
 #photoStage{height:clamp(75px,15svh,180px);width:100%;margin-top:4px;pointer-events:none}
 #pocketPrint{position:fixed;left:0;top:0;z-index:4;pointer-events:none;background:#fffbf4;padding:2px 2px 5px;box-shadow:0 2px 4px #48172b48}
@@ -887,7 +887,7 @@ body:has(dialog[open]) #portrait:before,#story #portrait:not(.near):before{anima
 @media(prefers-reduced-motion:reduce){#snapshot .dedication{transition:none}#snapshot #another{animation:none}}
 
 /* A stable play area keeps the balloon targets still as the wishes change. */
-#story #balloons{min-height:100dvh;padding-bottom:max(46px,calc(44px + env(safe-area-inset-bottom)))}
+#story #balloons{min-height:100svh;padding-bottom:max(46px,calc(44px + env(safe-area-inset-bottom)))}
 #balloons h2{font-size:clamp(39px,min(13vw,8.4svh),86px)}
 #balloons #hint{min-height:2.7em;line-height:1.28;display:grid;align-items:center;max-width:min(94vw,480px)}
 #balloons .bunch{width:min(92vw,43svh,480px);height:min(74vw,35svh,396px);margin:1svh auto 0;transition:none}
