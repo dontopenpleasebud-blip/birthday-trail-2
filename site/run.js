@@ -11,6 +11,6 @@ async function start(){
       return
     }
   }
-  await import('./story.js?v=ruby3')
+  await import('./story.js?v=ruby4')
 }
 start()

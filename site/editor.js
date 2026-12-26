@@ -179,7 +179,7 @@ $('#edit').onsubmit=async e=>{
   try{
     if(download){
       notice('Preparing your private website download…',0)
-      const {packageSite}=await import('./gift-zip.js?v=ruby3')
+      const {packageSite}=await import('./gift-zip.js?v=ruby4')
       const file=await packageSite(birthday,data,fetch,offline)
       const a=$('#download')
       if(!a.hidden)URL.revokeObjectURL(a.href)

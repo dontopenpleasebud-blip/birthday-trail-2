@@ -6,7 +6,7 @@ import { drawObject } from '../src/world.js'
 import { Group,Box3,Vector3 } from 'three'
 import { setTable,passSlices } from '../src/serving.js'
 import { poseBear,poses } from '../src/acting.js'
-import { orbitPoint,fan,orbitThread } from '../src/orbit.js'
+import { orbitPoint,fan,orbitThread,orbitLayout } from '../src/orbit.js'
 import { birthday } from '../dist/content.js'
 
 globalThis.document={addEventListener(){}}
@@ -151,6 +151,7 @@ for(let name of ['camera','lock','posy','butterfly','mochi','cocoa','star',...va
 }
 for(const [w,h] of [[312,170],[378,287],[734,333],[788,425]]){
   const sample=a=>orbitPoint(a,w,h)
+  const tilt=Math.min(.104,.21*h/w),{size}=orbitLayout(w,h,10)
   assert(!orbitThread(w,h).includes('NaN'))
   for(const count of [1,4,5,10]){
     for(let i=0;i<count;i++){
@@ -167,13 +168,13 @@ for(const [w,h] of [[312,170],[378,287],[734,333],[788,425]]){
   for(let j=0;j<720;j++){
     const a=(j+.5)*Math.PI/360,p=sample(a)
     const r=sample(Math.PI-a)
-    assert(Math.abs(r.x+p.x)<.001&&Math.abs((p.y+.104*p.x)-(r.y+.104*r.x))<.001&&Math.abs(p.depth-r.depth)<.001)
+    assert(Math.abs(r.x+p.x)<.001&&Math.abs((p.y+tilt*p.x)-(r.y+tilt*r.x))<.001&&Math.abs(p.depth-r.depth)<.001)
     if(Math.abs(p.x)<w*.25){
       // All prints that overlap the central heart are clear of its volume.
       assert(Math.abs(p.depth)>.23*w)
       assert.equal(p.depth<0,p.y<0)
     }
-    assert(Math.abs(p.x)+w*.102*p.scale<w*.5)
+    assert(Math.abs(p.x)+.55*size*p.scale<w*.5)
   }
 }
 console.log('Smooth left and right turns and front/back depth verified at four gallery sizes.')

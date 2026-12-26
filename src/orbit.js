@@ -1,20 +1,46 @@
 import * as T from 'three'
 // The editor and content file use one-based photo numbers. Invalid or
 // repeated entries never displace an available photograph.
-export function favourites(count,chosen=[]){
+export function favourites(count,chosen=[],limit=5){
   const pool=[...Array(count).keys()]
   const selected=Array.isArray(chosen)?chosen.filter(Number.isInteger).map(n=>n-1):[]
-  return [...new Set([...selected,...pool])].filter(i=>i>=0&&i<count).slice(0,5)
+  return [...new Set([...selected,...pool])].filter(i=>i>=0&&i<count).slice(0,limit)
 }
 // A tilted loop shared by the gold thread, 3D portraits and touch targets.
 // Speed up the tightly curved ends so neighbouring faces keep their spacing.
 export function orbitPoint(a,w,h){
-  const angle=a+.128*Math.sin(2*a)
-  const z=Math.sin(angle),x=.391*w*Math.cos(angle)
-  const y=Math.min(h*.294,w*.194)*z*(1+.035*z)-x*.104
-  return {x,y,z,depth:.365*w*z,scale:.867+.133*z,
+  const wide=Math.max(0,Math.min(1,(w/Math.max(h,1)-1.55)/1.25))
+  const angle=a+(.15+.13*wide)*Math.sin(2*a)+(.02+.03*wide)*Math.sin(4*a)
+  const z=Math.sin(angle),x=(.391+.029*wide)*w*Math.cos(angle)
+  const y=Math.min(h*.313,w*.194)*z-x*Math.min(.104,.21*h/Math.max(w,1))
+  return {x,y,z,depth:.33*w*z,scale:.89+.11*z,
     angle:.071*Math.cos(angle)+.023*Math.sin(2*angle),yaw:-.24*Math.cos(angle),light:.85+.15*z}
 }
+
+// Only run on a change of stage size. Bound both neighbouring tilted
+// cards all the way around the ellipse, including the two narrow bends.
+export function orbitLayout(w,h,available){
+  if(!w||!h)return {count:Math.min(5,available),size:52}
+  let count=Math.min(available,w>=840?10:w>=730?9:w>=624?8:w>=515?7:w>=400?6:5)
+  function frame(a){
+    const p=orbitPoint(a,w,h),tilt=Math.abs(p.angle)
+    return {...p,dx:.5*p.scale*(1+1.1*tilt),dy:.5*p.scale*(1.1+tilt)}
+  }
+  for(;;count--){
+    let room=Math.min(.174*w,.32*h,108)
+    for(let j=0;j<360;j++){
+      const a=Math.PI*j/180,p=frame(a)
+      room=Math.min(room,(w*.5-Math.abs(p.x)-2)/p.dx,(h*.5-Math.abs(p.y)-2)/p.dy)
+      if(count>1){
+        const q=frame(a+Math.PI*2/count)
+        room=Math.min(room,Math.max((Math.abs(p.x-q.x)-4)/(p.dx+q.dx),
+          (Math.abs(p.y-q.y)-4)/(p.dy+q.dy)))
+      }
+    }
+    if(room>=57||count<=5)return {count,size:Math.max(1,Math.floor(room))}
+  }
+}
+
 export function orbitThread(w,h){
   const path=[]
   for(let i=0;i<=144;i++){
@@ -69,11 +95,15 @@ export function orbitGallery(scene,s){
     return mesh
   }
   function draw(w,h,heartReady){
+    const gallery=s.memoryCards||[]
+    while(cards.length>gallery.length){
+      const old=cards.pop()
+      if(old){scene.remove(old);old.material.map.dispose();old.material.dispose()}
+    }
     if(s.overPool||!heartReady){
       cards.forEach((m,i)=>{if(m){m.visible=false;s.memoryCards[i].classList.remove('printed')}})
       return
     }
-    const gallery=s.memoryCards||[]
     const r=mounted.getBoundingClientRect()
     const iw=gallery[0]?.offsetWidth||0
     gallery.forEach((el,i)=>{

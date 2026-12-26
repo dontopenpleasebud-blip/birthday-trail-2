@@ -10,13 +10,13 @@ import {curtain} from './photography.js'
 import {lockPresentation,edits,introEnd,travelEnd} from './lock.js'
 import {memory,wake,touchBear,notice} from './personality.js'
 import {nearFlames,nearestMemory,scrollMotion} from './layout.js'
-import {installCamera,zoomGallery} from './camera.js'
+import {installCamera,zoomGallery,orbitZoom} from './camera.js'
 import {dialogue} from './dialogue.js'
 import {choreography,ease} from './acting.js'
 import {crossings} from './bridges.js'
 import {garden} from './portrait.js'
 import {littleNotes,starMap,heartStar} from './sky.js'
-import {orbitPoint,fan,orbitThread,favourites} from './orbit.js'
+import {orbitPoint,fan,orbitThread,favourites,orbitLayout} from './orbit.js'
 import {pool,letterPath,impact,arrival,duration} from './pool.js'
 import {memories} from './depth.js'
 import {asset} from './resource.js'
@@ -38,7 +38,8 @@ const go=id=>{
     heading.tabIndex=-1
     heading.focus({preventScroll:true})
   }
-  target.scrollIntoView({behavior:reduced?'instant':'smooth',block:'center'})
+  const tall=target.getBoundingClientRect().height>innerHeight+4
+  target.scrollIntoView({behavior:reduced?'instant':'smooth',block:tall?'start':'center'})
 }
 const s={name:birthday.name,friends:memory(),reduced,flightStart:null,popAt:[],chapter:'lock',elapsed:0,opening:0,px:0,py:0,cheer:0,walk:0,steps:0,age:0,phase:'idle',cutTime:0,blowTime:0,wishTime:0,charmScale:reduced?1:0}
 const body=document.body
@@ -592,8 +593,7 @@ function reveal(){
   s.albumUnlocked=true
   $('#finale').inert=false;cosmos.inert=false
   $('#finale').removeAttribute('inert');cosmos.removeAttribute('inert')
-  if(photos.length>1)$('#another').textContent='Print another'
-  for(const [i,button] of photos.entries())if(!button.querySelector('img'))button.append(photo(chosen[i]))
+  if(albumCount>1)$('#another').textContent='Print another'
   if(reduced)return
   const heart=$('.crystal')
   // The incoming ruby already grows to the final letter button's bounds.
@@ -686,7 +686,7 @@ let threadSize='',pace=1
 const gallery=$('#gallery'),letter=$('#letter'),cosmos=$('#cosmos')
 let index=0,orbit=0,firstArrival=true,browse=false
 const albumCount=birthday.photos.length
-const chosen=favourites(albumCount,birthday.favourites)
+const chosen=favourites(albumCount,birthday.favourites,10)
 littleNotes($('#skyNotes'),birthday.notes,reduced)
 const reel=$('#reel'),toggle=$('#orbitToggle')
 let paused=false,resumeAt=0
@@ -699,14 +699,24 @@ toggle.onclick=()=>{
 }
 $('#allPhotos span').textContent='All photos ('+albumCount+')'
 $('#allPhotos').onclick=()=>{if(s.albumUnlocked)openPhoto(0,true)}
-const photos=chosen.map(i=>{
-  const b=el('button','memory')
-  b.setAttribute('aria-label','Open favourite photo '+(i+1)+' of '+albumCount)
-  b.setAttribute('aria-haspopup','dialog')
-  b.onclick=()=>{if(s.albumUnlocked)openPhoto(i,true)}
-  cosmos.append(b)
-  return b
-})
+const photos=[]
+function fitOrbit(w,h){
+  const {count,size}=orbitLayout(w,h,chosen.length)
+  cosmos.style.setProperty('--photo-width',size+'px')
+  while(photos.length>count){
+    const b=photos.pop()
+    if(b===document.activeElement)$('#allPhotos').focus({preventScroll:true})
+    b.remove()
+  }
+  while(photos.length<count){
+    const i=chosen[photos.length]
+    const b=el('button','memory')
+    b.setAttribute('aria-label','Open photo '+(i+1)+' of '+albumCount)
+    b.setAttribute('aria-haspopup','dialog')
+    b.onclick=()=>{if(s.albumUnlocked)openPhoto(i,true,'',b)}
+    b.append(photo(i));cosmos.append(b);photos.push(b)
+  }
+}
 let drag=null,inertia=0,suppressPhoto=false
 cosmos.onpointerdown=e=>{
   if(e.button!==0||e.isPrimary===false||drag)return
@@ -759,6 +769,7 @@ function showOrbit(){
   halo.style.transform='translate3d('+rect.left+'px,'+rect.top+'px,0)'
   halo.style.width=w+'px';halo.style.height=h+'px'
   if(threadSize!==w+'x'+h){
+    fitOrbit(w,h)
     threadSize=w+'x'+h
     thread.setAttribute('d',orbitThread(w,h))
     const map=starMap(w,h)
@@ -785,12 +796,16 @@ cosmos.onpointerleave=()=>{
 function turnPage(delta){
   if(browse&&gallery.open)openPhoto(index+delta,true)
 }
-function openPhoto(i,album=false,label=''){
+const galleryFlight=orbitZoom(gallery,reduced)
+function openPhoto(i,album=false,label='',source=null){
+  galleryFlight.begin(source)
   browse=!!(album&&s.albumUnlocked&&albumCount>1)
   $('.prev').hidden=$('.forward').hidden=$('#gallery .count').hidden=!browse
   gallery.setAttribute('aria-label',browse?'Birthday memories':'Your birthday photo')
   index=(i+albumCount)%albumCount
   const image=photo(index,false)
+  const thumb=source?.querySelector('img')
+  if(thumb?.naturalWidth)image.style.aspectRatio=thumb.naturalWidth+' / '+thumb.naturalHeight
   const retry=$('#retryPhoto')
   const controls=$('#gallery .magnify')
   const save=$('.save-photo')
@@ -828,12 +843,14 @@ function openPhoto(i,album=false,label=''){
       reel.append(b)
     }
   }
-  if(!gallery.open)gallery.showModal()
+  const openingGallery=!gallery.open
+  if(openingGallery){gallery.showModal();gallery.scrollTop=0}
   if(browse){
     Array.from(reel.children).forEach((b,j)=>b.setAttribute('aria-current',String(index===j)))
     const item=reel.children[index]
     reel.scrollLeft=item.offsetLeft+(item.offsetWidth-reel.clientWidth)/2
   }
+  if(openingGallery&&source)galleryFlight.open()
   sound.fx('chime',1.13)
 }
 
@@ -845,11 +862,12 @@ const resetZoom=zoomGallery(gallery,turnPage)
 gallery.onkeydown=e=>{if(e.key==='ArrowLeft')turnPage(-1);if(e.key==='ArrowRight')turnPage(1)}
 const ending=loveLetter(s,birthday,sound,speech)
 $$('dialog').forEach(d=>{
-  d.querySelector('.close').onclick=()=>d.close()
+  const close=d===gallery?galleryFlight.close:()=>d.close()
+  d.querySelector('.close').onclick=close
   d.onclick=e=>{
     if(e.target!==d)return
     const r=d.getBoundingClientRect()
-    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()
+    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close()
   }
 })
 $('.restart').onclick=()=>{releaseMic();window.scrollTo({top:0,behavior:'instant'});location.reload()}

@@ -2,9 +2,9 @@
 
 This is the editable birthday project, including all 15 GLB models, 16 audio files, 10 fictional sample portraits, local fonts, rendered animation sheets, video, scripts and tests. The camera prints an existing photo. The microphone measures breath intensity locally.
 
-## Ruby v3
+## Ruby v4
 
-The heart now writes colour and depth in a single draw. The project includes the garden transition and free scrolling fixes. On a deployed site, append `/?version=1` to the domain. The active JavaScript displays **Ruby v3** in the upper-left corner. Open the normal URL to return to the birthday branding.
+The opening sky and garden adapt to portrait and landscape screens. The orbit fits up to ten photos and expands the selected photo into the gallery. Closing it returns to the same frame. With reduced motion enabled, the gallery opens immediately. On a deployed site, append `/?version=1` to the domain. The active JavaScript displays **Ruby v4** in the upper-left corner. Open the normal URL to return to the birthday branding.
 
 ## Run it
 
@@ -38,7 +38,7 @@ photos: [
 ],
 ```
 
-Set `printPhoto: 2` for the second image and `favourites: [1, 2, 3]` for a three-photo orbit. With more pictures, pick up to five favourites. The rest are still available in the final gallery. Only listed photo files are copied to the build. Remove unused samples from your private source folder if you wish.
+Set `printPhoto: 2` for the second image and `favourites: [1, 2, 3]` for a three-photo orbit. With more pictures, pick up to five favourites. They get the first spots. The orbit fits up to ten photos when space allows, and the gallery always includes every picture. Only listed photo files are copied to the build. Remove unused samples from your private source folder if you wish.
 
 Adjust portraitMessage, the hidden reasons, the five notes, the four wishes beginning with L O V E, the letter paragraphs and the signature. Bhargavi has a custom hand-traced name animation. Other names use a timed reveal in the bundled script font. Try a shorter display name if a long one wraps.
 

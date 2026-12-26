@@ -1,4 +1,4 @@
-A LITTLE UNIVERSE  /  Ruby v3  /  Editable Three.js + Vite project
+A LITTLE UNIVERSE  /  Ruby v4  /  Editable Three.js + Vite project
 
 1. Extract this folder. Install Node.js 24.
 2. Open a terminal beside package.json and run
@@ -18,7 +18,7 @@ The project includes sample portraits. The year lock does not secure personal me
 CHECK WHICH VERSION IS RUNNING
 
 Open /?version=1 on the local or deployed site. The top left should read
-Ruby v3. The normal URL keeps the original birthday branding.
+Ruby v4. The normal URL keeps the original birthday branding.
 
 For Vercel, deploy the folder containing package.json and vercel.json.
 Use the Vite preset, Node 24, npm ci, npm run build and dist.

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {favourites,orbitPoint,fan} from '../src/orbit.js'
+import {favourites,orbitPoint,fan,orbitLayout} from '../src/orbit.js'
 import {heartStar,starMap} from '../src/sky.js'
 import {mountRuby,rubyBuild,fragment} from '../src/ruby.js'
 import {personalise} from '../dist/personal.js'
@@ -28,9 +28,9 @@ assert(mesh)
 const story=dist('story.js')
 assert(story.includes(rubyBuild)&&story.includes('vec4(col*coverage,coverage)'))
 assert(!story.includes('.81+.16*rim+.03*bloom'))
-assert(dist('index.html').includes('src="run.js?v=ruby3"'))
-assert(dist('index.html').includes('href="story.js?v=ruby3"'))
-assert(dist('run.js').includes("./story.js?v=ruby3"))
+assert(dist('index.html').includes('src="run.js?v=ruby4"'))
+assert(dist('index.html').includes('href="story.js?v=ruby4"'))
+assert(dist('run.js').includes("./story.js?v=ruby4"))
 
 const time=mountRuby(mesh)
 assert.equal(time,mesh.material.uniforms.time)
@@ -46,29 +46,34 @@ assert.match(mesh.material.fragmentShader,/vec4\(col\*coverage,coverage\)/)
 for(let j=0;j<38;j++)assert(heartStar(j/38).every(p=>p>=0&&p<=100))
 
 // Compare conservative boxes including the extra corner width from rotation.
-for(const [width,height] of [[320,568],[390,844],[430,932],[844,390],[768,1024],[1440,900]]){
-  const small=height<=720
-  const w=Math.min(width*(small?.92:.96),height*(small?.51:.59),694)
-  const h=Math.min(width*(small?.64:.69),height*(small?.27:.32),381)
-  const map=starMap(w,h)
-  assert(!map.heart.includes('NaN')&&map.heart.endsWith('Z')&&map.links.length)
-  for(let frame=0;frame<1440;frame++){
-    const boxes=[]
-    for(let i=0;i<5;i++){
-      const {a}=fan(i,5,3,Math.PI*frame/720)
-      const p=orbitPoint(a,w,h)
-      const r=w*.087*p.scale
-      const dx=r*(1+1.1*Math.abs(Math.sin(p.angle)))
-      const dy=r*(1.1+Math.abs(Math.sin(p.angle)))
-      assert(Math.abs(p.x)+dx<w*.5&&Math.abs(p.y)+dy<h*.5)
-      if(Math.abs(p.x)<.18*w+dx){
-        assert(Math.abs(p.depth)>w*.125+dx*Math.abs(Math.sin(p.yaw)))
-        assert.equal(p.y>0,p.depth>0)
+assert.deepEqual(favourites(10,[7,6,5,4,2],10),[6,5,4,3,1,0,2,7,8,9])
+const stages=[[301,164,5],[374,269,5],[413,297,6],[476,183,5],[550,259,7],[670,300,8],[737,338,9],[753,253,9],[882,297,10],[1058,356,10]]
+for(const [w,h,expected] of stages){
+  assert.equal(orbitLayout(w,h,10).count,expected)
+  for(const available of new Set([1,3,5,expected-1,10])){
+    const {count,size}=orbitLayout(w,h,available)
+    assert.equal(count,Math.min(available,expected))
+    assert(size>=44)
+    const map=starMap(w,h)
+    assert(!map.heart.includes('NaN')&&map.heart.endsWith('Z')&&map.links.length)
+    for(let frame=0;frame<1440;frame++){
+      const boxes=[]
+      for(let i=0;i<count;i++){
+        const {a}=fan(i,count,3,Math.PI*frame/720)
+        const p=orbitPoint(a,w,h)
+        const r=size*.5*p.scale
+        const dx=r*(1+1.1*Math.abs(Math.sin(p.angle)))
+        const dy=r*(1.1+Math.abs(Math.sin(p.angle)))
+        assert(Math.abs(p.x)+dx<w*.5&&Math.abs(p.y)+dy<h*.5)
+        if(Math.abs(p.x)<.18*w+dx){
+          assert(Math.abs(p.depth)>w*.125+dx*Math.abs(Math.sin(p.yaw)))
+          assert.equal(p.y>0,p.depth>0)
+        }
+        for(const b of boxes)assert(Math.abs(b.x-p.x)>b.dx+dx||Math.abs(b.y-p.y)>b.dy+dy,
+          'photo overlap at '+w+' frame '+frame)
+        boxes.push({...p,dx,dy})
       }
-      for(const b of boxes)assert(Math.abs(b.x-p.x)>b.dx+dx||Math.abs(b.y-p.y)>b.dy+dy,
-        'photo overlap at '+width+' frame '+frame)
-      boxes.push({...p,dx,dy})
     }
   }
 }
-console.log('Orbit pins, six full rotations, rotated card clearance, glass depth and star maps passed.')
+console.log('Verified favourite order, responsive loops, tilted frames, front/rear depth and single-pass glass.')

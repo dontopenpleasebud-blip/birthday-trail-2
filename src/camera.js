@@ -178,3 +178,64 @@ export function zoomGallery(gallery,advance){
   }
   return reset
 }
+
+// Align the crop of the WebGL card with the same region of the full
+// photograph. Only the native dialog moves, so focus and zoom stay intact.
+export function orbitZoom(dialog,reduced){
+  let card=null,animation=null,closing=false
+  function stop(){
+    animation?.cancel()
+    animation=null
+    card=null
+    closing=false
+  }
+  function begin(source){
+    stop()
+    if(dialog.open)return
+    card=!reduced&&source?.querySelector('img')?.naturalWidth?source:null
+    dialog.classList.toggle('from-orbit',!!card)
+  }
+  function move(back=false){
+    if(!card?.isConnected||!card.orbit||!dialog.animate)return false
+    const preview=card.querySelector('img'),image=dialog.querySelector('.viewfinder img')
+    if(image.hidden||!preview.naturalHeight||dialog.querySelector('.enlarged'))return false
+    animation?.cancel()
+    const a=card.getBoundingClientRect(),panel=dialog.getBoundingClientRect(),r=image.getBoundingClientRect()
+    if(!a.width||!r.height||!r.width||r.top<panel.top-1||r.bottom>panel.bottom+1)return false
+    const aspect=preview.naturalWidth/preview.naturalHeight
+    const w=Math.min(r.width,r.height*aspect),h=w/aspect
+    const crop=Math.min(w,h/1.1),height=crop*1.1
+    const left=r.left-panel.left+(r.width-crop)/2
+    const top=r.top-panel.top+(r.height-h)/2+(h-height)*.30
+    const x=left+crop/2,y=top+height/2
+    const dx=a.left+a.width/2-panel.left-x,dy=a.top+a.height/2-panel.top-y
+    const size=card.offsetWidth*card.orbit.scale/crop
+    const origin=x+'px '+y+'px'
+    const from={
+      transformOrigin:origin,
+      transform:'translate('+dx+'px,'+dy+'px) rotate('+card.orbit.angle+'rad) scale('+size+')',
+      clipPath:'inset('+[top,panel.width-left-crop,panel.height-top-height,left].join('px ')+'px round '+crop*.15+'px)'
+    }
+    const to={transformOrigin:origin,transform:'translate(0px,0px) rotate(0rad) scale(1)',clipPath:'inset(0px 0px 0px 0px round 26px)'}
+    animation=dialog.animate(back?[to,from]:[from,to],{
+      fill:back?'forwards':'none',duration:back?330:530,easing:back?'cubic-bezier(.48,0,.74,.4)':'cubic-bezier(.17,.74,.24,1)'})
+    if(back){
+      closing=true
+      animation.onfinish=()=>{dialog.close();stop()}
+    }
+    return true
+  }
+  function close(){
+    if(!closing&&!move(true))dialog.close()
+  }
+  dialog.addEventListener('close',()=>{if(!dialog.open)stop()})
+  dialog.addEventListener('cancel',event=>{
+    if(card){event.preventDefault();close()}
+  })
+  window.addEventListener('resize',()=>{
+    const finish=closing
+    stop()
+    if(finish&&dialog.open)dialog.close()
+  })
+  return {begin,open:()=>move(),close}
+}

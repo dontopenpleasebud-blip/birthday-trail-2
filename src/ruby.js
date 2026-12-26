@@ -2,7 +2,7 @@ import * as T from 'three'
 
 // Display-space lighting for the ruby. View-space normals keep the highlights
 // independent of the turning shell. Refraction moves the light inside it.
-export const rubyBuild='Ruby v3'
+export const rubyBuild='Ruby v4'
 export const vertex=`
 varying vec3 nView;
 varying vec3 localPoint;

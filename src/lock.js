@@ -177,6 +177,9 @@ export function drawGarden(g,w,h,c,r,garden,t,flowers){
   const radius=c.reveal*(r.width*(.078+.415*c.split)+hypot(w,h)*ease((t-2.48)/1.06))
   g.clearRect(0,0,w,h)
   g.save();g.beginPath();g.arc(cx,cy,radius,0,PI*2);g.clip()
+  // Let the matching wide-screen floral borders come into view at
+  // the end of the flight, while the last arch passes the camera.
+  g.globalAlpha=1-ease((f-.6)/.4)*ease((w/h-.59)/.23)
   g.fillStyle='#ffecd4';g.fillRect(0,0,w,h)
   if(garden?.naturalWidth&&garden.naturalHeight){
     const crop=gardenCrop(w,h,garden.naturalWidth/garden.naturalHeight,f)
